@@ -2272,4 +2272,17 @@ export const IT: Record<string, string> = {
   'Run in {app}': 'Esegui in {app}',
   'Creates an item of «{subject}».': 'Crea un elemento di «{subject}».',
   'Changes an item of «{subject}».': 'Modifica un elemento di «{subject}».',
+  // restricted access (Settings › Navigation)
+  'Restricted access': 'Accesso ristretto',
+  'People who see one app only, or one item of it, with no sidebar and no Home. The server refuses everything else, not only the menu.':
+    'Persone che vedono una sola app, o un solo elemento di essa, senza barra laterale né Home. Il server rifiuta tutto il resto, non solo il menu.',
+  'Everybody sees the whole tenant': 'Tutti vedono l’intero tenant',
+  'Limit a person or a group to one app, or to one item of an app, without the sidebar.':
+    'Limita una persona o un gruppo a una sola app, o a un solo elemento di un’app, senza barra laterale.',
+  'Add access': 'Aggiungi accesso',
+  'Person or group': 'Persona o gruppo',
+  'sees only': 'vede solo',
+  'The whole app': 'Tutta l’app',
+  'What they may do': 'Cosa può fare',
+  'Read and edit': 'Lettura e modifica',
 }
