@@ -55,8 +55,9 @@ kind = "bool"
 ```
 
 Field kinds are the ones of the manifest (`text`, `number`, `bool`, `date`, `choice`) and `ref`. A relation is stored as
-the id of the row it points at; the generated page shows the **title** of that row in the table and the cards, and draws a
-chooser of the rows of the tenant in the form. Many-to-many is an entity of its own with two `ref` fields.
+the id of the row it points at; the generated page shows the **title** of that row on each item (a chip) and draws a chooser of the rows of the tenant in
+the form. An entity with a relation draws its items (a list, cards or a board), not the plain table: the table cannot show a
+field that holds an id. Many-to-many is an entity of its own with two `ref` fields.
 
 Every entity is a kernel resource: its rows have an owner, can be **shared** (with the public link when the manager
 turned them on), searched and put in the trash. Nothing of that is generated: the kernel does it for any resource.
