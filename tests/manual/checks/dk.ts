@@ -68,6 +68,15 @@ function toolAnswers(cwd: string, args: string[], answers: string) {
   return { code: r.status ?? -1, out: (r.stdout ?? '') + (r.stderr ?? '') }
 }
 
+const PRODUCT_EXE = path.join(path.dirname(EXE), process.platform === 'win32' ? 'mosaikit-product.exe' : 'mosaikit-product')
+
+/** `mosaikit-product` with answers on its standard input (built once, like the plugin tool). */
+function product(cwd: string, args: string[], answers = '') {
+  if (!fs.existsSync(PRODUCT_EXE)) execFileSync('cargo', ['build', '-p', 'mosaikit-product-cli'], { cwd: L.ROOT, stdio: 'inherit' })
+  const r = spawnSync(PRODUCT_EXE, args, { cwd, encoding: 'utf8', input: answers })
+  return { code: r.status ?? -1, out: (r.stdout ?? '') + (r.stderr ?? '') }
+}
+
 const MODEL = `languages = ["it"]
 
 [[entity]]
@@ -897,6 +906,56 @@ const checks: L.Check[] = [
         const short = toolAnswers(d, ['wizard', 'short'], '\n\nthing\n\ntitle:text\n')
         c.ok(short.code !== 0 && !fs.existsSync(path.join(d, 'short')), 'answers that stop half way make nothing')
         c.note('the look of the generated pages (table, cards, board, the chooser of a relation) is checked in a browser with mosaikit-plugin dev, as DK-40 says')
+      } finally {
+        cleanup(d)
+      }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-41',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        const answers = 'acme-maps\nAcme Maps\n\nnotes files\nall\nnone\ncontacts\nit, fr\nfr\nsqlite\nAcme Corp\n30\nops@acme.example\n'
+        const r = product(d, ['wizard'], answers)
+        c.ok(r.code === 0, 'the wizard makes the product from the answers')
+        const dist = fs.readFileSync(path.join(d, 'acme-maps', 'distribution.toml'), 'utf8')
+        c.ok(dist.includes('com.mosaikit.notes') && dist.includes('com.mosaikit.lang-fr'), 'the apps kept and the language plugin are in include')
+        c.ok(dist.includes('[languages]') && dist.includes('default = "fr"'), 'the languages and the default are written')
+        c.ok(dist.includes('[bootstrap]') && dist.includes('tenant = "acme-corp"') && dist.includes('trial_days = 30'), 'the first tenant is written')
+        c.ok(dist.includes('id = "people"') && !dist.includes('id = "communication"'), 'a sidebar group for the apps kept, none for the others')
+        const short = product(d, ['wizard', 'short'], '\n\nnotes\n')
+        c.ok(short.code !== 0 && !fs.existsSync(path.join(d, 'short')), 'answers that stop half way make nothing')
+      } finally {
+        cleanup(d)
+      }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-42',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        const r = product(d, ['new', 'flagged', '--apps', 'tasks,calendar', '--languages', 'it,es', '--default-language', 'es', '--postgres', '--extensions', 'postgis', '--tenant', 'Main', '--trial-days', '14'])
+        c.ok(r.code === 0, 'new takes the choices as flags')
+        const dist = fs.readFileSync(path.join(d, 'flagged', 'distribution.toml'), 'utf8')
+        c.ok(dist.includes('database = "postgres"') && dist.includes('postgis/postgis') && dist.includes('com.mosaikit.lang-es'), 'database, PostGIS image and language plugin are written')
+        const all = product(d, ['new', 'everything', '--apps', 'all'])
+        const text = fs.readFileSync(path.join(d, 'everything', 'distribution.toml'), 'utf8')
+        c.ok(all.code === 0 && (text.match(/\[\[nav_groups\]\]/g) ?? []).length === 4, '--apps all makes the four groups of the sidebar')
+        for (const [name, args, why] of [
+          ['w1', ['--apps', 'nope'], 'unknown app'],
+          ['w2', ['--extensions', 'postgis'], 'need PostgreSQL'],
+          ['w3', ['--languages', 'it', '--default-language', 'fr'], 'default language'],
+        ] as const) {
+          const bad = product(d, ['new', name, ...args])
+          c.ok(bad.code !== 0 && bad.out.includes(why) && !fs.existsSync(path.join(d, name)), `${why}: refused and no folder is made`)
+        }
+        c.note('a product that keeps a plugin made with mosaikit-plugin wizard --into plugins validates strictly (unit test a_product_keeps_a_plugin_made_from_a_model)')
       } finally {
         cleanup(d)
       }

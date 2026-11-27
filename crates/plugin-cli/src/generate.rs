@@ -442,8 +442,10 @@ pub fn new_from_model(o: &crate::scaffold::NewOptions, model: &Model) -> Result<
     };
     let mut head = format!("{}{}", &manifest[..a], &manifest[b..c]);
     let label = crate::model::humanize(&o.name.replace('-', "_"));
-    head.push_str("# Translations of the texts above; the ones of the entities are in the generated block below.
-");
+    head.push_str(
+        "# Translations of the texts above; the ones of the entities are in the generated block below.
+",
+    );
     for lang in model.langs() {
         head.push_str(&format!(
             "[i18n.{lang}]

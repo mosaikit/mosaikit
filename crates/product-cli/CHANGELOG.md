@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `wizard` asks for the apps (by group of the sidebar), languages, database, extensions and first tenant of a product and writes its `distribution.toml`; `new` takes the same choices as flags (`--apps`, `--languages`, `--default-language`, `--postgres`, `--extensions`, `--tenant`, `--trial-days`, `--admin-email`). A choice that cannot work is refused before a folder is made. See docs/devkit/generator.md.
+
 - `validate` accepts `share_page` in `[[plugin_labels]]` (the `label` is then optional).
 
 - `validate` checks `[[plugin_labels]]` (an entry without `plugin` or `label`, a name over 60 characters, a duplicate, a plugin that is not in `include`).

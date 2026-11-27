@@ -108,3 +108,33 @@ hand. A change that makes an invalid model or manifest is refused and the model 
 Logic (WASM): a generated plugin has none, so `[permissions] hooks` is empty. Add it with `mosaikit-plugin new` of an
 `app`, or by hand, and name the hooks. A calendar and a map view: write them as a `custom` view in `custom.ts`
 (see `crud-view.ts` in the plugin API). A relation is checked by the form, not by the database.
+
+## A product from a few answers
+
+`mosaikit-product wizard` asks, and `mosaikit-product new` takes the same choices as flags. Both write the
+`distribution.toml` of [Building an application](building-an-application.md); there is no generated code in a product,
+so a new version of the base never has anything to regenerate.
+
+```
+mosaikit-product wizard
+mosaikit-product new acme-maps --apps notes,files,tasks --languages it,fr --default-language fr \
+    --postgres --extensions postgis --tenant "Acme Corp" --trial-days 30 --admin-email ops@acme.example
+```
+
+| Question (flag) | Written to |
+|---|---|
+| id, name shown, one line (the wizard only) | `[product]` |
+| the official apps to keep, by group of the sidebar: Information, Work, Com, People (`--apps`, `all`) | `[plugins] include`, and a `[[nav_groups]]` per group that has at least one of them |
+| languages besides English, and the default (`--languages`, `--default-language`) | `[languages]`, and `com.mosaikit.lang-<code>` in `include` for the languages that come as plugins (Italian is built in) |
+| the database of the desktop version, and the extensions (`--postgres`, `--extensions`) | `[desktop] database`, `[database] extensions`, and a PostGIS image for Docker when `postgis` is asked |
+| the first tenant, a trial, the first Administrator (`--tenant`, `--trial-days`, `--admin-email`) | `[bootstrap]` |
+
+Your own plugins need no question: they are in `plugins/` and `include = ["*"]` keeps them. Make them with
+`mosaikit-plugin wizard --into plugins`. There is no question about the target: a product always builds for every target
+of Mosaikit (`build desktop`, `build docker`, `build k8s`). Only the database of the desktop version is a choice, and only
+a product that needs extensions has to make it.
+
+The wizard checks every answer, asks again when one is wrong, and writes nothing if the answers end early. A flag that
+cannot work (an extension on SQLite, a default language that is not enabled, an app that does not exist) stops `new`
+before any folder is made. The names of the apps and their groups are the ones of the default sidebar of the platform; a
+plugin that is not in the catalog is named by its full id in `--apps`.
