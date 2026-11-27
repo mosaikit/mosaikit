@@ -24,6 +24,38 @@ enum Cmd {
         /// folder to create the product folder in (default: the current one)
         #[arg(long)]
         into: Option<PathBuf>,
+        /// official apps to keep, by name (notes,tasks) or `all`; they get the sidebar groups of the platform
+        #[arg(long, value_delimiter = ',')]
+        apps: Option<Vec<String>>,
+        /// languages besides English (it, es, fr...); the language plugins are added to the product
+        #[arg(long, value_delimiter = ',')]
+        languages: Vec<String>,
+        /// default language (one of --languages)
+        #[arg(long)]
+        default_language: Option<String>,
+        /// PostgreSQL instead of SQLite for the desktop version
+        #[arg(long)]
+        postgres: bool,
+        /// PostgreSQL extensions the product needs (postgis); needs --postgres
+        #[arg(long, value_delimiter = ',')]
+        extensions: Vec<String>,
+        /// name of the first tenant, created at the first start
+        #[arg(long)]
+        tenant: Option<String>,
+        /// trial days of the first tenant
+        #[arg(long)]
+        trial_days: Option<u32>,
+        /// email of the first Administrator
+        #[arg(long)]
+        admin_email: Option<String>,
+    },
+    /// Asks the questions of a product (apps, languages, database, first tenant) and makes the folder from the answers
+    Wizard {
+        /// id of the product (asked when missing)
+        name: Option<String>,
+        /// folder to create the product folder in (default: the current one)
+        #[arg(long)]
+        into: Option<PathBuf>,
     },
     /// Checks the product: distribution.toml, brand, its plugins (strict) and the policy tables (by the server of the base)
     Validate {
@@ -168,9 +200,50 @@ impl Common {
 
 fn run(cli: Cli) -> Result<ExitCode> {
     match cli.cmd {
-        Cmd::New { name, into } => {
-            let root = scaffold::new_product(&name, &into.unwrap_or_else(|| PathBuf::from(".")))?;
+        Cmd::New {
+            name,
+            into,
+            apps,
+            languages,
+            default_language,
+            postgres,
+            extensions,
+            tenant,
+            trial_days,
+            admin_email,
+        } => {
+            let all =
+                mosaikit_product_cli::catalog::all_apps().iter().map(|a| a.to_string()).collect::<Vec<_>>();
+            let apps = apps.map(|a| if a.iter().any(|x| x == "all") { all } else { a });
+            let spec = scaffold::Spec {
+                apps,
+                languages,
+                default_language,
+                postgres,
+                extensions,
+                tenant_name: tenant,
+                trial_days,
+                admin_email,
+                ..Default::default()
+            };
+            let root = scaffold::new_product_with(&name, &into.unwrap_or_else(|| PathBuf::from(".")), &spec)?;
             println!("created {}\nnext: cd {} && mosaikit-product validate", root.display(), root.display());
+        }
+        Cmd::Wizard { name, into } => {
+            let stdin = std::io::stdin();
+            let a = mosaikit_product_cli::wizard::run(
+                &mut stdin.lock(),
+                &mut std::io::stdout(),
+                name.as_deref(),
+            )?;
+            let root =
+                scaffold::new_product_with(&a.name, &into.unwrap_or_else(|| PathBuf::from(".")), &a.spec)?;
+            println!(
+                "\ncreated {}\nnext: cd {} && mosaikit-product validate && mosaikit-product dev",
+                root.display(),
+                root.display()
+            );
+            println!("  your own plugins: mosaikit-plugin wizard --into plugins (or `new`); the product keeps them with include = [\"*\"]");
         }
         Cmd::Validate { dir, server, base } => {
             let base = mosaikit_product_cli::basefetch::for_product(&dir, base)?;

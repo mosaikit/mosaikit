@@ -6,11 +6,13 @@
 
 pub mod basefetch;
 pub mod build;
+pub mod catalog;
 pub mod dev;
 pub mod keycloak;
 pub mod model;
 pub mod scaffold;
 pub mod test;
 pub mod validate;
+pub mod wizard;
 
 pub use model::Distribution;
