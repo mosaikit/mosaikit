@@ -121,6 +121,7 @@ condivisione, cestino e le chiamate `crud.*` della UI.
 | `option_labels` | tabella valore → etichetta | ogni chiave deve essere una delle `options`; il valore memorizzato resta l'opzione |
 | `hidden` | bool | calcolato (per esempio da un hook): non appare nei moduli né nell'ordinamento della UI; tenuto per le estensioni |
 | `search` | bool | se la ricerca della shell guarda nel campo. Se manca: sì per i campi `text` visibili, no per gli altri |
+| `references` | nome di risorsa | una relazione: il campo `text` contiene l'id di un elemento di quella risorsa dello stesso plugin. Un valore che non è l'id di un elemento leggibile dalla persona (inventato, di un altro tenant, nel cestino) viene rifiutato quando lo si imposta; una relazione che non cambia non viene ricontrollata, quindi un elemento che va nel cestino e torna conserva ciò che lo punta |
 
 Aggiungere un campo a una risorsa di un plugin installato aggiunge una colonna all'aggiornamento; la nuova chiave non deve
 entrare in conflitto.

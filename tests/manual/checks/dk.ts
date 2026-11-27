@@ -897,13 +897,13 @@ const checks: L.Check[] = [
       const c = H.checker()
       const d = temp()
       try {
-        const answers = 'tracker\ncom.test.tracker\nit\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n'
+        const answers = 'tracker\ncom.test.tracker\nit\n\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n'
         const r = toolAnswers(d, ['wizard'], answers)
         c.ok(r.code === 0, 'the wizard makes the plugin from the answers')
         const p = path.join(d, 'tracker')
         c.ok(fs.readFileSync(path.join(p, 'plugin.model.toml'), 'utf8').includes('name = "project"'), 'the model is written')
         c.ok(tool(p, ['validate', '--strict']).out.includes('0 error(s)'), 'the plugin passes the strict suite')
-        const short = toolAnswers(d, ['wizard', 'short'], '\n\nthing\n\ntitle:text\n')
+        const short = toolAnswers(d, ['wizard', 'short'], '\n\n\nthing\n\ntitle:text\n')
         c.ok(short.code !== 0 && !fs.existsSync(path.join(d, 'short')), 'answers that stop half way make nothing')
         c.note('the look of the generated pages (table, cards, board, the chooser of a relation) is checked in a browser with mosaikit-plugin dev, as DK-40 says')
       } finally {
@@ -959,6 +959,63 @@ const checks: L.Check[] = [
       } finally {
         cleanup(d)
       }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-43',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        const model = `logic = true
+[[entity]]
+name = "project"
+[[entity.field]]
+key = "name"
+kind = "text"
+required = true
+[[entity]]
+name = "task"
+[[entity.field]]
+key = "title"
+kind = "text"
+[[entity.field]]
+key = "project"
+kind = "ref"
+to = "project"
+on_delete = "restrict"
+[[entity.field]]
+key = "points"
+kind = "number"
+min = 1
+max = 13
+default = "3"
+`
+        fs.writeFileSync(path.join(d, 'm.toml'), model)
+        const sdk = path.join(L.ROOT, 'crates', 'plugin-sdk')
+        const api = path.join(L.ROOT, 'ui', 'plugin-api')
+        const r = tool(d, ['new', 'tracker', '--model', 'm.toml', '--sdk-path', sdk, '--plugin-api-path', api])
+        c.ok(r.code === 0, 'new --model with logic = true makes an app')
+        const p = path.join(d, 'tracker')
+        const gen = fs.readFileSync(path.join(p, 'src', 'generated.rs'), 'utf8')
+        c.ok(gen.includes('"task.before_create"') && gen.includes('x > 13.0') && gen.includes('from task where project = $1'), 'src/generated.rs has the hooks and the rules of the model')
+        c.ok(fs.readFileSync(path.join(p, 'plugin.toml'), 'utf8').includes('hooks = ["project", "task"]'), '[permissions] hooks names the entities')
+        c.ok(tool(p, ['validate', '--strict']).out.includes('0 error(s)'), 'the plugin passes the strict suite')
+        const t = spawnSync('cargo', ['test'], { cwd: p, encoding: 'utf8', env: { ...process.env, CARGO_TARGET_DIR: path.join(d, 'target') } })
+        c.ok(t.status === 0 && (t.stdout ?? '').includes('test result: ok'), 'the generated tests of the rules pass')
+        c.note('the rules running in a server (trim, default, range, guard on delete) are checked by hand as DK-43 says')
+      } finally {
+        cleanup(d)
+      }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-44',
+    async run() {
+      const c = H.checker()
+      c.note('a relation the kernel refuses is covered by crates/kernel/tests/relations.rs (cargo test -p mosaikit-kernel --test relations) and crates/mskp (a_reference_names_a_resource_of_the_plugin_and_sits_on_a_text_field)')
       return c.result()
     },
   },

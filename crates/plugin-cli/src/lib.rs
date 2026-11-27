@@ -9,6 +9,7 @@ pub mod conformance;
 pub mod dev;
 pub mod generate;
 pub mod install;
+pub mod logic;
 pub mod model;
 pub mod package;
 pub mod project;

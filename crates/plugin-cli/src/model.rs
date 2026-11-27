@@ -22,6 +22,9 @@ pub struct Model {
     /// languages of the texts besides English (codes of language plugins: `it`, `es`...)
     #[serde(default = "default_languages")]
     pub languages: Vec<String>,
+    /// the rules of the fields (`default`, `min`, `max`, `on_delete`) run in Rust logic (WASM) that `gen` writes
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub logic: bool,
     #[serde(default, rename = "entity")]
     pub entities: Vec<Entity>,
 }
@@ -32,7 +35,7 @@ fn default_languages() -> Vec<String> {
 
 impl Default for Model {
     fn default() -> Model {
-        Model { languages: default_languages(), entities: Vec::new() }
+        Model { languages: default_languages(), logic: false, entities: Vec::new() }
     }
 }
 
@@ -105,6 +108,17 @@ pub struct Field {
     /// `ref` only: the entity the field points at (many items to one)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
+    /// value of a new item when none is given (text and choice: the text; number; bool: `true` or `false`); needs `logic`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+    /// `number` only: the smallest and the largest value; needs `logic`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<f64>,
+    /// `ref` only: `restrict` refuses to delete an item while an item the person can see points at it; needs `logic`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_delete: Option<String>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -127,7 +141,37 @@ impl Field {
 
     /// `key:kind[:arg]`, the form of the command line and of the wizard: `title:text!` (`!` required, `+` text area),
     /// `status:choice:draft|active|closed`, `project:ref:project`, `due:date`.
+    ///
+    /// Rules follow after `;` as `name=value` (they need `logic = true`): `qty:number;min=0;max=100`,
+    /// `status:choice:open|closed;default=open`, `project:ref:project;on_delete=restrict`.
     pub fn parse(spec: &str) -> Result<Field> {
+        let (spec, rules) = match spec.split_once(';') {
+            Some((s, r)) => (s, Some(r)),
+            None => (spec, None),
+        };
+        let mut f = Field::parse_plain(spec)?;
+        for rule in rules.into_iter().flat_map(|r| r.split(';')).map(str::trim).filter(|r| !r.is_empty()) {
+            let (name, value) = rule
+                .split_once('=')
+                .with_context(|| format!("field '{spec}': the rule '{rule}' is written name=value"))?;
+            let value = value.trim();
+            let number = || {
+                value
+                    .parse::<f64>()
+                    .with_context(|| format!("field '{spec}': {name} is a number, not '{value}'"))
+            };
+            match name.trim() {
+                "default" => f.default = Some(value.to_string()),
+                "min" => f.min = Some(number()?),
+                "max" => f.max = Some(number()?),
+                "on_delete" => f.on_delete = Some(value.to_string()),
+                other => bail!("field '{spec}': unknown rule '{other}' (default, min, max, on_delete)"),
+            }
+        }
+        Ok(f)
+    }
+
+    fn parse_plain(spec: &str) -> Result<Field> {
         let mut parts = spec.splitn(3, ':');
         let key = parts.next().unwrap_or_default().trim();
         let kind_raw = parts
@@ -151,6 +195,10 @@ impl Field {
             multiline,
             options: Vec::new(),
             to: None,
+            default: None,
+            min: None,
+            max: None,
+            on_delete: None,
         };
         match (kind, arg) {
             ("choice", Some(a)) => f.options = a.split('|').map(|o| o.trim().to_string()).collect(),
@@ -321,6 +369,7 @@ impl Model {
             if f.multiline && f.kind != "text" {
                 bail!("field '{k}': only a text can be multiline");
             }
+            self.validate_rules(f)?;
         }
         if e.title_key().is_none() {
             bail!("it has no text field to name an item (add one, or set title_field)");
@@ -369,6 +418,47 @@ impl Model {
                     }
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// The rules of a field (they need `logic = true`).
+    fn validate_rules(&self, f: &Field) -> Result<()> {
+        let k = f.key.as_str();
+        if (f.default.is_some() || f.min.is_some() || f.max.is_some() || f.on_delete.is_some()) && !self.logic
+        {
+            bail!("field '{k}': `default`, `min`, `max` and `on_delete` are rules of the logic: set `logic = true` in the model");
+        }
+        if let Some(d) = &f.default {
+            match f.kind.as_str() {
+                "text" => {}
+                "choice" if f.options.contains(d) => {}
+                "choice" => bail!("field '{k}': the default '{d}' is not one of the options"),
+                "number" if d.trim().parse::<f64>().is_ok_and(f64::is_finite) => {}
+                "number" => bail!("field '{k}': the default '{d}' is not a number"),
+                "bool" if d == "true" || d == "false" => {}
+                "bool" => bail!("field '{k}': the default of a bool is `true` or `false`"),
+                _ => bail!("field '{k}': a {} has no default", f.kind),
+            }
+        }
+        if f.min.is_some() || f.max.is_some() {
+            if f.kind != "number" {
+                bail!("field '{k}': only a number has `min` and `max`");
+            }
+            if f.min.is_some_and(|m| !m.is_finite()) || f.max.is_some_and(|m| !m.is_finite()) {
+                bail!("field '{k}': `min` and `max` are finite numbers");
+            }
+            if let (Some(a), Some(b)) = (f.min, f.max) {
+                if a > b {
+                    bail!("field '{k}': `min` is above `max`");
+                }
+            }
+        }
+        match f.on_delete.as_deref() {
+            None => {}
+            Some("restrict") if f.kind == "ref" => {}
+            Some("restrict") => bail!("field '{k}': only a relation has `on_delete`"),
+            Some(o) => bail!("field '{k}': `on_delete` is `restrict` (not '{o}')"),
         }
         Ok(())
     }
