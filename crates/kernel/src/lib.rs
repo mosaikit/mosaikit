@@ -157,6 +157,8 @@ pub struct TenantCtx {
     pub name: String,
     pub role: Role,
     pub settings: TenantSettings,
+    /// set when the person is limited to one app or one resource (Settings › Navigation, `tenancy::shellscope`)
+    pub scope: Option<tenancy::shellscope::ShellScope>,
 }
 
 /// Who runs an operation in the active tenant.
@@ -185,6 +187,13 @@ impl Caller {
     pub fn ctx(&self) -> Ctx {
         let mut c = Ctx::user(self.user.user_id, self.tenant.tenant_id);
         c.scope = self.run.as_ref().and_then(|r| r.resources.clone());
+        // a person limited to a resource reaches nothing outside it (and what is inside it)
+        if let Some(rid) = self.tenant.scope.as_ref().and_then(|s| s.resource) {
+            c.scope = Some(match c.scope.take() {
+                Some(run) => run.into_iter().filter(|r| *r == rid).collect(),
+                None => vec![rid],
+            });
+        }
         c
     }
     pub fn is_manager(&self) -> bool {

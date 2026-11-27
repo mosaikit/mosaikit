@@ -18,6 +18,7 @@ mod people;
 pub mod profile;
 mod requests;
 mod settings;
+pub mod shellscope;
 mod support;
 mod tenants;
 pub mod themes;
@@ -83,14 +84,18 @@ pub async fn caller(k: &Kernel, user: &SessionUser, slug: &str) -> Result<Caller
     .await?
     .ok_or_else(|| Error::forbidden(format!("you are not a member of the tenant '{slug}'")))?;
     let settings: Value = row.get(3);
+    let tenant_id: uuid::Uuid = row.get(0);
+    let role = Role::parse(row.get::<&str, _>(4))?;
+    let scope = shellscope::resolve(k, tenant_id, user.user_id, role).await?;
     Ok(Caller {
         user: user.clone(),
         tenant: TenantCtx {
-            tenant_id: row.get(0),
+            tenant_id,
             slug: row.get(1),
             name: row.get(2),
             settings: serde_json::from_value(settings).unwrap_or_default(),
-            role: Role::parse(row.get::<&str, _>(4))?,
+            role,
+            scope,
         },
         run: None,
     })

@@ -175,10 +175,13 @@ pub async fn effective_all(
     if role == Role::TenantManager {
         return Ok(plugins.iter().map(|p| (p.id.clone(), all_keys(p))).collect());
     }
+    // a person limited to one app has the permissions of that app only (Settings › Navigation)
+    let only = crate::tenancy::shellscope::resolve(k, tenant, user, role).await?.map(|s| s.app);
     let profile = member_profile(k, tenant, user).await?;
     let grants = reaching(k, tenant, user).await?;
     Ok(plugins
         .iter()
+        .filter(|p| only.as_ref().is_none_or(|a| *a == p.id))
         .map(|p| {
             let mut keys = profile_keys(p, profile.as_ref().map(|x| &x.2));
             let all = all_keys(p);
