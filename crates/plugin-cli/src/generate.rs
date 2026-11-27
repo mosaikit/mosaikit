@@ -304,12 +304,10 @@ fn entities_ts(m: &Model) -> String {
             .map(|f| (f.key.clone(), json!(f.to.clone().unwrap_or_default())))
             .collect();
         let required: Vec<&str> = e.fields.iter().filter(|f| f.required).map(|f| f.key.as_str()).collect();
-        // a single list is the table of the page; more than one view (or a board) is drawn by the views
-        let views: Vec<&str> = if e.views.len() == 1 && e.views[0] == "list" {
-            Vec::new()
-        } else {
-            e.views.iter().map(String::as_str).collect()
-        };
+        // a single list is the table of the page; more than one view (or a board) is drawn by the views. The table cannot
+        // show a relation (the field is hidden: it holds an id), so an entity with one always draws its items
+        let plain = e.views.len() == 1 && e.views[0] == "list" && refs.is_empty();
+        let views: Vec<&str> = if plain { Vec::new() } else { e.views.iter().map(String::as_str).collect() };
         info.push(json!({
             "name": e.name,
             "title": title,
@@ -598,7 +596,16 @@ to = "project"
         assert!(ts.contains("\"board\": \"status\""), "{ts}");
         assert!(ts.contains("\"project\": \"project\""), "the relation points at its entity: {ts}");
         assert!(ts.contains("\"label\": \"Progetti\"") && ts.contains("\"draft\": \"bozza\""));
-        // a single plain list is the table of the page, not a view
-        assert!(ts.contains("\"views\": []"), "{ts}");
+        // a single plain list is the table of the page, not a view; with a relation it is the list of items, which shows its title
+        assert!(!ts.contains("\"views\": []"), "both entities draw items: {ts}");
+        let plain = Model::parse(
+            "[[entity]]
+name=\"note\"
+[[entity.field]]
+key=\"title\"
+kind=\"text\"",
+        )
+        .unwrap();
+        assert!(entities_ts(&plain).contains("\"views\": []"));
     }
 }
