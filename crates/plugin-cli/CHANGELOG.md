@@ -4,6 +4,7 @@ One version for the whole dev kit, the one of the platform (docs/plugin-devkit-p
 
 ## Unreleased
 
+- Generator: `wizard` (asks for the entities, fields, relations, views and languages), `new --model <file>`, `gen` and `add entity|field`. The model is `plugin.model.toml`; `gen` writes the `[[resources]]`, `[[nav]]`, `[[kpi]]` and translations of `plugin.toml` between two marker lines, the KPI migrations (new ones only, never an edit) and `ui/src/generated/entities.ts`, and leaves the rest alone. See docs/devkit/generator.md.
 - `install` prints a reminder when the plugin is installed but not active: an Administrator turns it on (Platform > Plugins > Turn on).
 - `validate`: `permissions.run_targets` needs `[requires] mosaikit` (warning, an error with `--strict`) and is listed among the permissions the Administrator will review; the conformance check errors when the logic mints run tickets (`ctx.runs()`) without `run_commands`.
 

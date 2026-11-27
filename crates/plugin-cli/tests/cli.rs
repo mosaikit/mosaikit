@@ -330,3 +330,212 @@ fn the_official_plugins_pass_the_strict_suite() {
     }
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
+
+// ---- the generator: model, `new --model`, `wizard`, `gen`, `add` ----
+
+const MODEL: &str = r#"
+languages = ["it"]
+
+[[entity]]
+name = "project"
+label = "Projects"
+views = ["list", "board"]
+[entity.i18n.it]
+label = "Progetti"
+fields = { name = "Nome", status = "Stato" }
+options.status = { draft = "bozza", active = "attivo" }
+[[entity.field]]
+key = "name"
+kind = "text"
+required = true
+[[entity.field]]
+key = "status"
+kind = "choice"
+options = ["draft", "active"]
+
+[[entity]]
+name = "task"
+label = "Tasks"
+views = ["list", "cards"]
+due_field = "due"
+done_field = "done"
+[[entity.field]]
+key = "title"
+kind = "text"
+required = true
+[[entity.field]]
+key = "project"
+kind = "ref"
+to = "project"
+[[entity.field]]
+key = "due"
+kind = "date"
+[[entity.field]]
+key = "done"
+kind = "bool"
+"#;
+
+fn tool_stdin(dir: &Path, args: &[&str], input: &str) -> Output {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = Command::new(env!("CARGO_BIN_EXE_mosaikit-plugin"))
+        .current_dir(dir)
+        .args(args)
+        .env("CARGO_NET_OFFLINE", "true")
+        .env_remove("CARGO_TARGET_DIR")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("mosaikit-plugin starts");
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn read(p: &Path) -> String {
+    std::fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display()))
+}
+
+#[test]
+fn a_plugin_made_from_a_model_validates_strictly_and_gen_is_stable() {
+    let d = temp();
+    let w = d.path();
+    std::fs::write(w.join("m.toml"), MODEL).unwrap();
+    ok(w, &["new", "tracker", "--id", "com.test.tracker", "--model", "m.toml"]);
+    let p = w.join("tracker");
+
+    // the manifest has the resources, the navigation, the KPIs and the Italian texts; the folder has the model and the pages
+    let manifest = read(&p.join("plugin.toml"));
+    for needle in [
+        "name = \"project\"",
+        "name = \"task\"",
+        "[[nav]]",
+        "kpi_project_by_status",
+        "[i18n.it.resources.project]",
+        "hidden = true",
+    ] {
+        assert!(manifest.contains(needle), "{needle} in:\n{manifest}");
+    }
+    assert!(!manifest.contains("# CRUD resource"), "the sample resource of the template is gone");
+    for f in [
+        "plugin.model.toml",
+        "migrations/001_project_kpi.sql",
+        "migrations/002_task_kpi.sql",
+        "ui/src/main.ts",
+        "ui/src/custom.ts",
+        "ui/src/generated/entities.ts",
+        "ui/src/generated/entities.test.ts",
+    ] {
+        assert!(p.join(f).is_file(), "{f}");
+    }
+    assert!(
+        !p.join("migrations/001_kpi.sql").exists() && !p.join("ui/src/i18n.ts").exists(),
+        "the samples are gone"
+    );
+    // it passes the whole conformance suite: SQL guard on both databases, i18n coverage, permissions, UI rules
+    let v = ok(&p, &["validate", "--strict"]);
+    assert!(v.contains("0 error(s)"), "{v}");
+
+    // gen again changes nothing; what the developer wrote survives
+    std::fs::write(p.join("ui/src/custom.ts"), "export const overrides = { task: { columns: ['title'] } }\n")
+        .unwrap();
+    let mut head = read(&p.join("plugin.toml"));
+    head = head.replace("author = \"Your name\"", "author = \"Me\"");
+    std::fs::write(p.join("plugin.toml"), &head).unwrap();
+    let before = (
+        read(&p.join("plugin.toml")),
+        read(&p.join("ui/src/generated/entities.ts")),
+        read(&p.join("migrations/002_task_kpi.sql")),
+    );
+    ok(&p, &["gen"]);
+    assert_eq!(
+        before,
+        (
+            read(&p.join("plugin.toml")),
+            read(&p.join("ui/src/generated/entities.ts")),
+            read(&p.join("migrations/002_task_kpi.sql"))
+        )
+    );
+    assert!(read(&p.join("ui/src/custom.ts")).contains("columns: ['title']"), "custom.ts is never rewritten");
+    assert!(read(&p.join("plugin.toml")).contains("author = \"Me\""));
+}
+
+#[test]
+fn add_changes_the_model_and_only_adds_to_the_database_side() {
+    let d = temp();
+    let w = d.path();
+    std::fs::write(w.join("m.toml"), MODEL).unwrap();
+    ok(w, &["new", "tracker", "--id", "com.test.tracker", "--model", "m.toml"]);
+    let p = w.join("tracker");
+    let first = read(&p.join("migrations/002_task_kpi.sql"));
+
+    // a field with a choice: the manifest, the UI data and a new migration for the new KPI view
+    ok(&p, &["add", "field", "task", "state:choice:open|closed"]);
+    assert!(read(&p.join("plugin.model.toml")).contains("state"));
+    assert!(read(&p.join("plugin.toml")).contains("\"state\""));
+    assert!(read(&p.join("migrations/003_task_kpi.sql")).contains("kpi_task_by_state"));
+    assert_eq!(
+        read(&p.join("migrations/002_task_kpi.sql")),
+        first,
+        "a migration that exists is never edited"
+    );
+
+    // a new entity with a relation to an existing one
+    ok(&p, &["add", "entity", "note", "--field", "title:text!", "--field", "task:ref:task"]);
+    assert!(read(&p.join("plugin.toml")).contains("name = \"note\""));
+    assert!(read(&p.join("ui/src/generated/entities.ts")).contains("\"note\""));
+    assert!(ok(&p, &["validate", "--strict"]).contains("0 error(s)"));
+
+    // a wrong change is refused and the model stays as it was
+    let model = read(&p.join("plugin.model.toml"));
+    for args in [
+        &["add", "field", "task", "x:ref:ghost"][..],
+        &["add", "field", "task", "title:text"],
+        &["add", "entity", "task", "--field", "t:text"],
+    ] {
+        assert!(!tool(&p, args).status.success(), "{args:?}");
+    }
+    assert_eq!(read(&p.join("plugin.model.toml")), model);
+}
+
+#[test]
+fn the_wizard_makes_the_same_plugin_from_answers() {
+    let d = temp();
+    let w = d.path();
+    let answers = "tracker\ncom.test.tracker\nit\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n";
+    let o = tool_stdin(w, &["wizard"], answers);
+    assert!(
+        o.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let p = w.join("tracker");
+    assert!(read(&p.join("plugin.model.toml")).contains("name = \"project\""));
+    assert!(read(&p.join("plugin.toml")).contains("id = \"com.test.tracker\""));
+    assert!(ok(&p, &["validate", "--strict"]).contains("0 error(s)"));
+    // a script that stops half way creates nothing
+    let o = tool_stdin(w, &["wizard", "short"], "\n\nthing\n\ntitle:text\n");
+    assert!(!o.status.success() && !w.join("short").exists());
+}
+
+#[test]
+fn a_bad_model_is_refused_before_anything_is_made() {
+    let d = temp();
+    let w = d.path();
+    std::fs::write(
+        w.join("bad.toml"),
+        "[[entity]]\nname = \"a\"\n[[entity.field]]\nkey = \"r\"\nkind = \"ref\"\nto = \"ghost\"\n",
+    )
+    .unwrap();
+    let o = tool(w, &["new", "bad", "--model", "bad.toml"]);
+    assert!(!o.status.success() && !w.join("bad").exists());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("ghost"));
+    // a model does not mix with the variants and the examples
+    std::fs::write(w.join("m.toml"), MODEL).unwrap();
+    assert!(!tool(w, &["new", "x", "--model", "m.toml", "--example", "todo"]).status.success());
+    // `gen` in a folder that has no model says what is missing
+    ok(w, &["new", "plain", "--no-logic", "--no-ui"]);
+    let o = tool(&w.join("plain"), &["gen"]);
+    assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("plugin.model.toml"));
+}
