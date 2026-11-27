@@ -158,7 +158,8 @@ test.describe.serial('Calendar', () => {
     expect(ics).toContain('DTSTART:')
     expect(ics).toContain('\r\n')
     // CAL-14: the invited are in the file with their answer (the answer is now «Maybe»)
-    expect(ics).toMatch(/ATTENDEE;CN="[^"]+";ROLE=REQ-PARTICIPANT;PARTSTAT=TENTATIVE:urn:uuid:/)
+    // long lines are folded (RFC 5545): unfold them before looking at a property
+    expect(ics.replace(/\r\n[ \t]/g, '')).toMatch(/ATTENDEE;CN="[^"]+";ROLE=REQ-PARTICIPANT;PARTSTAT=TENTATIVE:urn:uuid:/)
     await detail.getByRole('button', { name: 'Close' }).click()
 
     // CAL-15: an event with a time zone is shown at the hour of the browser and written with its TZID in the file

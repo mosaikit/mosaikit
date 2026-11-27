@@ -73,6 +73,8 @@ interface Probe {
   hscroll: number
   band: Rect | null
   header: Rect | null
+  /** an overview draws a hero that scrolls with the content, in place of the pinned page header */
+  hero: boolean
   headerText: string
   h1: (Rect & { fs: string; fw: string; ff: string }) | null
   headerBorder: string
@@ -171,6 +173,7 @@ async function probe(doc: Page | Frame, o: { scroll: boolean; more: boolean }): 
       hscroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - innerWidth,
       band: R(q('header.msk-band')),
       header: R(header),
+      hero: !!q('#main [data-testid="ov-hero"]'),
       headerText: header ? (header.innerText as string).replace(/\s+/g, ' ').trim() : '',
       h1: h1 ? { ...R(h1), fs: getComputedStyle(h1).fontSize, fw: getComputedStyle(h1).fontWeight, ff: getComputedStyle(h1).fontFamily } : null,
       headerBorder: header ? getComputedStyle(q('.msk-pagehead', header) ?? header).borderBottomWidth : '',
@@ -541,6 +544,7 @@ function judge(rule: string, r: Rec, all: Rec[]): string[] {
   const desk = r.vp === 'desk' || r.vp === 'dark'
   switch (rule) {
     case 'R-1': {
+      if (inner.hero && !inner.header) break
       if (!inner.header || !head) out.push('no page header')
       else {
         if (inner.clipped) out.push('header clipped')
