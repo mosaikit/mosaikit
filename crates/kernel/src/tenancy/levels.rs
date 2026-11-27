@@ -108,6 +108,8 @@ const DEFS: &[Def] = &[
     Def { inherit: true, ..upload("style.band_image", Scope::Both) },
     // the groups of the sidebar (with subgroups): without a value the platform's, then the distribution's
     def("nav.layout", Kind::Custom, Scope::Both, nav_layout),
+    // people limited to one app or one resource (tenancy/shellscope.rs)
+    def(super::shellscope::KEY, Kind::Custom, Scope::Tenant, access_scopes),
     // languages and formats
     limit("lang.enabled", Rule::Subset, languages),
     def("lang.default", Kind::Custom, Scope::Both, lang_default),
@@ -186,6 +188,10 @@ fn text_300(v: &Value) -> Result<()> {
 
 fn nav_layout(v: &Value) -> Result<()> {
     crate::navgroups::check_layout(v).map_err(|e| invalid(&e))
+}
+
+fn access_scopes(v: &Value) -> Result<()> {
+    super::shellscope::check(v).map_err(|e| invalid(&e))
 }
 
 fn text_200(v: &Value) -> Result<()> {
@@ -463,6 +469,7 @@ impl Defaults {
             "log.retention_days" => json!(crate::log::DEFAULT_RETENTION_DAYS),
             "layout" => json!(super::layouts::DEFAULT_LAYOUT),
             "nav.layout" => self.nav.clone(),
+            "access.scopes" => json!([]),
             _ => Value::Null,
         }
     }
@@ -682,6 +689,11 @@ pub async fn tenant_settings(k: &Kernel, tenant: Uuid) -> Result<Vec<Setting>> {
     Ok(tenant_view(&platform, &own, &name, &Defaults::of(k)))
 }
 
+/// The value a tenant stored for `key` (no default, no platform value).
+pub(crate) async fn stored(k: &Kernel, tenant: Uuid, key: &str) -> Result<Option<Value>> {
+    Ok(tenant_row(k, tenant).await?.and_then(|(own, _, _)| raw(&own, key)))
+}
+
 /// The values in use for a tenant (`None` or the system tenant: the platform's).
 pub async fn effective(k: &Kernel, tenant: Option<Uuid>) -> Result<Map<String, Value>> {
     let platform = system_settings(k).await?;
@@ -833,6 +845,9 @@ pub async fn set_tenant(k: &Kernel, c: &Caller, values: &Map<String, Value>) -> 
             }
             if key == "layout" {
                 super::layouts::check_choice(k, true, v).await?;
+            }
+            if key == super::shellscope::KEY {
+                super::shellscope::prepare(k, c, v).await?;
             }
         }
         if d.own_api {

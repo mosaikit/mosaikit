@@ -824,6 +824,7 @@ async fn context(State(s): State<AppState>, Tenant(c): Tenant, h: HeaderMap) -> 
         "tenant": { "id": c.tenant.tenant_id, "slug": c.tenant.slug, "name": c.tenant.name,
                     "role": c.tenant.role, "settings": c.tenant.settings },
         "plugins": views,
+        "scope": c.tenant.scope,
         "perms": perms,
         "prefs": tenancy::prefs(&s.k, &c).await?,
         "theme": tenancy::tenant_theme(&s.k, c.tenant.tenant_id).await?,
