@@ -26,9 +26,9 @@ pub const GROUPS: &[Group] = &[
     },
     Group {
         id: "communication",
-        label: "Com",
+        label: "Social",
         icon: "message-square",
-        apps: &["chat", "meet", "announcements"],
+        apps: &["chat", "announcements"],
     },
     Group {
         id: "people",
