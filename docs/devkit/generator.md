@@ -148,7 +148,7 @@ mosaikit-product new acme-maps --apps notes,files,tasks --languages it,fr --defa
 | Question (flag) | Written to |
 |---|---|
 | id, name shown, one line (the wizard only) | `[product]` |
-| the official apps to keep, by group of the sidebar: Information, Work, Com, People (`--apps`, `all`) | `[plugins] include`, and a `[[nav_groups]]` per group that has at least one of them |
+| the official apps to keep, by group of the sidebar: Information, Work, Social, People (`--apps`, `all`) | `[plugins] include`, and a `[[nav_groups]]` per group that has at least one of them |
 | languages besides English, and the default (`--languages`, `--default-language`) | `[languages]`, and `com.mosaikit.lang-<code>` in `include` for the languages that come as plugins (Italian is built in) |
 | the database of the desktop version, and the extensions (`--postgres`, `--extensions`) | `[desktop] database`, `[database] extensions`, and a PostGIS image for Docker when `postgis` is asked |
 | the first tenant, a trial, the first Administrator (`--tenant`, `--trial-days`, `--admin-email`) | `[bootstrap]` |
