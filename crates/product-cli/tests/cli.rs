@@ -65,6 +65,7 @@ fn the_wizard_makes_a_product_that_validates() {
         "calendar",
         "dashboard",
         "maps",
+        "ai-assistant",
         "contacts",
         "approvals",
         "forms",
