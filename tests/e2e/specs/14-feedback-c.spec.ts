@@ -77,7 +77,9 @@ test.describe.serial('14-feedback-c', () => {
       await dlg.getByLabel('Email').fill('')
       await dlg.getByRole('button', { name: 'Save' }).click()
       await expect(dlg).toBeVisible()
-      expect(await dlg.getByLabel('Email').evaluate((e: HTMLInputElement) => e.validity.valueMissing)).toBe(true)
+      // the form draws the error itself (no browser bubble): the field is marked and says it is required
+      await expect(dlg.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true')
+      await expect(dlg.getByText('This field is required')).toBeVisible()
       await page.keyboard.press('Escape')
     })
 

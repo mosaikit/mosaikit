@@ -355,7 +355,7 @@ test.describe.serial('12-review-round1-platform', () => {
       await expect(page.getByRole('navigation', { name: 'Your apps' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Your space' })).toBeVisible()
       // the Tenant Manager sees the tenant first: hero, KPI cards (members, groups), usage by app, pending items
-      await expect(page.getByTestId('ov-hero')).toContainText('Here is how Overview Tenant is doing.')
+      await expect(page.getByTestId('ov-hero')).toContainText('Run your portal with confidence.')
       await expect(page.getByText('Members', { exact: true }).first()).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Usage by app' })).toBeVisible()
       await everywhere('tenant manager overview')

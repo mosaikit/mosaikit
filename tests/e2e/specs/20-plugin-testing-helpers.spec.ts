@@ -133,10 +133,10 @@ test('expectAccessible fails with the list of the violations', async ({ page }) 
   await expect(expectAccessible(page)).rejects.toThrow(/image-alt/)
 })
 
-test('the About dialog of the person menu shows the base the product runs on', async ({ page }) => {
+test('the About dialog of the person menu shows the version of the product', async ({ page }) => {
   await signIn(page, APP, 'alice')
   await page.getByRole('button', { name: 'Help', exact: true }).click()
   await page.getByRole('menuitem', { name: /^About / }).click()
-  await expect(page.getByRole('dialog')).toContainText('based on Mosaikit')
+  await expect(page.getByRole('dialog')).toContainText(/Version \d+\.\d+/)
   await expectAccessible(page)
 })

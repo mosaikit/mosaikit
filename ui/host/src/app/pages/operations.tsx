@@ -1718,7 +1718,7 @@ export function OverviewOps() {
   const now = useNow()
   const todo = useMemo(() => {
     const out: { key: string; text: string; href: string; tone: 'bad' | 'warn' }[] = []
-    for (const a of alerts.data?.states.filter((x) => x.active) ?? []) out.push({ key: `a-${a.key}`, text: a.key === 'service' ? `${t(ALERT_LABEL.service)}: ${alertDetailText(a.detail).replace(/^[^:]*: /, '')}` : `${t(ALERT_LABEL[a.key] ?? a.key)}: ${a.detail}`, href: to.admin('monitoring', 'alerts'), tone: 'bad' })
+    for (const a of alerts.data?.states.filter((x) => x.active) ?? []) out.push({ key: `a-${a.key}`, text: a.key === 'service' ? `${t(ALERT_LABEL.service)}: ${alertDetailText(a.detail).replace(/^[^:]*: /, '')}` : `${t(ALERT_LABEL[a.key] ?? a.key)}: ${alertDetailText(a.detail)}`, href: to.admin('monitoring', 'alerts'), tone: 'bad' })
     const last = backups.data?.backups.find((b) => b.status !== 'running')
     if (last?.status === 'failed') out.push({ key: 'backup', text: t('The last backup failed: {error}', { error: last.error }), href: to.admin('system', 'backup'), tone: 'bad' })
     const soon = now + 7 * 86400000

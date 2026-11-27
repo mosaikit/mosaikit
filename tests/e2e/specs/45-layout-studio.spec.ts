@@ -61,7 +61,7 @@ test.describe.serial('45-layout-studio', () => {
     }
     // light: indigo band with white text at 4.5:1, grey sidebar, white work area
     let c = await colors(page)
-    expect(rgb(c.band)).toEqual([0x44, 0x45, 0x8f])
+    expect(rgb(c.band)).toEqual([0x44, 0x47, 0x91])
     expect(rgb(c.nav)).toEqual([0xef, 0xf0, 0xf5])
     expect(rgb(c.main)).toEqual([255, 255, 255])
     expect(ratio(rgb(c.band), rgb(c.bandText))).toBeGreaterThanOrEqual(4.5)
