@@ -499,7 +499,7 @@ function roleOf(session: Session, route: Route): string {
 }
 
 /** The menu of the person: Account, Notifications, Sign out (and the help, if the bar does not show it). */
-function UserMenu({ session, route, band }: { session: Session; route: Route; band: ShellBand }) {
+export function UserMenu({ session, route, band, restricted }: { session: Session; route: Route; band: ShellBand; restricted?: boolean }) {
   const qc = useQueryClient()
   const unread = useUnread().data ?? 0
   const help = useHelpItems(session, route)
@@ -562,7 +562,7 @@ function UserMenu({ session, route, band }: { session: Session; route: Route; ba
           <span className="flex-1">{t('Notifications')}</span>
           {unread > 0 && <span className="text-xs text-muted-foreground">{t('{n} new', { n: String(unread) })}</span>}
         </DropdownMenuItem>
-        {route.area === 'tenant' && (
+        {route.area === 'tenant' && !restricted && (
           <>
             {/* requests to see or edit the person's own items: personal, so in this menu (one home) */}
             <DropdownMenuItem onSelect={() => go(to.tenant(route.tenant, 'requests'))}>
