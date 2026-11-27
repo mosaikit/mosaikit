@@ -25,6 +25,7 @@ import { isApp, useApi, useTenantCtx } from './core.ts'
 import { useTenantSignIn } from './signin.ts'
 import { LANGS, t, useLanguages } from './i18n.ts'
 import NavLayoutEditor from './NavLayoutEditor.tsx'
+import ScopesEditor, { type ScopeAssignment } from './ScopesEditor.tsx'
 import type { NavGroupDef } from './navgroups.ts'
 import { ErrorBox, Loading, Locked, SaveBar } from './kit.tsx'
 import { QuotasLocked } from './Quotas.tsx'
@@ -219,6 +220,7 @@ export function NavigationPanel({ level }: { level: Level }) {
   const apps = ((level.kind === 'tenant' ? ctx.data?.plugins : admin.data)?.filter(isApp) ?? []).map((p) => ({ id: p.id, label: p.label, icon_name: p.icon_name }))
   const list = (v: unknown): NavGroupDef[] => (Array.isArray(v) ? (v as NavGroupDef[]) : [])
   return (
+    <div className="grid gap-6">
     <Panel
       level={level}
       keys={['nav.layout']}
@@ -255,6 +257,26 @@ export function NavigationPanel({ level }: { level: Level }) {
         )
       }
     </Panel>
+    {level.kind === 'tenant' && (
+      <Panel
+        level={level}
+        keys={['access.scopes']}
+        title={t('Restricted access')}
+        description={t('People who see one app only, or one item of it, with no sidebar and no Home. The server refuses everything else, not only the menu.')}
+      >
+        {(d, s) =>
+          s('access.scopes') && (
+            <ScopesEditor
+              slug={level.slug}
+              value={Array.isArray(d.value('access.scopes')) ? (d.value('access.scopes') as ScopeAssignment[]) : []}
+              apps={apps}
+              onChange={(v) => d.set('access.scopes', v)}
+            />
+          )
+        }
+      </Panel>
+    )}
+    </div>
   )
 }
 
