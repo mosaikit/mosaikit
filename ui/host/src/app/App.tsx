@@ -27,6 +27,8 @@ import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAc
 import { Manage, PluginPage, Shares, TenantHome, TenantSettingsPage, Usage } from './pages/tenant.tsx'
 import { go, href, parse, to, useHash, type Route } from './router.ts'
 import Shell from './Shell.tsx'
+import RestrictedShell from './RestrictedShell.tsx'
+import { scopeTarget } from './scope.ts'
 import { registerThemes, setContrast, setDefaultMode, setPreset } from './theme.ts'
 
 const LAST_TENANT = 'msk_tenant'
@@ -169,9 +171,14 @@ export default function App() {
     setLanguageContext({ enabled: (JSON.parse(enabled) as string[] | null) ?? undefined, language, locale })
     setDefaultMode(mode)
   }, [known, enabled, language, locale, mode])
+  // a person limited to one app or one resource: everything else leads back to it (the kernel enforces it)
+  const scope = route.area === 'tenant' ? ctx.data?.scope : undefined
+  const scoped = scopeTarget(route, scope)
+  const wait = !!s && route.area === 'tenant' && ctx.isLoading && s.memberships.find((m) => m.slug === route.tenant)?.role !== 'tenant_manager'
   useEffect(() => {
     if (target) go(target)
-  }, [target])
+    else if (scoped) go(scoped)
+  }, [target, scoped])
   useEffect(() => {
     if (route.area === 'tenant')
       try {
@@ -199,7 +206,15 @@ export default function App() {
           <Login door={route.area === 'login' ? route.door : route.area === 'admin' ? 'admin' : 'tenant'} tenant={route.area === 'login' ? route.tenant : undefined} />
         ) : !s.user.is_system_admin && s.memberships.length === 0 ? (
           <NoTenant />
-        ) : target ? null : (
+        ) : target || scoped ? null : wait ? (
+          <div className="flex h-full items-center justify-center text-muted-foreground">
+            <Loader2 className="size-6 animate-spin" />
+          </div>
+        ) : scope ? (
+          <RestrictedShell session={s} route={route}>
+            <Page session={s} route={route} />
+          </RestrictedShell>
+        ) : (
           <Shell session={s} route={route}>
             <Page session={s} route={route} />
           </Shell>

@@ -218,7 +218,16 @@ export interface UninstallImpact {
   extensions: string[]
 }
 
+/** What a restricted person may reach (Settings › Navigation › Restricted access). */
+export interface TenantScope {
+  app: string
+  /** only this resource of the app, and what is inside it */
+  resource?: string
+}
+
 export interface TenantContext {
+  /** set when the person is limited to one app or one resource */
+  scope?: TenantScope | null
   tenant: { id: string; slug: string; name: string; role: Role; settings: TenantSettings }
   plugins: PluginView[]
   prefs: { hidden?: string[] }
