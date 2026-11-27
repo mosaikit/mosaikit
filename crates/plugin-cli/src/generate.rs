@@ -162,6 +162,27 @@ pub fn manifest_block(m: &Model) -> (String, usize) {
         }
         s.push_str("]\n");
     }
+    // the AI assistant lists, creates and edits the items of every entity as the person who asks: the kernel runs the generic CRUD
+    // (the schema comes from the fields), so the generated plugin needs no code for it; a change is only proposed to the person
+    for e in &m.entities {
+        for action in ["list", "create", "update"] {
+            let what = match action {
+                "list" => format!(
+                    "Lists or searches the {} the person can see. Use q to look for words.",
+                    e.label()
+                ),
+                "create" => format!("Creates an item of {} from the values the person gave.", e.label()),
+                _ => format!("Changes an item of {}; give the id found with list_{}.", e.label(), e.name),
+            };
+            s.push_str(&format!(
+                "\n[[assistant_tools]]\nname = {}\ndescription = {}\nresource = {}\naction = {}\n",
+                q(&format!("{action}_{}", e.name)),
+                q(&what),
+                q(&e.name),
+                q(action)
+            ));
+        }
+    }
     if m.entities.len() > 1 {
         for e in &m.entities {
             s.push_str(&format!(
@@ -554,6 +575,16 @@ to = "project"
             .unwrap();
         assert_eq!((f["kind"].as_str(), f["hidden"].as_bool()), (Some("text"), Some(true)));
         assert_eq!(f["references"].as_str(), Some("project"));
+        // the assistant can list, create and update every entity, with no code
+        let tools = v["assistant_tools"].as_array().unwrap();
+        assert_eq!(tools.len(), 6);
+        assert_eq!(
+            tools.iter().map(|x| x["action"].as_str().unwrap()).collect::<Vec<_>>(),
+            ["list", "create", "update", "list", "create", "update"]
+        );
+        assert!(tools
+            .iter()
+            .all(|x| x["resource"].as_str().is_some() && !x["description"].as_str().unwrap().is_empty()));
         assert_eq!(v["nav"].as_array().unwrap().len(), 2, "more than one entity: one page each");
         assert_eq!(v["kpi"].as_array().unwrap().len(), 3, "a total each, and one by the choice");
         assert_eq!(v["i18n"]["it"]["resources"]["project"]["label"].as_str(), Some("Progetti"));
