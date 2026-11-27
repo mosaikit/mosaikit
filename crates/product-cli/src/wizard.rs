@@ -183,7 +183,17 @@ mod tests {
         assert_eq!(s.description.as_deref(), Some("Maps for Acme"));
         assert_eq!(
             s.apps.unwrap(),
-            ["notes", "files", "tasks", "projects", "calendar", "dashboard", "maps", "contacts"]
+            [
+                "notes",
+                "files",
+                "tasks",
+                "projects",
+                "calendar",
+                "dashboard",
+                "maps",
+                "ai-assistant",
+                "contacts"
+            ]
         );
         assert_eq!(
             (s.languages.as_slice(), s.default_language.as_deref()),
