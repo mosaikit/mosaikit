@@ -34,10 +34,10 @@ map A2 for user 2).
 
 | Phase | Content | State |
 |---|---|---|
-| S1 | Kernel: setting `access.scopes` (validation), module `shellscope` (resolve, save checks, grant of the resource), enforcement in `effective_all` and in the caller context, `scope` in the tenant context; kernel tests | open |
-| S2 | Shell: restricted mode (no sidebar, no Home, redirect, small person menu); unit test of the route guard | open |
-| S3 | Manager UI: «Restricted access» card in Settings › Navigation (subject, app, resource, level); Italian texts | open |
-| S4 | Tests and docs: e2e spec, manual checks `P<n>-<nn>` with Playwright twin, architecture, changelog | open |
+| S1 | Kernel: setting `access.scopes` (validation), module `shellscope` (resolve, save checks, grant of the resource), enforcement in `effective_all` and in the caller context, `scope` in the tenant context; kernel tests | done 2026-11-28 |
+| S2 | Shell: restricted mode (no sidebar, no Home, redirect, small person menu); unit test of the route guard | done 2026-11-28 |
+| S3 | Manager UI: «Restricted access» card in Settings › Navigation (subject, app, resource, level); Italian and Spanish texts | done 2026-11-28 |
+| S4 | Tests and docs: e2e spec, manual checks RA-01..RA-04 with Playwright twin, architecture §14.5, changelog | done 2026-11-28 |
 
 ## Limits (said in the docs)
 
