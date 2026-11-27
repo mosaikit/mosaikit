@@ -46,8 +46,8 @@ test.describe.serial('Language plugins', () => {
     for (const { name } of LANGS) await expect(page.getByText(name, { exact: true })).toBeVisible()
   })
 
-  test('LANG-03 the page of a plugin speaks the language: the texts of lang/ui/<plugin id>.json come through msk.t', async ({ page }) => {
-    const ui = (code: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(ROOT, `lang-${code}`, 'lang', 'ui', 'com.mosaikit.files.json'), 'utf8'))
+  test('LANG-03 the page of a plugin speaks the language: the texts of lang/<code>.json in the plugin come through msk.t', async ({ page }) => {
+    const ui = (code: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(ROOT, 'files', 'lang', `${code}.json`), 'utf8'))
     await login(page, 'Alfa', 'manager', PASSWORD)
     for (const code of ['es', 'ar', 'en']) {
       await page.evaluate((c) => localStorage.setItem('msk_lang', c), code)
@@ -63,7 +63,7 @@ test.describe.serial('Language plugins', () => {
   })
 
   test('LANG-04 Tasks (own table in Italian, language plugins in the others) and its crud view speak es and ar', async ({ page }) => {
-    const ui = (code: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(ROOT, `lang-${code}`, 'lang', 'ui', 'com.mosaikit.tasks.json'), 'utf8'))
+    const ui = (code: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(ROOT, 'tasks', 'lang', `${code}.json`), 'utf8'))
     await login(page, 'Alfa', 'manager', PASSWORD)
     for (const code of ['es', 'ar', 'en']) {
       await page.evaluate((c) => localStorage.setItem('msk_lang', c), code)
