@@ -1535,3 +1535,14 @@ A chat assistant (plugin `com.mosaikit.ai-assistant`, icon in the top bar) and a
 | AIA-13 | In Claude Desktop add a custom connector with only the address of the MCP server (Settings › Connectors) | The browser opens the consent page of the platform (sign in first if needed), shows «Claude … wants to connect», asks Allow or Deny and whether it may change data; after Allow the connector works; the access is listed in AI Assistant › Tokens and settings as «… (OAuth)» and Revoke ends it | Manual |
 | AIA-14 | Ask the assistant a long question with a real model | The answer appears word by word, steps appear as they happen, and the chat is saved at the end | Manual |
 | AIA-12 | Switch the language to Italian | The page, the panel, the System page and the confirmation are translated (Assistente AI, Nuova chat, Controlla ed esegui) | Manual |
+
+## Restricted access
+
+A person limited to one app, or to one item of an app, with no sidebar and no Home (docs/shell-scope-plan.md). Set by the Tenant Manager in Settings › Identity and appearance › Navigation › Restricted access.
+
+| Id | Check | Expected | Twin |
+|---|---|---|---|
+| RA-01 | As a Tenant Manager open Settings › Identity and appearance › Navigation; in «Restricted access» choose Add access, pick a person, the app Notes, and save | The card first says «Everybody sees the whole tenant»; after the save the row stays; a Tenant Manager, an unknown app or the same person twice are refused | e2e `47-restricted-access.spec.ts` |
+| RA-02 | Sign in as that person | The app opens full window under a slim bar with only the person menu (Account, Notifications, Sign out); no sidebar, no Home, no search; `#/t/<tenant>`, another app, Manage and Trash lead back to the app | e2e `47-restricted-access.spec.ts` |
+| RA-03 | As that person ask the server for another app (`/api/t/<tenant>/p/<other>/r/<kind>`) and for the context | The other app is refused; the context lists only the app and carries `scope` | e2e `47-restricted-access.spec.ts` + kernel `shell_scope.rs` |
+| RA-04 | In Maps make two maps A1 and A2; limit user 1 to Maps › A1 (read) and user 2 to Maps › A2 (read and edit); sign in as each | User 1 lands on the detail of A1 and cannot open A2 or list the maps; user 2 lands on A2 and can edit it; the Tenant Manager sees both | Manual + kernel `shell_scope.rs` |

@@ -2738,6 +2738,25 @@ the groups open. Groups apply to the default sidebar only: **declarative layouts
 layouts ignore them for now** and keep drawing the flat list. Tests: `navgroups::tests`, `dist::tests`, `navgroups.test.ts`,
 `specs/19-nav-groups.spec.ts`, checks NAV-01 to NAV-04.
 
+### 14.5 Restricted access
+
+A person can be limited to one app, or to one item of an app, with no sidebar and no Home (plan:
+[shell-scope-plan.md](shell-scope-plan.md)). The Tenant Manager keeps a list of assignments in the tenant setting
+`access.scopes` (Settings › Identity and appearance › Navigation › Restricted access):
+`{ id, subject: { kind: user|group, id }, app, resource?, level? }`. The built-in group «All members» stands for a role;
+a Tenant Manager is never restricted; a person's own assignment wins over a group's, then the first group of the list.
+
+Two layers. The **kernel enforces**: `tenancy::shellscope::resolve` gives the scope of the caller (`TenantCtx.scope`),
+`access::effective_all` keeps the permissions of that app only (every other app is `missing_permission`), and with a
+resource `Caller::ctx()` sets `Ctx::scope`, the resource scope that the database already applies to run tickets
+(`core.level_of`, `core.ctx_levels`): level 0 outside the item and what is inside it. Saving the setting checks the
+people, the app (on in the tenant) and the item (of that app) and shares the item with the person (`level`, read by
+default) when they have no share yet. The **shell follows**: `/context` carries `scope`; with it the shell draws
+`RestrictedShell` (a slim bar with the person menu only) and `scope.ts` sends every route that is not the app, its item
+or the personal pages back to the landing. Limits: public links and API keys have their own limits; the iframe of a
+plugin keeps the permission the scope leaves it. Tests: `crates/kernel/tests/shell_scope.rs`, `scope.test.ts`,
+`specs/47-restricted-access.spec.ts`, checks RA-01 to RA-04.
+
 ### 14.1 Layouts and style
 
 The look of the shell has three independent levels: the **theme** (colours), the **style** (shapes, density,

@@ -4,6 +4,10 @@
 import type * as L from '../lib.ts'
 
 const REASON: Record<string, string> = {
+  "RA-01": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the card and the assignment)",
+  "RA-02": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (shell without sidebar, route guard)",
+  "RA-03": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the server refuses the other apps); kernel test crates/kernel/tests/shell_scope.rs",
+  "RA-04": "automated at the kernel: crates/kernel/tests/shell_scope.rs (each person sees only their resource); a map per person by hand",
   "PKA-01": "the vitest suites of tasks and plugin-api; browser twin needs a tenant with 100+ tasks: not automated yet",
   "PKA-02": "not automated yet (needs the timer of the undo toast)",
   "PKA-03": "not automated yet",
