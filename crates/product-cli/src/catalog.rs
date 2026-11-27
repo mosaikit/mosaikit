@@ -22,7 +22,7 @@ pub const GROUPS: &[Group] = &[
         id: "work",
         label: "Work",
         icon: "briefcase",
-        apps: &["tasks", "projects", "calendar", "dashboard", "maps"],
+        apps: &["tasks", "projects", "calendar", "dashboard", "maps", "ai-assistant"],
     },
     Group { id: "communication", label: "Social", icon: "message-square", apps: &["chat", "announcements"] },
     Group {
