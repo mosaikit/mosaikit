@@ -58,6 +58,49 @@ function serverWith(cfg: string, d: string, ms = 20000) {
   return { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') }
 }
 
+/** `tool` with answers on its standard input (the wizard). */
+function toolAnswers(cwd: string, args: string[], answers: string) {
+  ensureTool()
+  const base = { ...process.env }
+  delete base.MOSAIKIT_SIGNING_KEY
+  delete base.MOSAIKIT_SIGNING_KEY_FILE
+  const r = spawnSync(EXE, args, { cwd, encoding: 'utf8', env: base, input: answers })
+  return { code: r.status ?? -1, out: (r.stdout ?? '') + (r.stderr ?? '') }
+}
+
+const MODEL = `languages = ["it"]
+
+[[entity]]
+name = "project"
+label = "Projects"
+views = ["list", "board"]
+[entity.i18n.it]
+label = "Progetti"
+fields = { name = "Nome", status = "Stato" }
+options.status = { draft = "bozza", active = "attivo" }
+[[entity.field]]
+key = "name"
+kind = "text"
+required = true
+[[entity.field]]
+key = "status"
+kind = "choice"
+options = ["draft", "active"]
+
+[[entity]]
+name = "task"
+label = "Tasks"
+views = ["list", "cards"]
+[[entity.field]]
+key = "title"
+kind = "text"
+required = true
+[[entity.field]]
+key = "project"
+kind = "ref"
+to = "project"
+`
+
 /** A TOML literal string (single quotes: the backslashes of Windows paths stay). */
 const lit = (p: string) => `'${p}'`
 
@@ -781,6 +824,82 @@ const checks: L.Check[] = [
     async run() {
       const c = H.checker()
       c.note('the checks of mosaikit-product validate (unknown keys, nav group plugin not in include, --base registry) are run by hand as DK-36 says; the unit tests of crates/product-cli cover them')
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-38',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        fs.writeFileSync(path.join(d, 'm.toml'), MODEL)
+        c.ok(tool(d, ['new', 'tracker', '--id', 'com.test.tracker', '--model', 'm.toml']).code === 0, 'new --model makes the folder')
+        const p = path.join(d, 'tracker')
+        const manifest = fs.readFileSync(path.join(p, 'plugin.toml'), 'utf8')
+        c.ok(manifest.includes('name = "project"') && manifest.includes('name = "task"'), 'the manifest declares both resources')
+        c.ok(manifest.includes('[[nav]]') && manifest.includes('kpi_project_by_status') && manifest.includes('[i18n.it.resources.project]'), 'navigation, KPIs and Italian texts are generated')
+        for (const f of ['plugin.model.toml', 'migrations/001_project_kpi.sql', 'migrations/002_task_kpi.sql', 'ui/src/main.ts', 'ui/src/custom.ts', 'ui/src/generated/entities.ts'])
+          c.ok(fs.existsSync(path.join(p, f)), `${f} exists`)
+        const v = tool(p, ['validate', '--strict'])
+        c.ok(v.code === 0 && v.out.includes('0 error(s)'), 'the generated plugin passes the strict suite')
+        const before = fs.readFileSync(path.join(p, 'plugin.toml'), 'utf8')
+        fs.writeFileSync(path.join(p, 'ui/src/custom.ts'), "export const overrides = { task: { columns: ['title'] } }\n")
+        c.ok(tool(p, ['gen']).code === 0, 'gen runs again')
+        c.ok(fs.readFileSync(path.join(p, 'plugin.toml'), 'utf8') === before, 'the same model gives the same manifest')
+        c.ok(fs.readFileSync(path.join(p, 'ui/src/custom.ts'), 'utf8').includes("columns: ['title']"), 'custom.ts is never rewritten')
+        fs.writeFileSync(path.join(d, 'bad.toml'), '[[entity]]\nname = "a"\n[[entity.field]]\nkey = "r"\nkind = "ref"\nto = "ghost"\n')
+        const bad = tool(d, ['new', 'bad', '--model', 'bad.toml'])
+        c.ok(bad.code !== 0 && bad.out.includes('ghost') && !fs.existsSync(path.join(d, 'bad')), 'a relation to nothing is refused and nothing is made')
+      } finally {
+        cleanup(d)
+      }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-39',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        fs.writeFileSync(path.join(d, 'm.toml'), MODEL)
+        tool(d, ['new', 'tracker', '--id', 'com.test.tracker', '--model', 'm.toml'])
+        const p = path.join(d, 'tracker')
+        const first = fs.readFileSync(path.join(p, 'migrations/002_task_kpi.sql'), 'utf8')
+        c.ok(tool(p, ['add', 'field', 'task', 'state:choice:open|closed']).code === 0, 'add field works')
+        c.ok(fs.readFileSync(path.join(p, 'migrations/003_task_kpi.sql'), 'utf8').includes('kpi_task_by_state'), 'a new choice gives a new KPI view in a new migration')
+        c.ok(fs.readFileSync(path.join(p, 'migrations/002_task_kpi.sql'), 'utf8') === first, 'a migration that exists is never edited')
+        c.ok(tool(p, ['add', 'entity', 'note', '--field', 'title:text!', '--field', 'task:ref:task']).code === 0, 'add entity with a relation works')
+        c.ok(tool(p, ['validate', '--strict']).out.includes('0 error(s)'), 'the plugin still passes the strict suite')
+        const model = fs.readFileSync(path.join(p, 'plugin.model.toml'), 'utf8')
+        c.ok(tool(p, ['add', 'field', 'task', 'x:ref:ghost']).code !== 0, 'a relation to nothing is refused')
+        c.ok(tool(p, ['add', 'field', 'task', 'title:text']).code !== 0, 'a field that exists is refused')
+        c.ok(fs.readFileSync(path.join(p, 'plugin.model.toml'), 'utf8') === model, 'a refused change leaves the model as it was')
+      } finally {
+        cleanup(d)
+      }
+      return c.result()
+    },
+  },
+  {
+    id: 'DK-40',
+    async run() {
+      const c = H.checker()
+      const d = temp()
+      try {
+        const answers = 'tracker\ncom.test.tracker\nit\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n'
+        const r = toolAnswers(d, ['wizard'], answers)
+        c.ok(r.code === 0, 'the wizard makes the plugin from the answers')
+        const p = path.join(d, 'tracker')
+        c.ok(fs.readFileSync(path.join(p, 'plugin.model.toml'), 'utf8').includes('name = "project"'), 'the model is written')
+        c.ok(tool(p, ['validate', '--strict']).out.includes('0 error(s)'), 'the plugin passes the strict suite')
+        const short = toolAnswers(d, ['wizard', 'short'], '\n\nthing\n\ntitle:text\n')
+        c.ok(short.code !== 0 && !fs.existsSync(path.join(d, 'short')), 'answers that stop half way make nothing')
+        c.note('the look of the generated pages (table, cards, board, the chooser of a relation) is checked in a browser with mosaikit-plugin dev, as DK-40 says')
+      } finally {
+        cleanup(d)
+      }
       return c.result()
     },
   },

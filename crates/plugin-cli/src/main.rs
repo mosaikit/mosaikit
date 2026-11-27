@@ -52,6 +52,36 @@ enum Cmd {
         /// run `npm install` after adding the UI to an npm workspace
         #[arg(long)]
         install: bool,
+        /// make the data side from a model (`plugin.model.toml`: entities, fields, relations, views): the manifest, the KPIs and the pages
+        #[arg(long)]
+        model: Option<PathBuf>,
+    },
+    /// Asks the questions of a plugin (entities, fields, relations, views, languages) and makes it from the answers
+    Wizard {
+        /// name of the plugin (asked when missing)
+        name: Option<String>,
+        /// folder to create the plugin folder in (default: the current one)
+        #[arg(long)]
+        into: Option<PathBuf>,
+        #[arg(long, env = "MOSAIKIT_SDK_PATH")]
+        sdk_path: Option<PathBuf>,
+        #[arg(long, env = "MOSAIKIT_PLUGIN_API_PATH")]
+        plugin_api_path: Option<PathBuf>,
+        #[arg(long, env = "MOSAIKIT_KIT")]
+        kit: Option<PathBuf>,
+        /// run `npm install` after adding the UI to an npm workspace
+        #[arg(long)]
+        install: bool,
+    },
+    /// Rewrites the generated part of a plugin from its model: the manifest block, new KPI migrations, the generated UI
+    Gen {
+        #[arg(default_value = ".")]
+        dir: PathBuf,
+    },
+    /// Changes the model of a plugin and runs `gen`: a new entity, a new field
+    Add {
+        #[command(subcommand)]
+        what: AddCmd,
     },
     /// Builds the logic (WASM) and the UI of a plugin
     Build {
@@ -183,6 +213,60 @@ enum Cmd {
     },
 }
 
+#[derive(Subcommand)]
+enum AddCmd {
+    /// A new entity: `add entity task --field title:text! --field done:bool`
+    Entity {
+        name: String,
+        /// key:kind[:arg] (kinds text, number, bool, date, choice, ref; `!` after the kind: required)
+        #[arg(long = "field", required = true)]
+        fields: Vec<String>,
+        #[arg(long, default_value = ".")]
+        dir: PathBuf,
+    },
+    /// One more field of an entity: `add field task due:date`. A field is never removed or changed by the tool
+    Field {
+        entity: String,
+        /// key:kind[:arg]
+        spec: String,
+        #[arg(long, default_value = ".")]
+        dir: PathBuf,
+    },
+}
+
+/// Applies a change to the model, runs `gen`, and puts the old model back when `gen` refuses the result.
+fn change_model(
+    dir: &Path,
+    change: impl FnOnce(&mut mosaikit_plugin_cli::model::Model) -> Result<()>,
+) -> Result<()> {
+    use mosaikit_plugin_cli::{generate, model};
+    let mut m = model::Model::load(dir)?;
+    let file = dir.join(model::FILE);
+    let before = std::fs::read_to_string(&file)?;
+    change(&mut m)?;
+    std::fs::write(&file, m.to_toml()?)?;
+    match generate::generate(dir) {
+        Ok(r) => print_gen(&r),
+        Err(e) => {
+            std::fs::write(&file, before)?;
+            return Err(e.context("the model was put back as it was"));
+        }
+    }
+    Ok(())
+}
+
+fn print_gen(r: &mosaikit_plugin_cli::generate::Report) {
+    for f in &r.written {
+        println!("  wrote {f}");
+    }
+    if r.untranslated > 0 {
+        println!(
+            "  {} text(s) of the other languages are still in English: translate them in `i18n` of the model",
+            r.untranslated
+        );
+    }
+}
+
 fn parse_variant(s: &str) -> Result<scaffold::Variant, String> {
     scaffold::Variant::parse(s).map_err(|e| e.to_string())
 }
@@ -210,8 +294,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             plugin_api_path,
             kit,
             install,
+            model,
         } => {
-            let dir = scaffold::new_plugin(&scaffold::NewOptions {
+            let opts = scaffold::NewOptions {
                 name,
                 id,
                 variant,
@@ -224,13 +309,53 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 plugin_api_path,
                 kit: kit.or_else(scaffold::kit_of_this_tool),
                 install,
-            })?;
+            };
+            let dir = match model {
+                Some(f) => {
+                    let text =
+                        std::fs::read_to_string(&f).map_err(|e| anyhow::anyhow!("{}: {e}", f.display()))?;
+                    mosaikit_plugin_cli::generate::new_from_model(
+                        &opts,
+                        &mosaikit_plugin_cli::model::Model::parse(&text)?,
+                    )?
+                }
+                None => scaffold::new_plugin(&opts)?,
+            };
             println!("plugin created in {}", dir.display());
             println!("  next: cd {} && mosaikit-plugin dev", dir.display());
             println!(
                 "  (dev builds it and runs it in a development server; to ship it later: build, pack, sign)"
             );
         }
+        Cmd::Wizard { name, into, sdk_path, plugin_api_path, kit, install } => {
+            let stdin = std::io::stdin();
+            let answers =
+                mosaikit_plugin_cli::wizard::run(&mut stdin.lock(), &mut std::io::stdout(), name.as_deref())?;
+            let dir = mosaikit_plugin_cli::generate::new_from_model(
+                &scaffold::NewOptions {
+                    name: answers.name,
+                    id: answers.id,
+                    into: into.unwrap_or_else(|| PathBuf::from(".")),
+                    sdk_path,
+                    plugin_api_path,
+                    kit: kit.or_else(scaffold::kit_of_this_tool),
+                    install,
+                    ..Default::default()
+                },
+                &answers.model,
+            )?;
+            println!("plugin created in {} (its model is plugin.model.toml)", dir.display());
+            println!("  next: cd {} && mosaikit-plugin dev", dir.display());
+            println!("  change the entities with `mosaikit-plugin add entity|field` or by editing the model, then `mosaikit-plugin gen`");
+        }
+        Cmd::Gen { dir } => {
+            let r = mosaikit_plugin_cli::generate::generate(&dir)?;
+            print_gen(&r);
+        }
+        Cmd::Add { what } => match what {
+            AddCmd::Entity { name, fields, dir } => change_model(&dir, |m| m.add_entity(&name, &fields))?,
+            AddCmd::Field { entity, spec, dir } => change_model(&dir, |m| m.add_field(&entity, &spec))?,
+        },
         Cmd::Build { dir, release } => {
             let p = plugin(&dir)?;
             project::build_wasm(std::slice::from_ref(&p), release)?;

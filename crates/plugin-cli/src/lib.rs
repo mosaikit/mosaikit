@@ -7,7 +7,9 @@
 
 pub mod conformance;
 pub mod dev;
+pub mod generate;
 pub mod install;
+pub mod model;
 pub mod package;
 pub mod project;
 pub mod scaffold;
@@ -15,6 +17,7 @@ pub mod toolchain;
 pub mod update;
 pub mod util;
 pub mod validate;
+pub mod wizard;
 
 use std::process::Command;
 
