@@ -308,6 +308,7 @@ impl ExtFieldDecl {
             option_labels: self.option_labels.clone(),
             // values of an extension live in the kernel, not in the search text of the base plugin
             search: Some(false),
+            references: None,
         }
     }
 }
@@ -794,6 +795,11 @@ pub struct FieldDecl {
     /// (`search = false` keeps a text field out, e.g. codes or private notes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub search: Option<bool>,
+    /// A relation: the text field holds the id of an item of this resource of the same plugin (`kind = "text"`).
+    /// The kernel refuses a value that is not the id of an item the person can read; an item that goes to the
+    /// trash and comes back keeps the relation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub references: Option<String>,
 }
 
 impl FieldDecl {
@@ -1250,6 +1256,24 @@ impl Manifest {
                             "{what} '{key}' must be a {} field of '{}'",
                             if kind == FieldKind::Date { "date" } else { "bool" },
                             r.name
+                        ));
+                    }
+                }
+            }
+        }
+        for r in &self.resources {
+            for f in &r.fields {
+                if let Some(to) = &f.references {
+                    if f.kind != FieldKind::Text {
+                        return bad(format!(
+                            "the field '{}.{}' with `references` must be a text field",
+                            r.name, f.key
+                        ));
+                    }
+                    if !self.resource(to).is_some_and(|t| !t.fields.is_empty()) {
+                        return bad(format!(
+                            "the field '{}.{}' references '{to}', which is not a resource of this plugin with fields",
+                            r.name, f.key
                         ));
                     }
                 }
@@ -2227,6 +2251,31 @@ files_read = \"read\"
 "
         );
         assert!(Manifest::from_toml(&bad).is_err());
+    }
+
+    #[test]
+    fn a_reference_names_a_resource_of_the_plugin_and_sits_on_a_text_field() {
+        let base = "id = \"com.x.p\"
+name = \"P\"
+version = \"0.1.0\"
+[contribution]
+icon = \"x\"
+label = \"P\"
+[[resources]]
+name = \"a\"
+fields = [{ key = \"t\", kind = \"text\" }]
+[[resources]]
+name = \"b\"
+";
+        let ok = format!("{base}fields = [{{ key = \"a\", kind = \"text\", references = \"a\" }}]\n");
+        let m = Manifest::from_toml(&ok).unwrap();
+        assert_eq!(m.resources[1].fields[0].references.as_deref(), Some("a"));
+        for bad in [
+            "{ key = \"a\", kind = \"text\", references = \"nope\" }",
+            "{ key = \"a\", kind = \"number\", references = \"a\" }",
+        ] {
+            assert!(Manifest::from_toml(&format!("{base}fields = [{bad}]\n")).is_err(), "{bad}");
+        }
     }
 
     #[test]

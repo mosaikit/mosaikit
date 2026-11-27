@@ -472,6 +472,34 @@ fn check_required(d: &ResourceDecl, v: &Values) -> Result<()> {
     Ok(())
 }
 
+/// A relation (`references`) holds the id of an item the person can read: a made-up or foreign id is refused. A value that
+/// did not change is not checked again (the item it points at may be in the trash, and comes back with its relations).
+async fn check_refs(
+    k: &Kernel,
+    tx: &mut Tx,
+    p: &LoadedPlugin,
+    d: &ResourceDecl,
+    values: &Values,
+    previous: Option<&Values>,
+) -> Result<()> {
+    for f in &d.fields {
+        let Some(to) = &f.references else { continue };
+        let Some(Value::String(id)) = values.get(&f.key) else { continue };
+        if previous.and_then(|b| b.get(&f.key)) == values.get(&f.key) {
+            continue;
+        }
+        let label = if f.label.is_empty() { &f.key } else { &f.label };
+        let found = match (Uuid::parse_str(id), decl(p, to)) {
+            (Ok(uid), Ok(target)) => get_in(k, tx, p, target, uid).await?.is_some(),
+            _ => false,
+        };
+        if !found {
+            return Err(Error::bad(format!("field '{label}': there is no such item in {to}")));
+        }
+    }
+    Ok(())
+}
+
 /// Typed parameter of a field (native numbers and booleans: SQLite does not convert text).
 fn bind_value(kind: FieldKind, v: &Value) -> mosaikit_db::Param {
     use mosaikit_db::{Param, Ty};
@@ -569,6 +597,7 @@ pub async fn create(
     let mut notes = crate::host::Deferred::default();
     let (values, mut tx) = run_hook(k, c, &p, d, tx, "before_create", None, values, None, &mut notes).await?;
     check_required(d, &values)?;
+    check_refs(k, &mut tx, &p, d, &values, None).await?;
     crate::quotas::check(k, c.tenant.tenant_id, crate::quotas::Add::items(1)).await?;
     let id = tx.create_resource(&d.name, &title_of(d, &values), parent, &json!({})).await?;
     let cols: Vec<String> = d.fields.iter().map(|f| qi(&f.key)).collect();
@@ -628,6 +657,7 @@ pub async fn update(
     let (values, mut tx) =
         run_hook(k, c, &p, d, tx, "before_update", Some(id), values, Some(&previous), &mut notes).await?;
     check_required(d, &values)?;
+    check_refs(k, &mut tx, &p, d, &values, Some(&previous)).await?;
     let sets: Vec<String> = d
         .fields
         .iter()

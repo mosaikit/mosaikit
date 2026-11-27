@@ -69,7 +69,17 @@ pub fn run(input: &mut dyn BufRead, out: &mut dyn Write, name: Option<&str>) -> 
     let id = io.ask("Id of the plugin", &format!("com.example.{name}"))?;
     let langs =
         io.ask("Languages besides English (codes of the language plugins, separated by commas)", "it")?;
-    let mut model = Model { languages: list(&langs), entities: Vec::new() };
+    io.say("
+Logic: Rust code (WASM) that trims the texts and applies rules of the fields (default, min, max, a guard on delete).")?;
+    let logic = loop {
+        let a = io.ask("Generate the logic? (yes/no)", "no")?;
+        match a.to_lowercase().as_str() {
+            "yes" | "y" | "si" | "sì" => break true,
+            "no" | "n" => break false,
+            _ => io.say("  yes or no")?,
+        }
+    };
+    let mut model = Model { languages: list(&langs), logic, entities: Vec::new() };
 
     io.say("\nThe entities: what the plugin keeps (a project, a task, a contact...). Every item can be shared, found and put in the trash.")?;
     loop {
@@ -104,6 +114,9 @@ pub fn run(input: &mut dyn BufRead, out: &mut dyn Write, name: Option<&str>) -> 
             KINDS.join(", ")
         ))?;
         io.say("  e.g.  title:text!   status:choice:todo|doing|done   due:date   project:ref:project   (empty line to finish)")?;
+        if logic {
+            io.say("  Rules after `;`:  qty:number;min=0;max=100   status:choice:a|b;default=a   project:ref:project;on_delete=restrict")?;
+        }
         loop {
             let spec = io.ask("  Field", "")?;
             if spec.is_empty() {
@@ -120,6 +133,13 @@ pub fn run(input: &mut dyn BufRead, out: &mut dyn Write, name: Option<&str>) -> 
                     continue;
                 }
             };
+            if !logic && (f.default.is_some() || f.min.is_some() || f.max.is_some() || f.on_delete.is_some())
+            {
+                io.say(
+                    "  rules need the logic: answer yes to `Generate the logic?` (or leave the rule out)",
+                )?;
+                continue;
+            }
             if !mosaikit_mskp::is_identifier(&f.key) || e.field(&f.key).is_some() {
                 io.say("  the key is lower case letters, digits and '_', and not used by another field")?;
                 continue;
@@ -177,7 +197,7 @@ mod tests {
     #[test]
     fn a_script_of_answers_makes_a_model() {
         let a = answer(
-            "road-registry\n\nit, es\nproject\nProjects\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\ndue:date\n\ncards\n\n",
+            "road-registry\n\nit, es\n\nproject\nProjects\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\ndue:date\n\ncards\n\n",
         )
         .unwrap();
         assert_eq!(a.name, "road-registry");
@@ -197,16 +217,16 @@ mod tests {
     #[test]
     fn a_wrong_answer_is_asked_again() {
         // bad name, then good; a field that is not valid, a relation to nothing, no text field yet, then good
-        let a = answer("Bad Name\ngood\n\n\nitem\n\nnope\nx:ref:ghost\n\ntitle:text\n\n\n\n").unwrap();
+        let a = answer("Bad Name\ngood\n\n\n\nitem\n\nnope\nx:ref:ghost\n\ntitle:text\n\n\n\n").unwrap();
         assert_eq!(a.name, "good");
         assert_eq!(a.model.entities[0].fields.len(), 1);
     }
 
     #[test]
     fn a_board_needs_a_choice_and_a_short_script_fails() {
-        let a = answer("x\n\n\nitem\n\ntitle:text\n\nboard\n\n\n").unwrap();
+        let a = answer("x\n\n\n\nitem\n\ntitle:text\n\nboard\n\n\n").unwrap();
         assert_eq!(a.model.entities[0].views, ["list"], "no choice field, no board");
-        let err = answer("x\n\n\nitem\n\ntitle:text\n").unwrap_err().to_string();
+        let err = answer("x\n\n\n\nitem\n\ntitle:text\n").unwrap_err().to_string();
         assert!(err.contains("answers ended"), "{err}");
     }
 
