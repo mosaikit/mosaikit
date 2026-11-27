@@ -502,7 +502,7 @@ fn add_changes_the_model_and_only_adds_to_the_database_side() {
 fn the_wizard_makes_the_same_plugin_from_answers() {
     let d = temp();
     let w = d.path();
-    let answers = "tracker\ncom.test.tracker\nit\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n";
+    let answers = "tracker\ncom.test.tracker\nit\n\nproject\n\nname:text!\nstatus:choice:draft|active\n\nlist,board\n\ntask\n\ntitle:text!\nproject:ref:project\n\ncards\n\n";
     let o = tool_stdin(w, &["wizard"], answers);
     assert!(
         o.status.success(),
@@ -515,7 +515,7 @@ fn the_wizard_makes_the_same_plugin_from_answers() {
     assert!(read(&p.join("plugin.toml")).contains("id = \"com.test.tracker\""));
     assert!(ok(&p, &["validate", "--strict"]).contains("0 error(s)"));
     // a script that stops half way creates nothing
-    let o = tool_stdin(w, &["wizard", "short"], "\n\nthing\n\ntitle:text\n");
+    let o = tool_stdin(w, &["wizard", "short"], "\n\n\nthing\n\ntitle:text\n");
     assert!(!o.status.success() && !w.join("short").exists());
 }
 
@@ -538,4 +538,69 @@ fn a_bad_model_is_refused_before_anything_is_made() {
     ok(w, &["new", "plain", "--no-logic", "--no-ui"]);
     let o = tool(&w.join("plain"), &["gen"]);
     assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("plugin.model.toml"));
+}
+
+/// `logic = true`: the plugin is an app, `gen` writes the Rust of the rules and keeps `[permissions] hooks` in step.
+#[test]
+fn a_model_with_logic_makes_an_app_whose_hooks_follow_the_entities() {
+    let d = temp();
+    let w = d.path();
+    let model = r#"logic = true
+languages = ["it"]
+[[entity]]
+name = "project"
+[[entity.field]]
+key = "name"
+kind = "text"
+required = true
+[[entity]]
+name = "task"
+[[entity.field]]
+key = "title"
+kind = "text"
+required = true
+[[entity.field]]
+key = "project"
+kind = "ref"
+to = "project"
+on_delete = "restrict"
+[[entity.field]]
+key = "points"
+kind = "number"
+min = 1
+max = 13
+default = "3"
+"#;
+    std::fs::write(w.join("m.toml"), model).unwrap();
+    let o = tool(w, &["new", "tracker", "--id", "com.test.tracker", "--model", "m.toml"]);
+    let out = String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr);
+    assert!(o.status.success(), "{out}");
+    let p = w.join("tracker");
+    for f in ["Cargo.toml", "src/lib.rs", "src/custom.rs", "src/generated.rs"] {
+        assert!(p.join(f).is_file(), "{f}");
+    }
+    let generated = read(&p.join("src/generated.rs"));
+    for needle in ["\"task.before_create\"", "x > 13.0", "from task where project = $1", "plugin_with"] {
+        assert!(generated.contains(needle), "{needle}\n{generated}");
+    }
+    assert!(read(&p.join("plugin.toml")).contains("hooks = [\"project\", \"task\"]"));
+    assert!(ok(&p, &["validate", "--strict"]).contains("0 error(s)"));
+
+    // a new entity: its hooks are in the manifest and the code; what the developer wrote in lib.rs and custom.rs stays
+    std::fs::write(p.join("src/custom.rs"), "// mine\n").unwrap();
+    let lib = read(&p.join("src/lib.rs"));
+    ok(&p, &["add", "entity", "note", "--field", "text:text!"]);
+    assert!(read(&p.join("plugin.toml")).contains("hooks = [\"project\", \"task\", \"note\"]"));
+    assert!(read(&p.join("src/generated.rs")).contains("\"note.after_delete\""));
+    assert_eq!(read(&p.join("src/custom.rs")), "// mine\n");
+    assert_eq!(read(&p.join("src/lib.rs")), lib);
+    let again = read(&p.join("src/generated.rs"));
+    ok(&p, &["gen"]);
+    assert_eq!(read(&p.join("src/generated.rs")), again, "gen is stable");
+
+    // a rule needs the logic; a model with rules and no `logic` is refused
+    std::fs::write(w.join("bad.toml"), model.replace("logic = true\n", "")).unwrap();
+    let o = tool(w, &["new", "nope", "--id", "com.test.nope", "--model", "bad.toml"]);
+    assert!(!o.status.success() && !w.join("nope").exists());
+    assert!(String::from_utf8_lossy(&o.stderr).contains("logic"), "{}", String::from_utf8_lossy(&o.stderr));
 }

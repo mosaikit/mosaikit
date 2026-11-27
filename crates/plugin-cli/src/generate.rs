@@ -3,7 +3,8 @@
 //! What `gen` owns, and rewrites every time:
 //! - the block of `plugin.toml` between the two marker lines: `[[resources]]`, `[[nav]]`, `[[kpi]]` and the
 //!   translations of those (`[i18n.<lang>.resources...]`, `.nav`, `.kpi...`);
-//! - `ui/src/generated/entities.ts`.
+//! - `ui/src/generated/entities.ts`;
+//! - with `logic = true`: `src/generated.rs` (see `logic.rs`), and the `[permissions] hooks` line of the manifest.
 //!
 //! What it only adds, never changes: a KPI view that no migration creates yet goes into a new migration (a migration that
 //! was applied is never edited); `ui/src/main.ts` and `ui/src/custom.ts` are written when missing. The rest of the
@@ -154,6 +155,8 @@ pub fn manifest_block(m: &Model) -> (String, usize) {
             }
             if f.kind == "ref" {
                 parts.push("hidden = true".into());
+                // the kernel refuses an id that is not an item of that entity
+                parts.push(format!("references = {}", q(f.to.as_deref().unwrap_or_default())));
             }
             s.push_str(&format!("  {{ {} }},\n", parts.join(", ")));
         }
@@ -401,7 +404,15 @@ pub fn generate(dir: &Path) -> Result<Report> {
         std::fs::read_to_string(&manifest_path).with_context(|| manifest_path.display().to_string())?;
     let (block, missing) = manifest_block(&model);
     report.untranslated = missing;
-    let updated = replace_block(&manifest, &block)?;
+    let mut updated = replace_block(&manifest, &block)?;
+    if model.logic {
+        if !dir.join("Cargo.toml").is_file() {
+            bail!("the model says `logic = true`, but this plugin has no Cargo.toml: make it with `new --model` (or `wizard`) after setting `logic = true`, or remove `logic` from the model");
+        }
+        // the host runs the logic only for the resources that `[permissions] hooks` lists
+        let names: Vec<String> = model.entities.iter().map(|e| e.name.clone()).collect();
+        updated = crate::logic::set_hooks(&updated, &names);
+    }
     // the result must still be a manifest: a model that makes a broken one is refused before any file changes
     toml::from_str::<toml::Value>(&updated).context(
         "the generated plugin.toml is not valid TOML (a hand-written table clashes with the generated one)",
@@ -410,6 +421,15 @@ pub fn generate(dir: &Path) -> Result<Report> {
         report.written.push(w);
     }
     write(dir, "plugin.toml", &updated, &mut report)?;
+    if model.logic {
+        write(dir, "src/generated.rs", &crate::logic::generated_rs(&model), &mut report)?;
+        for (rel, text) in [("src/lib.rs", crate::logic::LIB_RS), ("src/custom.rs", crate::logic::CUSTOM_RS)]
+        {
+            if !dir.join(rel).exists() {
+                write(dir, rel, text, &mut report)?;
+            }
+        }
+    }
     if dir.join("ui").is_dir() {
         write(dir, "ui/src/generated/entities.ts", &entities_ts(&model), &mut report)?;
         write_ui_starters(dir, &mut report)?;
@@ -424,12 +444,18 @@ pub fn generate(dir: &Path) -> Result<Report> {
 pub fn new_from_model(o: &crate::scaffold::NewOptions, model: &Model) -> Result<std::path::PathBuf> {
     model.validate()?;
     let mut o = o.clone();
-    if o.example.is_some() || o.no_ui || o.variant.is_some_and(|v| v != crate::scaffold::Variant::Ui) {
+    // with `logic = true` the plugin is an app (Rust logic and a UI); else a UI over declared resources
+    let variant = if model.logic { crate::scaffold::Variant::App } else { crate::scaffold::Variant::Ui };
+    if o.example.is_some()
+        || o.no_ui
+        || (model.logic && o.no_logic)
+        || o.variant.is_some_and(|v| v != variant)
+    {
         bail!(
-            "a plugin made from a model is a UI over declared resources: no --variant, --example or --no-ui"
+            "a plugin made from a model is a UI over declared resources, and an app when the model has `logic = true`: no --variant, --example, --no-logic or --no-ui"
         );
     }
-    o.variant = Some(crate::scaffold::Variant::Ui);
+    o.variant = Some(variant);
     let dir = crate::scaffold::new_plugin(&o)?;
 
     let manifest = std::fs::read_to_string(dir.join("plugin.toml"))?;
@@ -461,7 +487,9 @@ label = {}
             + "
 ",
     )?;
-    for rel in ["migrations/001_kpi.sql", "ui/src/main.ts", "ui/src/i18n.ts", "ui/src/i18n.test.ts"] {
+    for rel in
+        ["migrations/001_kpi.sql", "src/lib.rs", "ui/src/main.ts", "ui/src/i18n.ts", "ui/src/i18n.test.ts"]
+    {
         let p = dir.join(rel);
         if p.exists() {
             std::fs::remove_file(&p)?;
@@ -525,6 +553,7 @@ to = "project"
             .find(|f| f["key"].as_str() == Some("project"))
             .unwrap();
         assert_eq!((f["kind"].as_str(), f["hidden"].as_bool()), (Some("text"), Some(true)));
+        assert_eq!(f["references"].as_str(), Some("project"));
         assert_eq!(v["nav"].as_array().unwrap().len(), 2, "more than one entity: one page each");
         assert_eq!(v["kpi"].as_array().unwrap().len(), 3, "a total each, and one by the choice");
         assert_eq!(v["i18n"]["it"]["resources"]["project"]["label"].as_str(), Some("Progetti"));

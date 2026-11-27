@@ -59,6 +59,10 @@ the id of the row it points at; the generated page shows the **title** of that r
 the form. An entity with a relation draws its items (a list, cards or a board), not the plain table: the table cannot show a
 field that holds an id. Many-to-many is an entity of its own with two `ref` fields.
 
+The column is text, but the manifest says `references = "<entity>"` ([manifest](manifest.md)): the kernel refuses an id that is not
+an item of that entity the person can read (made up, of another tenant, in the trash), on every write, from the UI or from logic.
+A relation that did not change is not checked again, so an item in the trash keeps what points at it and gets it back on restore.
+
 Every entity is a kernel resource: its rows have an owner, can be **shared** (with the public link when the manager
 turned them on), searched and put in the trash. Nothing of that is generated: the kernel does it for any resource.
 
@@ -75,7 +79,8 @@ mosaikit-plugin dev                          # the usual loop, with live reload
 ```
 
 A field is written `key:kind[:arg]`: `title:text!` (`!` required, `+` a text area), `status:choice:a|b|c`,
-`project:ref:project`, `due:date`.
+`project:ref:project`, `due:date`. Rules follow after `;` (they need `logic = true`, see below):
+`points:number;min=1;max=13`, `status:choice:a|b;default=a`, `project:ref:project;on_delete=restrict`.
 
 ### What `gen` owns and what it never touches
 
@@ -87,6 +92,9 @@ A field is written `key:kind[:arg]`: `title:text!` (`!` required, `+` a text are
 | the rest of `plugin.toml` (permissions, `[requires]`, `[i18n.<lang>]` descriptions) | never touches it |
 | `ui/src/main.ts`, `ui/src/custom.ts` | writes them when missing; they are yours |
 | `ui/src/generated/entities.test.ts` | written when missing; add your own tests next to it |
+| with `logic = true`: `src/generated.rs` | rewrites it every time |
+| with `logic = true`: the `hooks = [...]` line of `[permissions]` | sets it to every entity (the host runs the logic only for the resources listed there) |
+| `src/lib.rs`, `src/custom.rs` | written when missing; they are yours |
 
 Change how a generated page looks in `ui/src/custom.ts`: it gives `Partial<CrudOptions>` per entity (columns, `cell`,
 `editor`, `detail`, `reader`, `bar`, `empty`...) and wins over the generated options.
@@ -104,11 +112,26 @@ hand. A change that makes an invalid model or manifest is refused and the model 
 - texts in every language of the model (English where the model does not translate: `gen` says how many);
 - unit tests of the generated data, and a plugin that passes `mosaikit-plugin validate --strict`.
 
+### Logic (`logic = true`)
+
+Set `logic = true` at the top of the model and the plugin is an app: Rust code that runs in the sandbox (WASM) on every write.
+`gen` writes the rules the model states and the tests of them (`mosaikit-plugin test`):
+
+| Model | Rule |
+|---|---|
+| every `text` field | trimmed |
+| `default = "x"` | a new item with no value gets it (not on update: a cleared field stays cleared) |
+| `min`, `max` on a `number` | a value outside the range is refused, with a message |
+| `on_delete = "restrict"` on a `ref` | the item that is pointed at cannot be deleted while an item the person can see points at it |
+
+Your rules go in `src/custom.rs`: `before_save` runs after the generated ones, `after_delete` after the guards. Your own commands
+(`msk.call`) go in the list of `src/lib.rs`. The guard counts the items the person can see: it is not a lock on the database.
+Turning `logic` off later leaves `src/generated.rs` behind; remove it by hand.
+
 ### Not generated yet
 
-Logic (WASM): a generated plugin has none, so `[permissions] hooks` is empty. Add it with `mosaikit-plugin new` of an
-`app`, or by hand, and name the hooks. A calendar and a map view: write them as a `custom` view in `custom.ts`
-(see `crud-view.ts` in the plugin API). A relation is checked by the form, not by the database.
+Calendar and map views: write them as a `custom` view in `custom.ts` (see `crud-view.ts` in the plugin API). Rules that need
+other tables (unique across the tenant, totals), and commands: write them in `custom.rs` and `lib.rs`.
 
 ## A product from a few answers
 

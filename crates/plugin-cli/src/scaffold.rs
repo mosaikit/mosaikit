@@ -418,7 +418,8 @@ pub fn new_plugin(o: &NewOptions) -> Result<PathBuf> {
                 text = text.replace("[ui]\nentry = \"index.html\"\n\n", "");
             }
         }
-        if *rel == "ui/tsconfig.json" && !npm_ws {
+        // with no folder of the UI package there is nothing to extend (`extends: "/tsconfig.json"` found no file)
+        if *rel == "ui/tsconfig.json" && (!npm_ws || api_path.is_none()) {
             text = STANDALONE_TSCONFIG.to_string();
         }
         files.insert(rel, text);
@@ -612,6 +613,16 @@ mod tests {
             ui.contains("\"file:../../api\"") && !ui.contains("devDependencies") && !ui.contains("\"lint\"")
         );
         assert!(std::fs::read_to_string(dir.join("ui").join("tsconfig.json")).unwrap().contains("extends"));
+    }
+
+    #[test]
+    fn a_workspace_plugin_without_a_plugin_api_folder_gets_a_tsconfig_that_stands_alone() {
+        let d = tempfile::tempdir().unwrap();
+        let base = d.path();
+        std::fs::write(base.join("package.json"), "{\n  \"workspaces\": [\"notes/ui\"]\n}\n").unwrap();
+        let dir = make(base, "tasks-three", |_| {});
+        let ts = std::fs::read_to_string(dir.join("ui").join("tsconfig.json")).unwrap();
+        assert!(!ts.contains("extends") && ts.contains("\"strict\": true"), "{ts}");
     }
 
     #[test]

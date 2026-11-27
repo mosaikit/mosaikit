@@ -164,6 +164,8 @@ export interface FieldDecl {
   /** labels of the values of a choice field (value -> label), in the language of the host */
   option_labels?: Record<string, string>
   hidden?: boolean
+  /** a relation: the field holds the id of an item of this resource of the plugin */
+  references?: string
 }
 
 export type Level = 'read' | 'write' | 'manage'
