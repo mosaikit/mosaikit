@@ -93,7 +93,6 @@ test.describe.serial('46-generated-plugin', () => {
       // the Tenant Manager of Alfa: the app is in the navigation with one page per entity
       await login(page, 'Alfa', 'manager', PASSWORD)
       await page.goto(`./#/t/alfa/p/${ID}/project`)
-      await page.reload() // a page of the same app opened by its address: the frame draws it from the start
       const frame = page.frameLocator('iframe.plugin-frame')
       await expect(frame.getByRole('heading', { name: 'Project' }).first()).toBeVisible({ timeout: 30_000 })
       const seen = (msg: string) => expect(frame.getByText(msg).first()).toBeVisible()
@@ -115,7 +114,6 @@ test.describe.serial('46-generated-plugin', () => {
 
       // a task: the relation is a chooser of the projects, the default of the model fills the points
       await page.goto(`./#/t/alfa/p/${ID}/task`)
-      await page.reload() // a page of the same app opened by its address: the frame draws it from the start
       await expect(frame.getByRole('heading', { name: 'Task' }).first()).toBeVisible()
       const day = new Date()
       const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
@@ -149,7 +147,6 @@ test.describe.serial('46-generated-plugin', () => {
 
       // a project that tasks point at cannot be deleted
       await page.goto(`./#/t/alfa/p/${ID}/project`)
-      await page.reload()
       await expect(frame.getByRole('heading', { name: 'Project' }).first()).toBeVisible()
       await frame.locator('tbody tr', { hasText: 'Website' }).first().click()
       await frame.getByRole('button', { name: 'Delete' }).first().click()

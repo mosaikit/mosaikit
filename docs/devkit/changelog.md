@@ -2,6 +2,7 @@
 
 ## Since 1.0.0 (current release: 1.0.5)
 
+- Fixed: the `ui/src/main.ts` that `mosaikit-plugin new --model` writes could leave a page blank when the page was drawn twice (at the start and when the host sends the context) and the first draw finished last: it cleared the page of the second. Every draw now works in a box of its own. `main.ts` is yours, so a plugin made earlier keeps the old file: replace the `open` function with the one of the template (`crates/plugin-cli/templates/model/ui/src/main.ts`).
 - New: the model of `mosaikit-plugin gen` has the view `calendar` (a month grid placed by `calendar_field`, else `due_field`, else the first `date` field); `mosaikit-plugin wizard` offers it for an entity with a date.
 - New: `references = "<resource>"` on a `text` field of `[[resources]]`: the kernel refuses a value that is not the id of an item the person can read.
 - New in 1.0.2: the Dev Kit is the only download for a plugin and for a product. `mosaikit-product ... --base <version>` downloads the Base from the release `v<version>`, checks it against the signed `SHA256SUMS` and keeps it in a cache; `mosaikit-plugin new` takes the SDK and the UI package from the kit by itself.
