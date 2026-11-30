@@ -19,6 +19,10 @@ ignore = [
   # Drop these when the dependencies move to another time crate, and in any case review them by 2026-12-17.
   { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice only, no known vulnerability; used through sqlx" },
   { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained notice only, no known vulnerability" },
+  # curve25519-dalek (<= 5.0.0): wrong scalar multiplication, only in the AVX-512 backend. We build with no avx512 cfg or
+  # target feature (no `-C target-cpu=native`), so the serial/AVX2 backends run. Drop this when a fixed release is out,
+  # and in any case review it by 2026-12-14.
+  { id = "RUSTSEC-2026-0620", reason = "affects only the AVX-512 backend of curve25519-dalek, which these builds never enable" },
 ]
 
 [licenses]
