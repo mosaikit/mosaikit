@@ -1895,6 +1895,7 @@ dependencies = [
  "mime_guess",
  "mosaikit-db",
  "mosaikit-mskp",
+ "mosaikit-plugin-cli",
  "mosaikit-runtime",
  "mosaikit-sql-guard",
  "notify",
