@@ -37,8 +37,18 @@ While you work, the band shows **Platform**: you are on the platform, not inside
 ## Your sidebar
 
 **Platform overview**, **Tenants**, **People**, **Plugins**, **Monitoring**, **Log**, and **System** at the
-bottom. The overview has the figures of the platform, **Services** (their state) and **To do** (alerts, a
-failed backup, trials ending within a week, plugin updates), with links.
+bottom.
+
+The **Platform overview** is the whole platform at a glance, with no personal week:
+
+- a band with the greeting and *Here is how the platform is doing.*, and the buttons **Monitoring** and **Tenants**;
+- the cards **Active tenants** (active out of all), **Active users** (with those of the last 30 days), **Administrators**,
+  **Items** (with the **Storage**) and **Active plugins** (active out of installed); the tenants, administrators and plugins cards open their page;
+- **Services** (their state) and **To do** (alerts, a failed backup, trials ending within a week, plugin updates), with
+  links;
+- **Tenants by storage used**, **Space by app**, **Requests** (with the errors of the last 12 hours), **Recent errors**
+  (with a link to the **Log**) and, under *Apps, in every tenant*, one card for each app with its figures;
+- the figures of every tenant come from a snapshot: *Figures of every tenant as of …* with **Refresh** to compute them again.
 
 Search (`Ctrl K`) finds tenants and people besides the pages.
 
@@ -97,8 +107,9 @@ suspended, archived) next to the name; **⋯** with **Suspend the tenant** / **R
 
 ## Languages
 
-English and Italian are built in. A **language plugin** (Plugins › kind **Language**, for example
-*Spanish*) adds a language: once installed and on, it is offered in every language menu (sign-in page,
+English and Italian are built in: the shell, the sign-in page and every official app are available in both, with nothing to
+install. Every other language is a **language plugin** (Plugins › kind **Language**): Spanish, French, Portuguese, Dutch,
+Russian, Chinese and Arabic are the official ones. Once installed and on, a language is offered in every language menu (sign-in page,
 person menu) next to the built-in ones, for the whole platform (unless **Languages offered** in
 Settings leaves a built-in language out: then only the languages listed are offered); turn the plugin off
 or uninstall it to withdraw the language (the people who chose it go back to English). It brings the texts of the shell and
@@ -147,7 +158,8 @@ give them the role in **People**: the first local Tenant Manager cannot sign in 
 **Administrators**, filters by tenant, role and status, search.
 
 - **New person**: a local account with its **Home tenant**, role and profile; **Initial password
-  (optional)** — empty: you get a link the person uses to choose it.
+  (optional)** — empty: you get a link the person uses to choose it; when you type one, a bar shows its **Password
+  strength** (**Weak**, **Fair**, **Good**, **Strong**) as a hint, the minimum length is the rule.
 - Select people for **Disable**, **Reactivate**, **Add to a tenant**, **Send the password link** (one link per
   person, **Copy all**).
 - The page of a person: **Profile**, **Tenants** (role and profile in each tenant, suspend or remove — not the
@@ -200,6 +212,7 @@ change.
 | **Passwords and sessions** | Minimum length of the password (never below 10), attempts before the lock, length of the lock, length of the session, «Remember me» in days (0: the option does not show). |
 | **Quotas** | **Quotas of new tenants** (storage, people, items; empty: no limit), **Capacity of the platform** with what is given to and used by the tenants (a warning when more is given than the platform has), the tenants with their quotas. A tenant's own quotas are on its page (Details › Quotas: **Customize**, **Restore**). |
 | **Keys of outside services** | Keys the platform pays for, for the services the installed plugins declare (each says which plugins use it; no plugin, no service: the plugins decide which keys exist, and none can be added by hand). A shared key is used by every tenant without one of its own. Only the last four characters show after saving. A key of a service no installed plugin uses any more is marked as not used: remove it. The keys are real: for example Notes declares the **Translation service** key and its **address**; with both set (and shared with the tenants) the **Translation** box of a note translates it with that service, sending the key itself with the request. |
+| **AI assistant** | The language model behind the assistant and the MCP server (see *AI assistant* below). |
 | **Embedding** | Sites that may show the public pages (public links) inside their own pages, besides the static sites of this installation, which always may. |
 | **Backup and restore** | See *Backups* below. |
 | **Maintenance** | See *Maintenance* below. |
@@ -229,8 +242,35 @@ change.
   **Default language**, **Format of dates and numbers**.
 - **Top bar**, the same for every tenant, with a preview: **Logo and name of the application**, **Search**,
   **Language**, **Help**, **Mode (light, dark, automatic)**. Turned off: the sidebar button takes the place of
-  the logo; search and `Ctrl K` disappear; the language is chosen in Account; tour, guide and what is new move
-  to the person menu; the default mode applies. Bell, person menu and tenant switcher always stay.
+  the logo; search and `Ctrl K` disappear; the language is chosen in Account; the items of Help (tour, guide, About and
+  shortcuts) move to the person menu; the default mode applies. Bell, person menu and tenant switcher always stay.
+
+### AI assistant
+
+**System › AI assistant** chooses the language model behind the **AI Assistant** app of the tenants (the chat in the side
+panel) and behind the MCP server that outside AI clients use. Nothing works until a provider is saved; the sparkles icon
+shows in the top bar of a tenant only when the plugin is on there and a provider is set. The settings:
+
+- **Assistant on**: a switch to stop the assistant everywhere without losing the settings.
+- **Provider**: **Anthropic (Claude)**, **OpenAI**, or **OpenAI-compatible** for a server that speaks the OpenAI protocol (Ollama,
+  vLLM, LM Studio, Azure, Mistral, Groq…). A *Test provider (no model)* shows only on a development server.
+- **Address of the server**: asked for the OpenAI-compatible provider (a local Ollama starts as `http://localhost:11434/v1`);
+  leave it empty for Anthropic and OpenAI. Only the Administrator can set an address.
+- **Default model**: chosen from the list once the provider and the key are saved (or typed by hand, for example
+  `claude-sonnet-5-5`, `gpt-4.1`, `llama3.1`); it is the one used when a person has not chosen another. With a server that needs
+  tool calling, pick a model that supports it.
+- **Models people may choose**: **Load the models** asks the provider for its list (save the provider and the key first), then tick the
+  ones to offer (**All**, **None**, **Filter the models**; *N models allowed*). Tenant Managers may use every model of the provider; everybody
+  else chooses among the default and the ones you ticked, in a chooser in the chat.
+- **Key**: stored encrypted and never shown again (*A key is saved: write another to replace it*); **Remove the saved key**
+  deletes it. A local server may need none.
+- **Requests per person per hour**: past it the person gets a message that the limit was reached and tries again later
+  (60 by default).
+- **Tenants may bring their own key**: a Tenant Manager can then choose Anthropic or OpenAI with a key of their own for the
+  tenant; the cost and the data go to that account and its key wins over the platform's. Off: every tenant uses yours.
+
+**Save** appears after a change; a missing provider, model or address is said before saving. Every request runs with the rights of the
+person who made it, writes are only proposed and confirmed by the person, and the chats are private to each person.
 
 ### Backups
 
