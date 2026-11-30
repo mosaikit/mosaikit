@@ -1004,7 +1004,7 @@ default = "3"
         c.ok(tool(p, ['validate', '--strict']).out.includes('0 error(s)'), 'the plugin passes the strict suite')
         const t = spawnSync('cargo', ['test'], { cwd: p, encoding: 'utf8', env: { ...process.env, CARGO_TARGET_DIR: path.join(d, 'target') } })
         c.ok(t.status === 0 && (t.stdout ?? '').includes('test result: ok'), 'the generated tests of the rules pass')
-        c.note('the rules running in a server (trim, default, range, guard on delete) are checked by hand as DK-43 says')
+        c.note('the rules running in a server (trim, default, range, guard on delete) are covered by crates/kernel/tests/generated_logic.rs (cargo test -p mosaikit-kernel --test generated_logic, PostgreSQL and SQLite); the look of the UI is checked by hand as DK-43 says')
       } finally {
         cleanup(d)
       }

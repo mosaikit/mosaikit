@@ -46,6 +46,8 @@ chrono-tz = { version = "0.10", default-features = false, features = ["std"] }
 
 [dev-dependencies]
 wat = "1"
+# the generated plugin of `generated_logic` (the generator is a library of the kit)
+mosaikit-plugin-cli.workspace = true
 
 [lints]
 workspace = true
