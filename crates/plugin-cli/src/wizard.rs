@@ -158,9 +158,12 @@ Logic: Rust code (WASM) that trims the texts and applies rules of the fields (de
         let views = io.ask(&format!("  Views of the items ({})", VIEWS.join(", ")), "list")?;
         let views = list(&views);
         let has_choice = e.fields.iter().any(|f| f.kind == "choice");
+        let has_date = e.fields.iter().any(|f| f.kind == "date");
         e.views = views
             .into_iter()
-            .filter(|v| VIEWS.contains(&v.as_str()) && (v != "board" || has_choice))
+            .filter(|v| {
+                VIEWS.contains(&v.as_str()) && (v != "board" || has_choice) && (v != "calendar" || has_date)
+            })
             .collect();
         if e.views.is_empty() {
             e.views.push("list".into());
@@ -170,6 +173,15 @@ Logic: Rust code (WASM) that trims the texts and applies rules of the fields (de
             let b = io.ask("  Choice field of the board columns", &first)?;
             if e.field(&b).is_some_and(|f| f.kind == "choice") && b != first {
                 e.board_field = Some(b);
+            }
+        }
+        let dates: Vec<String> =
+            e.fields.iter().filter(|f| f.kind == "date").map(|f| f.key.clone()).collect();
+        if e.views.iter().any(|v| v == "calendar") && dates.len() > 1 {
+            let first = e.calendar_key().unwrap_or_default().to_string();
+            let d = io.ask(&format!("  Date field of the calendar ({})", dates.join(", ")), &first)?;
+            if dates.contains(&d) && d != first {
+                e.calendar_field = Some(d);
             }
         }
         model.entities.push(e);

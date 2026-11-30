@@ -338,6 +338,7 @@ fn entities_ts(m: &Model) -> String {
             "columns": columns,
             "views": views,
             "board": if e.views.iter().any(|v| v == "board") { e.board_key().map(|b| json!(b)).unwrap_or(json!(null)) } else { json!(null) },
+            "calendar": if e.views.iter().any(|v| v == "calendar") { e.calendar_key().map(|b| json!(b)).unwrap_or(json!(null)) } else { json!(null) },
             "options": options,
             "refs": refs,
             "required": required,
@@ -667,5 +668,45 @@ kind=\"text\"",
         )
         .unwrap();
         assert!(entities_ts(&plain).contains("\"views\": []"));
+    }
+
+    #[test]
+    fn a_calendar_is_placed_by_the_date_field_the_model_names_or_the_first_one() {
+        let model = |extra: &str| {
+            Model::parse(&format!(
+                "[[entity]]
+name=\"event\"
+views=[\"list\",\"calendar\"]
+{extra}
+[[entity.field]]
+key=\"title\"
+kind=\"text\"
+[[entity.field]]
+key=\"start\"
+kind=\"date\"
+[[entity.field]]
+key=\"end\"
+kind=\"date\""
+            ))
+            .unwrap()
+        };
+        assert!(entities_ts(&model("")).contains("\"calendar\": \"start\""), "the first date field");
+        assert!(entities_ts(&model("calendar_field=\"end\"")).contains("\"calendar\": \"end\""));
+        assert!(
+            entities_ts(&model("due_field=\"end\"")).contains("\"calendar\": \"end\""),
+            "else the due date"
+        );
+        // an entity with no calendar view says so
+        assert!(entities_ts(
+            &Model::parse(
+                "[[entity]]
+name=\"n\"
+[[entity.field]]
+key=\"t\"
+kind=\"text\""
+            )
+            .unwrap()
+        )
+        .contains("\"calendar\": null"));
     }
 }

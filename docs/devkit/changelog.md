@@ -2,6 +2,7 @@
 
 ## Since 1.0.0 (current release: 1.0.5)
 
+- New: the model of `mosaikit-plugin gen` has the view `calendar` (a month grid placed by `calendar_field`, else `due_field`, else the first `date` field); `mosaikit-plugin wizard` offers it for an entity with a date.
 - New: `references = "<resource>"` on a `text` field of `[[resources]]`: the kernel refuses a value that is not the id of an item the person can read.
 - New in 1.0.2: the Dev Kit is the only download for a plugin and for a product. `mosaikit-product ... --base <version>` downloads the Base from the release `v<version>`, checks it against the signed `SHA256SUMS` and keeps it in a cache; `mosaikit-plugin new` takes the SDK and the UI package from the kit by itself.
 - New in 1.0.3: `[bootstrap.idp_demo]` in `distribution.toml` and `[docker] keycloak = true`: the Docker release of a product runs Keycloak with a sample tenant that signs in through OpenID Connect.

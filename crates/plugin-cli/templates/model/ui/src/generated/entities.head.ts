@@ -12,6 +12,8 @@ export interface EntityInfo {
   views: string[]
   /** the choice field of the board */
   board: string | null
+  /** the date field that places an item on a day of the calendar */
+  calendar: string | null
   /** choice field to its options */
   options: Record<string, string[]>
   /** relation field to the entity it points at */
@@ -25,14 +27,14 @@ export interface EntityTexts {
   options: Record<string, Record<string, string>>
 }
 
-type Word = 'list' | 'cards' | 'board' | 'none' | 'choose'
+type Word = 'list' | 'cards' | 'board' | 'calendar' | 'today' | 'previous' | 'next' | 'undated' | 'none' | 'choose'
 const WORDS: Record<string, Record<Word, string>> = {
-  en: { list: 'List', cards: 'Cards', board: 'Board', none: '(none)', choose: 'Choose…' },
-  it: { list: 'Elenco', cards: 'Schede', board: 'Bacheca', none: '(nessuno)', choose: 'Scegli…' },
-  es: { list: 'Lista', cards: 'Fichas', board: 'Tablero', none: '(ninguno)', choose: 'Elegir…' },
-  fr: { list: 'Liste', cards: 'Fiches', board: 'Tableau', none: '(aucun)', choose: 'Choisir…' },
-  pt: { list: 'Lista', cards: 'Fichas', board: 'Quadro', none: '(nenhum)', choose: 'Escolher…' },
-  nl: { list: 'Lijst', cards: 'Kaarten', board: 'Bord', none: '(geen)', choose: 'Kies…' },
+  en: { list: 'List', cards: 'Cards', board: 'Board', calendar: 'Calendar', today: 'Today', previous: 'Previous month', next: 'Next month', undated: 'No date', none: '(none)', choose: 'Choose…' },
+  it: { list: 'Elenco', cards: 'Schede', board: 'Bacheca', calendar: 'Calendario', today: 'Oggi', previous: 'Mese precedente', next: 'Mese successivo', undated: 'Senza data', none: '(nessuno)', choose: 'Scegli…' },
+  es: { list: 'Lista', cards: 'Fichas', board: 'Tablero', calendar: 'Calendario', today: 'Hoy', previous: 'Mes anterior', next: 'Mes siguiente', undated: 'Sin fecha', none: '(ninguno)', choose: 'Elegir…' },
+  fr: { list: 'Liste', cards: 'Fiches', board: 'Tableau', calendar: 'Calendrier', today: 'Aujourd’hui', previous: 'Mois précédent', next: 'Mois suivant', undated: 'Sans date', none: '(aucun)', choose: 'Choisir…' },
+  pt: { list: 'Lista', cards: 'Fichas', board: 'Quadro', calendar: 'Calendário', today: 'Hoje', previous: 'Mês anterior', next: 'Mês seguinte', undated: 'Sem data', none: '(nenhum)', choose: 'Escolher…' },
+  nl: { list: 'Lijst', cards: 'Kaarten', board: 'Bord', calendar: 'Agenda', today: 'Vandaag', previous: 'Vorige maand', next: 'Volgende maand', undated: 'Geen datum', none: '(geen)', choose: 'Kies…' },
 }
 const word = (lang: string, w: Word): string => (WORDS[lang] ?? WORDS.en)[w]
 
@@ -59,6 +61,83 @@ export async function loadTitles(msk: Msk, entity: EntityInfo): Promise<Titles> 
     }),
   )
   return titles
+}
+
+const iso = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/**
+ * The calendar of an entity: a month, a day per cell, the items on the day of their date. The arrows move by month, an item
+ * opens its detail. The items without a date are listed under the month.
+ */
+function calendarView(entity: EntityInfo, field: string, lang: string, item: (c: ItemCtx) => HTMLElement): CrudView {
+  const start = new Date()
+  let month = new Date(start.getFullYear(), start.getMonth(), 1)
+  return {
+    key: 'calendar',
+    label: word(lang, 'calendar'),
+    kind: 'custom',
+    item,
+    render: (api) => {
+      const root = el('div', { class: 'msk-calendar', style: 'display:grid;gap:8px' })
+      const fmt = (o: Intl.DateTimeFormatOptions, d: Date): string => new Intl.DateTimeFormat(lang, o).format(d)
+      const draw = () => {
+        const first = month
+        const lead = (first.getDay() + 6) % 7 // the week starts on Monday
+        const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+        const byDay = new Map<string, Row[]>()
+        const undated: Row[] = []
+        for (const r of api.rows) {
+          const v = r.values[field]
+          const day = typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : ''
+          if (!day) undated.push(r)
+          else byDay.set(day, [...(byDay.get(day) ?? []), r])
+        }
+        const open = (r: Row): HTMLElement => {
+          const b = el('button', { type: 'button', class: 'msk-chip', style: 'text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, api.ctx(r).text(entity.title) || r.id)
+          if (api.selected === r.id) b.setAttribute('aria-current', 'true')
+          b.addEventListener('click', () => api.open(r.id))
+          return b
+        }
+        const go = (label: string, text: string, to: () => Date): HTMLElement => {
+          const b = el('button', { type: 'button', class: 'msk-btn ghost', 'aria-label': label }, text)
+          b.addEventListener('click', () => {
+            month = to()
+            draw()
+          })
+          return b
+        }
+        const head = el(
+          'div',
+          { class: 'msk-row', style: 'display:flex;align-items:center;gap:8px' },
+          go(word(lang, 'previous'), '‹', () => new Date(first.getFullYear(), first.getMonth() - 1, 1)),
+          el('strong', { class: 'msk-calendar-title', style: 'flex:1;text-align:center;text-transform:capitalize' }, fmt({ month: 'long', year: 'numeric' }, first)),
+          go(word(lang, 'today'), word(lang, 'today'), () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
+          go(word(lang, 'next'), '›', () => new Date(first.getFullYear(), first.getMonth() + 1, 1)),
+        )
+        const grid = el('div', { role: 'grid', style: 'display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px' })
+        for (let i = 0; i < 7; i++) grid.append(el('div', { role: 'columnheader', style: 'font-size:12px;text-align:center;opacity:.7' }, fmt({ weekday: 'short' }, new Date(2024, 0, 1 + i))))
+        for (let i = 0; i < lead; i++) grid.append(el('div', { role: 'gridcell', 'aria-hidden': 'true' }))
+        const today = iso(new Date())
+        for (let d = 1; d <= days; d++) {
+          const key = iso(new Date(first.getFullYear(), first.getMonth(), d))
+          const mark = key === today ? ';outline:2px solid var(--acc, #5b5fc7)' : ''
+          const cell = el('div', { role: 'gridcell', 'data-day': key, style: `min-height:72px;padding:4px;border:1px solid var(--line, #8884);display:grid;align-content:start;gap:2px${mark}` }, el('span', { style: 'font-size:12px;opacity:.8' }, String(d)))
+          const rows = byDay.get(key) ?? []
+          for (const r of rows.slice(0, 3)) cell.append(open(r))
+          if (rows.length > 3) cell.append(el('span', { style: 'font-size:12px;opacity:.7' }, `+${rows.length - 3}`))
+          grid.append(cell)
+        }
+        root.replaceChildren(head, grid)
+        if (undated.length > 0) {
+          const box = el('div', { class: 'msk-row', style: 'display:flex;flex-wrap:wrap;gap:4px;align-items:center' }, el('strong', {}, word(lang, 'undated')))
+          for (const r of undated) box.append(open(r))
+          root.append(box)
+        }
+      }
+      draw()
+      return root
+    },
+  }
 }
 
 /** The options of `mountCrud` the model gives an entity; `overrides` (from ../custom.ts) win. */
@@ -89,6 +168,7 @@ export function crudOptions(msk: Msk, entity: EntityInfo, titles: Titles, overri
       if (!entity.required.includes(field)) columns.push({ key: '', label: () => word(lang, 'none'), match: (r: Row) => !r.values[field] })
       return { key: 'board', label: word(lang, 'board'), kind: 'board', item, columns }
     }
+    if (v === 'calendar' && entity.calendar) return calendarView(entity, entity.calendar, lang, item)
     return v === 'cards' ? { key: 'cards', label: word(lang, 'cards'), kind: 'cards', item } : { key: 'list', label: word(lang, 'list'), kind: 'list', item }
   })
 

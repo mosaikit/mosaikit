@@ -14,7 +14,7 @@ pub const FILE: &str = "plugin.model.toml";
 /// Kinds a field may have: the ones of the manifest, and `ref` (a many-to-one relation to another entity).
 pub const KINDS: [&str; 6] = ["text", "number", "bool", "date", "choice", "ref"];
 /// Views of the items the generated page can offer.
-pub const VIEWS: [&str; 3] = ["list", "cards", "board"];
+pub const VIEWS: [&str; 4] = ["list", "cards", "board", "calendar"];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -59,12 +59,15 @@ pub struct Entity {
     /// `bool` field that says the item is done (it stops being listed as due)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done_field: Option<String>,
-    /// how the items can be shown: `list`, `cards`, `board` (default: `list`)
+    /// how the items can be shown: `list`, `cards`, `board`, `calendar` (default: `list`)
     #[serde(default = "default_views")]
     pub views: Vec<String>,
     /// `choice` field whose options are the columns of the board (default: the first `choice` field)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub board_field: Option<String>,
+    /// `date` field whose day places an item in the calendar (default: `due_field`, else the first `date` field)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar_field: Option<String>,
     #[serde(default, rename = "field")]
     pub fields: Vec<Field>,
     /// translations of the texts above, by language
@@ -223,6 +226,7 @@ impl Entity {
             done_field: None,
             views: default_views(),
             board_field: None,
+            calendar_field: None,
             fields,
             i18n: BTreeMap::new(),
         }
@@ -248,6 +252,14 @@ impl Entity {
         self.board_field
             .as_deref()
             .or_else(|| self.fields.iter().find(|f| f.kind == "choice").map(|f| f.key.as_str()))
+    }
+
+    /// The date field of the calendar: the declared one, else the due date, else the first date field.
+    pub fn calendar_key(&self) -> Option<&str> {
+        self.calendar_field
+            .as_deref()
+            .or(self.due_field.as_deref())
+            .or_else(|| self.fields.iter().find(|f| f.kind == "date").map(|f| f.key.as_str()))
     }
 
     /// The choice field a KPI counts by: the one of the board, else the first.
@@ -388,6 +400,7 @@ impl Model {
         typed(&e.due_field, "date", "due_field")?;
         typed(&e.done_field, "bool", "done_field")?;
         typed(&e.board_field, "choice", "board_field")?;
+        typed(&e.calendar_field, "date", "calendar_field")?;
         if e.views.is_empty() {
             bail!("views is empty: at least `list`");
         }
@@ -398,6 +411,9 @@ impl Model {
         }
         if e.views.iter().any(|v| v == "board") && e.board_key().is_none() {
             bail!("the board needs a choice field for its columns");
+        }
+        if e.views.iter().any(|v| v == "calendar") && e.calendar_key().is_none() {
+            bail!("the calendar needs a date field to place the items on their day");
         }
         for (lang, t) in &e.i18n {
             if !self.langs().contains(lang) {
@@ -571,6 +587,8 @@ to = "project"
         assert!(bad(&one("", "[[entity.field]]\nkey = \"c\"\nkind = \"choice\"")).contains("needs options"));
         assert!(bad(&one("views = [\"board\"]", "")).contains("board needs a choice"));
         assert!(bad(&one("views = [\"map\"]", "")).contains("unknown view"));
+        assert!(bad(&one("views = [\"calendar\"]", "")).contains("calendar needs a date"));
+        assert!(bad(&one("calendar_field = \"t\"", "")).contains("must be a date"));
         assert!(bad(&one("due_field = \"t\"", "")).contains("must be a date"));
         assert!(bad(&one("", "[[entity.field]]\nkey = \"tenant_id\"\nkind = \"text\""))
             .contains("used by the platform"));

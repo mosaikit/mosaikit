@@ -20,8 +20,9 @@ languages = ["it"]                 # texts besides English (codes of language pl
 [[entity]]
 name = "project"                   # the resource and table name: lower case, digits, _
 label = "Projects"
-views = ["list", "board"]          # list (default: the plain table), cards, board
+views = ["list", "board", "calendar"]  # list (default: the plain table), cards, board, calendar
 board_field = "status"             # the choice field whose options are the board columns
+calendar_field = "due"             # the date field that places an item on a day (default: due_field, else the first date field)
 [entity.i18n.it]                   # translations; what is missing falls back to English
 label = "Progetti"
 fields = { name = "Nome", status = "Stato" }
@@ -107,7 +108,7 @@ hand. A change that makes an invalid model or manifest is refused and the model 
 - the resources of the manifest, with the title, due and done fields;
 - one KPI view for each entity (the total) and one by its choice field, with translations;
 - navigation, one page per entity (only when there is more than one);
-- the pages: the table, cards, a board with a column per option (and one for the rows with no value, unless the field is
+- the pages: the table, cards, a calendar (a month, an item on the day of its date, arrows and Today to move, the items with no date under the month), a board with a column per option (and one for the rows with no value, unless the field is
   required), the relation chooser and the relation titles;
 - texts in every language of the model (English where the model does not translate: `gen` says how many);
 - unit tests of the generated data, and a plugin that passes `mosaikit-plugin validate --strict`.
