@@ -322,6 +322,13 @@ description = "Creates a note"
 command = "create_note"
 write = true                         # the person confirms before it runs; an MCP token needs writes turned on
 
+# a tool on a resource: the generic CRUD of the kernel, no code in the plugin (and no `command`)
+[[assistant_tools]]
+name = "list_notes"
+description = "Lists or searches the notes the person can see. Use q to look for words."
+resource = "notes"                    # a resource of the plugin
+action = "list"                       # list, create or update; create and update are always writes
+
 [assistant]
 prompt = "Notes are markdown; tags are lower case."   # domain context, at most 2000 characters
 ```
