@@ -47,6 +47,18 @@ test.describe.serial('45-layout-studio', () => {
     expect(put).toMatch(/^200/)
     await logout(page)
     await login(page, 'Alfa', 'manager', PASSWORD)
+    // an earlier spec (11-layouts) lets this tenant choose its own layout, which wins over the one of the platform: the
+    // tenant inherits again
+    const restored = await page.evaluate(async () => {
+      const s = await (await fetch('api/session')).json()
+      const r = await fetch('api/t/alfa/manage/config', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': s.csrf },
+        body: JSON.stringify({ values: { layout: null } }),
+      })
+      return r.status
+    })
+    expect(restored).toBe(200)
     await page.setViewportSize({ width: 1440, height: 860 })
     await page.emulateMedia({ colorScheme: 'light' })
     await page.reload()
@@ -61,12 +73,12 @@ test.describe.serial('45-layout-studio', () => {
     }
     // light: indigo band with white text at 4.5:1, grey sidebar, white work area
     let c = await colors(page)
-    expect(rgb(c.band)).toEqual([0x44, 0x47, 0x91])
+    expect(rgb(c.band)).toEqual([0x44, 0x45, 0x8f])
     expect(rgb(c.nav)).toEqual([0xef, 0xf0, 0xf5])
     expect(rgb(c.main)).toEqual([255, 255, 255])
     expect(ratio(rgb(c.band), rgb(c.bandText))).toBeGreaterThanOrEqual(4.5)
     // the sprite is the icon of the apps that the shell marks; an app with no rule keeps its line icon
-    expect(c.icon).toContain('images/icons.png')
+    expect(c.icon).toContain('images/icons2.png')
     const sprite = await page.evaluate(async () => {
       const u = /url\("?([^")]+)"?\)/.exec(getComputedStyle(document.querySelector('.msk-nav-item[data-icon] > svg:first-child')!).backgroundImage)![1]
       const r = await fetch(u)
