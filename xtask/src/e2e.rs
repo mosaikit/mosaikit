@@ -92,7 +92,10 @@ pub(crate) fn drop_db(db: &str) -> Result<()> {
         sql.push_str(&format!(" and rolname not like 'msk_{o}\\_%'"));
     }
     for r in psql(&sql)?.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        psql(&format!("drop role if exists \"{r}\""))?;
+        // the name of a role is shortened for a long database name (`..._wt_shell_sc_p_...`), so the filter above can
+        // take the role of another checkout's database: PostgreSQL refuses to drop it while that database uses it, and
+        // it must stay
+        let _ = psql(&format!("drop role if exists \"{r}\""));
     }
     Ok(())
 }
