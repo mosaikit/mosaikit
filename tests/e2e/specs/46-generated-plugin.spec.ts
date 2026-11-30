@@ -21,10 +21,14 @@ kind = "text"
 required = true
 [[entity]]
 name = "task"
+views = ["list", "calendar"]
 [[entity.field]]
 key = "title"
 kind = "text"
 required = true
+[[entity.field]]
+key = "due"
+kind = "date"
 [[entity.field]]
 key = "project"
 kind = "ref"
@@ -113,13 +117,29 @@ test.describe.serial('46-generated-plugin', () => {
       await page.goto(`./#/t/alfa/p/${ID}/task`)
       await page.reload() // a page of the same app opened by its address: the frame draws it from the start
       await expect(frame.getByRole('heading', { name: 'Task' }).first()).toBeVisible()
-      await add({ title: 'Design', project: 'Website' })
+      const day = new Date()
+      const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      await add({ title: 'Design', project: 'Website', due: today })
       // the page of an entity with a relation draws its items with the title of the project it points at
       const row = frame.locator('.msk-item', { hasText: 'Design' }).first()
       await expect(row).toBeVisible()
       await expect(row).toContainText('Website')
       await row.click()
       await expect(frame.locator('[data-key="points"]').first()).toHaveValue('3')
+
+      // the calendar view puts the task on its day, and it opens the detail
+      await frame.getByRole('button', { name: 'Calendar' }).click()
+      const cell = frame.locator(`[data-day="${today}"]`)
+      await expect(cell).toContainText('Design')
+      // the item that is open is marked; a click closes its detail (as in the list) and the next one opens it again
+      const chip = cell.getByRole('button', { name: 'Design' })
+      await expect(chip).toHaveAttribute('aria-current', 'true')
+      await chip.click()
+      await expect(chip).not.toHaveAttribute('aria-current', 'true')
+      await chip.click()
+      await expect(chip).toHaveAttribute('aria-current', 'true')
+      await expect(frame.locator('[data-key="title"]').first()).toHaveValue('Design')
+      await frame.getByRole('button', { name: 'List' }).click()
 
       // a number outside its range is refused with the words of the rule
       await add({ title: 'Too big', points: '14' })

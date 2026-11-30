@@ -12,6 +12,10 @@ describe('generated entities', () => {
     for (const e of ENTITIES.filter((x) => x.board)) expect(Object.keys(e.options)).toContain(e.board)
   })
 
+  it('a calendar is placed by a field of the entity', () => {
+    for (const e of ENTITIES.filter((x) => x.calendar)) expect(Object.keys(TEXTS.en[e.name].fields)).toContain(e.calendar)
+  })
+
   it('every language has the texts of every entity, field and option', () => {
     for (const [lang, per] of Object.entries(TEXTS)) {
       for (const e of ENTITIES) {
