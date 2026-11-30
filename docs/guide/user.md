@@ -28,17 +28,21 @@ account exists). If the installation cannot send email the page says so: ask the
 tenant for a link instead. People who sign in through an identity provider have no password in Mosaikit:
 the page of their tenant points to the provider's own recovery.
 
-**Language and mode** can be chosen already on the sign-in page (top right).
+**Language and mode** can be chosen already on the sign-in page (top right). English and Italian are built in:
+the sign-in page, the shell and every official app are available in both. Other languages (Spanish, French,
+Portuguese, Dutch, Russian, Chinese, Arabic) appear in the menu when the Administrator has installed their
+language plugin.
 
 ## The shell
 
 | Where | What |
 |---|---|
-| **Sidebar** (left) | **Home** and the apps you can use. The button at the top of the bar opens or closes it (only icons, or icons and names). |
+| **Sidebar** (left) | **Overview** (the Home) and the apps you can use. The button at the top of the bar opens or closes it (only icons, or icons and names). |
 | **Tenant** (top left) | The tenant you are in; with more than one, a menu to switch (**Home tenant**, **Guest in**). |
 | **Search** (top centre) | Pages, apps and the items you can see. Also with `Ctrl K` or `/`. |
-| **Language**, **Mode** | The language of the interface; light, dark or automatic mode and **High contrast**. |
-| **Help** (?) | **Guided tour of this page**, **Guide of Mosaikit**, **What is new in version …**, **Keyboard shortcuts**. A dot on the button means a tour of this page is waiting for you. |
+| **Language**, **Mode** | The language of the interface (English and Italian, plus the languages the Administrator installed); light, dark or automatic mode and **High contrast**. |
+| **Assistant** (sparkles icon) | Opens the AI assistant in a panel on the right (see *AI assistant*). It is there only when the assistant is set up for your tenant. |
+| **Help** (?) | **Guided tour of this page**, **Guide of Mosaikit**, **About Mosaikit …** (with the version), **Keyboard shortcuts**. A dot on the button means a tour of this page is waiting for you. |
 | **Bell** | Your notifications (see below). |
 | **Person menu** (your name) | **Account**, **Notifications**, **Access requests**, **Trash**, **Sign out**. |
 
@@ -56,9 +60,19 @@ Trying again…* and comes back by itself.
 
 ## Home
 
-The **Home** shows your space (**Your items**), **Shared by me**, **Shared with me**, **My active public
-links** and the apps of the tenant.
+The **Home** is the first page of the sidebar (its entry is called **Overview**). It is drawn for you, not for the
+whole tenant:
 
+- A band with a greeting (*Good morning*, *Good afternoon* or *Good evening*, and your name), the line *Here is
+  your week in <tenant>.* and two buttons: **Open <first app>** and **All notifications**.
+- Four cards: **Your items** (with the space they use and a small chart of your activity in the last 7 days),
+  **Unread notifications** (a click opens them), **Shared by me** and **Shared with me** (with **My active public
+  links** and their views).
+- **Pick up where you left off**: the items you created or changed last. **My week**: the next seven days, today
+  first, with the number of items due on each day (items already late are counted apart); with nothing due it
+  says *Nothing due this week*. **For you**: your latest notifications, with **All notifications**. **My recent
+  activity**: your latest actions.
+- **Your apps**: a shortcut to each app of the tenant, with the number of your items in it.
 - **Shared by me** lists what you shared, with whom and how many public links. **Revoke all** removes every
   share and public link of an item (you keep the item).
 
@@ -90,7 +104,8 @@ Open the item in its app and choose **Share**.
    - **Edit**: edits the content.
    - **Manage**: shares, moves, deletes.
 2. **Shared with** lists who has access; change the level or **Revoke**.
-3. **Public link (read only)**: a link anybody can open without signing in. The link is **Permanent** by default; turn that off to choose the **Expiry (days)** (at most the maximum set by the Tenant Manager, when there is one),, and an optional
+3. **Public link (read only)**: a link anybody can open without signing in. The link is a **Permanent link** by default (it never expires); turn that off to choose the **Expiry (days)**
+   (the field says *at most N* when the Tenant Manager set a maximum length), and an optional
    **Password**, then **Create link**. *The link is shown only now*: copy it at once. The list
    **Public links** shows when each one was created, when it expires and its views; **Revoke** closes it.
    If the tenant turned public links off, the dialog says so.
@@ -146,12 +161,22 @@ Person menu › **Account**. Sections:
 | **Profile** | Your **Picture** (SVG, PNG or WebP, at most 512 KB: the people of your tenants see it) and your **Display name**, which you change yourself; username and home tenant. The email is changed by the Tenant Manager of your home tenant (an Administrator changes their own from here: **Email › Change email**, with the current password and, if on, a code of the authenticator app). In a tenant that signs in through an identity provider the name comes from the provider. |
 | **Sign-in and security** | **Change password** (current, new, repeat; the rule of the tenant is shown under the field). Changing it closes your other sessions. In a tenant that signs in through an identity provider there is no password here: it is managed by the provider. |
 | **Notifications** | **What I receive**: for each kind, in the app and by **Email** (**Never**, **At once**, **One summary a day**); your **Email address**. |
-| **Appearance and language** | **Mode** (**Light**, **Dark**, **Automatic (like the system)**), **High contrast**, **Language**, **Sidebar** (**Open at start**) and **Apps in the sidebar** (the ones turned off stay in Home and in the search). The theme is chosen by whoever manages the tenant. |
+| **Appearance and language** | **Mode** (**Light**, **Dark**, **Automatic (like the system)**), **High contrast**, **Language** (English, Italian and the languages the Administrator installed), **Sidebar** (**Open at start**) and **Apps in the sidebar** (the ones turned off stay in Home and in the search). The theme is chosen by whoever manages the tenant. |
 | **My tenants** | Your home tenant and the tenants where you are a guest, with your role; **Open** one. |
 | **Usage** | **Your items** and the space you use; **What is left in the tenant** when the tenant has quotas. |
 | **Keys** | Your personal keys of the outside services the installed plugins use (each says which plugins use it): they apply only to you, and after saving only the last four characters show. |
 
 Your preferences follow you on every device.
+
+## Filling in forms
+
+In every form of the shell a field that must be filled has an asterisk (\*) after its name, and the form says
+*Fields marked with \* are required.* No error is shown while you are still typing: the red text under a field
+(*This field is required*, a wrong email address, a password that is too short, *The two passwords are not the
+same*) appears when you leave the field or, at the latest, after the first attempt to send, and the cursor goes
+to the first field to correct. Where a person chooses a password for somebody else (a new account, a new password)
+a bar below the field shows its **Password strength** (**Weak**, **Fair**, **Good**, **Strong**) as you type; it is a
+hint, the rule of the tenant (minimum length) is what counts.
 
 ## Search
 
@@ -162,6 +187,42 @@ Press `Ctrl K` or `/` (or click the search box) and type.
 - You only find what you can see: items not shared with you, items in the trash and apps turned off do not
   appear.
 - Arrows to move, `Enter` to open, `Esc` to close. With the field empty: **Recent searches**.
+
+## AI assistant
+
+A chat in which you ask in plain words about your data and about Mosaikit, and ask for things to be prepared. It is
+the **AI Assistant** app (**Work** group of the sidebar) and the sparkles icon in the top bar, which opens it in a
+panel on the right of any page. The icon is there only when the app is on in your tenant and the Administrator has
+chosen a language model; until then the app says *The assistant is not set up*.
+
+- **Open and close**: the sparkles icon (**Open the assistant**), or **Close the assistant** / `Esc`. A chat in
+  progress is kept while the panel is closed; the panel closes when you open another tenant.
+- **Ask**: write in the box at the bottom or pick one of the suggestions of an empty chat (*How is my tenant doing?*,
+  *Which apps are on in my tenant?*…). `Enter` sends, `Shift` `Enter` starts a new line, the box grows to about eight
+  lines. The answer appears word by word; **Stop** interrupts it.
+- **Steps**: when the assistant looks something up it shows a line *Used: <app> › <what>*; **Details** shows what it
+  asked and what it got.
+- **Changes are only proposed.** To create or change an item the assistant shows a **Proposed change**: the app, what it
+  does and the values in words. Nothing happens until you press **Review and run**: the platform then shows the same
+  values in its own dialog, **Confirm** runs it and cancelling runs nothing; **Dismiss** drops the proposal.
+- **It sees only what you see.** Every question runs with your own rights: items not shared with you are never found
+  and you cannot make it do what you cannot do. The figures of the whole tenant (KPIs) are for Tenant Managers; to
+  anybody else the assistant says it cannot.
+- **Chats**: **New chat** starts one; **Chats** lists the saved ones, newest first, to open, **Rename** or **Delete**
+  (after a confirmation). A chat is saved after the first answer and is private to you.
+- **Files**: **Attach files** (+), drag a file onto the box or paste an image. Images, PDFs and text files, at most four
+  per message (5 MB for an image, 10 MB for a PDF, 200 KB for a text file); the model needs to see images to describe one.
+- **Dictation**: the microphone (**Speak**) turns your voice into text and sends it when you stop talking. It works in
+  Chrome and Edge, on https or on localhost; the browser sends the audio to its own speech service, and the button is
+  hidden when the browser has none. If the microphone is refused, a message says how to allow it for the site.
+- **Model**: when more than one model is allowed, a chooser sits next to the send button; your choice is remembered in
+  this browser. Everybody can use the default and the models the Administrator allowed (Tenant Managers, all of the provider).
+- **Limit**: each person has a number of requests per hour; when it is reached the assistant says so and works again
+  later.
+- **Outside AI clients**: **Tokens and settings** (in the assistant) lets you make a personal token to use the same
+  tools from an outside client such as Claude Desktop, with your rights only. The token is read-only unless you tick
+  **May change data**, is shown once (copy it at once) and can be revoked there with **Revoke**. Details in the guide of
+  the Tenant Manager.
 
 ## Keyboard shortcuts
 
@@ -175,6 +236,19 @@ Outside the fields where you type (`?` shows the list):
 | `G` then `N` | Go to the notifications |
 | `G` then `A` | Go to your account |
 | `G` then `T` | Go to the trash |
+
+## Help and About
+
+The **Help** (?) menu has four items:
+
+- **Guided tour of this page**: a tour of the page you are on (not every page has one; then the item is off).
+- **Guide of Mosaikit**: these guides inside the app, starting from the one of your role. When the Administrator set an
+  address for the guide, that address opens in a new tab instead.
+- **About Mosaikit …** (with its version, for example *About Mosaikit 1.4.1*): a dialog with the name of the product and,
+  under it, *Version …*; when Mosaikit is the base of another product it says *Version 2.0, based on Mosaikit 1.4.1* and
+  shows the licence and the text of that product. Below there is **What is new in version …**: the notes of this
+  version, in a scrollable area.
+- **Keyboard shortcuts**: the list in the next section.
 
 ## Accessibility
 

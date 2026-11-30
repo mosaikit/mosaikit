@@ -9,14 +9,33 @@ Un Tenant Manager ha tutti i permessi in tutti i plugin attivi nell'organizzazio
 
 ## La tua sidebar
 
-- **Panoramica dell'organizzazione**: i numeri dell'organizzazione (membri e ospiti, utenti attivi negli ultimi 30 giorni,
-  elementi, condivisioni e link pubblici, app) e un pannello **Consumi**.
+- **Panoramica dell'organizzazione**: la tua Home, vedi *La panoramica dell'organizzazione* più sotto.
 - **App**: le app dell'organizzazione, come per tutti.
 - **Gestione dell'organizzazione**: **Gestisci**, **Plugin**, **Condivisioni**, **Consumi**, **Registro**.
 - **Impostazioni dell'organizzazione** in fondo.
 
 Le pagine di Gestione dell'organizzazione sono riservate: chi altro ne apre l'indirizzo legge *Riservato ai Tenant
 Manager*.
+
+## La panoramica dell'organizzazione
+
+La prima pagina della tua sidebar. Parte dall'organizzazione e poi, sotto **Il tuo spazio**, mostra le tue cose come la
+Home di un User.
+
+- **La fascia**: *Gestisci il portale con sicurezza.* e *Guarda chi è attivo, cosa aspetta una tua decisione e quanto
+  del piano è usato.*, con due pulsanti: **Coda di revisione** (Gestisci › In attesa) e **Gestisci le persone**.
+- **Schede**: **Membri** (con ospiti e gruppi), **Utenti attivi (30 gg)**, **Elementi** (con lo spazio che occupano),
+  **Condivisioni** (con i link pubblici); un clic su **Membri** o **Condivisioni** apre la pagina.
+- **In attesa di te**: quanti elementi aperti ti aspettano, con una barra e una riga per tipo, ognuna col suo pulsante:
+  **Link pubblici** (**Verifica**), **Revisioni** per le richieste di accesso (**Controlla**) e **Inviti** (**Apri**). Senza
+  nulla da fare dice *Nulla in attesa.*
+- **Persone attive**: le persone che hanno acceduto negli ultimi 30 giorni rispetto ai membri, la variazione rispetto al
+  mese scorso e un piccolo grafico. **Attività recente**: una colonna per ognuno degli ultimi giorni, con un link al
+  **Registro**.
+- **Per te**: le tue ultime notifiche e la mappa della tua attività delle ultime 5 settimane. Il pannello **Consumi**
+  (una linea per ogni quota) e **Utilizzo per app** (gli elementi dell'organizzazione in ogni app, dalla più grande).
+- **Il tuo spazio**: ciò che vede un User nella Home — **Elementi tuoi**, **Notifiche non lette**, **Condivisi da me**,
+  **Condivisi con me**, **Riprendi da dove eri rimasto**, **La mia settimana**, **La mia attività recente**.
 
 ## Gestisci
 
@@ -31,7 +50,7 @@ sono segnati come *ospite*.
   sotto).
 - **Per creare una persona** (organizzazione con account locali): **Nuovo utente** → **Utente**, **Nome
   visualizzato**, **Email** (obbligatoria: la persona recupera la password a quell'indirizzo), **Password
-  iniziale**, **Ruolo** → **Crea utente**. Ogni account locale ha un indirizzo email; anche nell'**Importa da
+  iniziale** (una barra ne mostra la **Robustezza della password** mentre scrivi), **Ruolo** → **Crea utente**. Ogni account locale ha un indirizzo email; anche nell'**Importa da
   CSV** la colonna `email` è obbligatoria. Gli account creati prima di questa regola possono non averlo:
   mostrano «Email mancante» e la prossima modifica della persona lo richiede. Con un provider di identità (OIDC)
   **Nuovo utente** non c'è: le persone le crea il provider al loro primo accesso.
@@ -153,6 +172,38 @@ sidebar di tutti nell'organizzazione. Le quote le cambia solo l'Administrator.
 
 Vedi solo gli eventi della tua organizzazione.
 
+## Assistente AI
+
+L'app **Assistente AI** (gruppo **Lavoro**) è un plugin come gli altri: accendila in **Plugin** e, se vuoi, restringi chi
+la usa in **Accesso e permessi**. L'icona con le scintille nella barra in alto compare alle persone dell'organizzazione solo
+quando il plugin è acceso e l'Administrator ha scelto un modello linguistico (Sistema › Assistente AI). Come lo usano le
+persone è in [user.md](user.md); per te c'è di più:
+
+- **Lo strumento dei KPI è tuo.** L'assistente può leggere i numeri chiave dell'organizzazione (persone, elementi, spazio,
+  attività e i KPI di ogni app) solo per un Tenant Manager; non viene offerto a un User, e per te risponde a «come sta
+  andando la mia organizzazione?» con dati reali.
+- **Token e impostazioni** (nell'assistente) serve ai client AI esterni come Claude Desktop, che usano gli stessi strumenti
+  tramite il server MCP dell'organizzazione. Mostra l'**Indirizzo del server MCP**. Una persona crea un token con **Nome
+  del token**, **Può modificare i dati** e **Valido per (giorni)** (90 di default, al massimo 365) → **Crea token**. Il token
+  si vede una sola volta, con le impostazioni da incollare in `claude_desktop_config.json` (**Copia**); funziona solo in
+  questa organizzazione e con i diritti di chi lo ha creato, quindi un tuo token ha i diritti di un Tenant Manager:
+  tienilo di sola lettura se non devi scrivere. Uno strumento di scrittura chiamato con un token di sola lettura viene
+  rifiutato. L'elenco mostra ogni token (*sola lettura* o *può scrivere*, quando è stato creato, ultimo uso e quando
+  scade); **Revoca** ferma subito il client.
+- **Collegarsi con il solo indirizzo.** Claude Desktop e altri client si possono aggiungere anche come connettore
+  personalizzato con il solo indirizzo del server MCP (Impostazioni › Connettori › Aggiungi connettore personalizzato): il
+  browser apre una pagina della piattaforma (in inglese) che chiede *Let <client> use your assistant?*, con la casella
+  *May also change data* (spenta: può solo leggere) e i pulsanti **Allow** e **Deny**; dopo **Allow** l'accesso compare tra i
+  token come «… (OAuth)» e **Revoca** lo termina.
+- **La chiave dell'organizzazione.** Solo quando l'Administrator ha acceso **I tenant possono portare una chiave propria**, la
+  stessa pagina ha **Chiave di questo tenant**: **Provider** (Anthropic o OpenAI), **Modello** e **Chiave** → **Salva la
+  chiave**. Il costo e i dati dell'assistente della tua organizzazione vanno allora sul tuo account presso il provider, e la
+  pagina dice *Si usa la chiave di questo tenant*; la chiave è conservata cifrata e non si vede più. **Usa la chiave della
+  piattaforma** la toglie (*Si usa la chiave della piattaforma*). Un altro provider o l'indirizzo di un server sono solo
+  dell'Administrator.
+- **Cosa può fare l'assistente** è ciò che può fare ogni persona: non ha mai più diritti di chi lo interroga. Una modifica
+  viene solo proposta ed è eseguita dopo **Controlla ed esegui** e una conferma.
+
 ## Cestino dell'organizzazione
 
 Il tuo **Cestino** (menu della persona) mostra tutto il cestino dell'organizzazione, con la colonna **Proprietario**:
@@ -173,12 +224,12 @@ Valgono per tutti nell'organizzazione. Ogni impostazione mostra da dove arriva i
 
 | Sezione | Cosa decidi |
 |---|---|
-| **Condivisione** | Link pubblici accesi o spenti, durata massima dei link, se i Tenant Manager vedono i titoli degli elementi. |
+| **Condivisione** | **Link pubblici** accesi o spenti; **Link permanenti** (acceso: un link non scade mai, ed è il predefinito; spento: **Durata massima dei link, in giorni**, da 1 a 3650, e nessuno può fare un link che dura di più); **Comandi pubblici** (lascia che la pagina di un link pubblico esegua i comandi in sola lettura che un plugin dichiara per lei: possono usare i servizi esterni dell'organizzazione, quindi lasciali spenti se non ti servono); se i Tenant Manager vedono i titoli degli elementi. |
 | **Password e sessioni** | Lunghezza minima della password, tentativi prima del blocco, durata del blocco e della sessione, «Ricordami» — solo più severi della piattaforma. |
 | **Chiavi dei servizi esterni** | Le chiavi che paga l'organizzazione, per i servizi che usano i plugin installati (ognuna dice quali plugin la usano); una chiave condivisa la usano tutti nell'organizzazione, una non condivisa solo i Tenant Manager. Dopo il salvataggio si vedono solo le ultime quattro cifre. La chiave di un servizio che nessun plugin usa più è segnata come non usata: rimuovila. |
 | **Incorporamento** | I siti che possono mostrare le pagine pubbliche dell'organizzazione, tra quelli ammessi dalla piattaforma. |
 | **Notifiche** | Le impostazioni predefinite delle email di notifica per le persone dell'organizzazione. |
-| **Identità e aspetto** | **Identità e testi** (nome, testo di benvenuto, piè di pagina, privacy e note legali, guida, **Pagina di arrivo**, loghi per sfondi chiari e scuri), **Tema e modo** (il tema dell'organizzazione tra quelli offerti, **Nuovo tema** con l'editor dei temi se permesso, tonalità predefinita), **Lingue e formati** (le lingue offerte, tra quelle della piattaforma, e quella predefinita). |
+| **Identità e aspetto** | **Identità e testi** (nome, testo di benvenuto, piè di pagina, privacy e note legali, guida, **Pagina di arrivo**, loghi per sfondi chiari e scuri), **Tema e modo** (il tema dell'organizzazione tra quelli offerti, **Nuovo tema** con l'editor dei temi se permesso, tonalità predefinita), **Lingue e formati** (le lingue offerte, tra quelle della piattaforma, e quella predefinita: inglese e italiano sono incorporati, le altre ci sono solo se l'Administrator ha installato il loro plugin di lingua). |
 | **Gestito dalla piattaforma** | Sola lettura: il metodo di accesso (account locali o il provider di identità dell'organizzazione), le quote e le altre regole che decide l'Administrator. |
 
 Il nome e il logo dell'organizzazione compaiono nella barra in alto delle sue persone e nella sua pagina di accesso
