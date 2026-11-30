@@ -9,7 +9,7 @@ test.describe.serial('Platform presence', () => {
   test('a person on the Notes page is online for the others; signing out makes them offline', async ({ browser }) => {
     const mctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const manager = await mctx.newPage()
-    await login(manager, 'City of Alfa', 'manager', PASSWORD)
+    await login(manager, 'Alfa', 'manager', PASSWORD)
     // the manager's own shell is already a tab of the manager: this probe is a second one that records what arrives
     await manager.evaluate(
       ([base]) => {
@@ -26,7 +26,7 @@ test.describe.serial('Platform presence', () => {
 
     const actx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const anna = await actx.newPage()
-    await login(anna, 'City of Alfa', 'anna', PASSWORD)
+    await login(anna, 'Alfa', 'anna', 'password-e2e-789')
     await nav(anna, 'Notes').click()
     // anna never opened Chat: the manager still sees her join, available
     await expect
