@@ -40,9 +40,21 @@ Mentre lavori la barra mostra **Piattaforma**: sei sulla piattaforma, non dentro
 ## La tua sidebar
 
 **Panoramica della piattaforma**, **Organizzazioni**, **Persone**, **Plugin**, **Monitoraggio**, **Registro** e
-**Sistema** in fondo. La panoramica ha i numeri della piattaforma, **Servizi** (il loro stato) e **Da fare**
-(avvisi, un backup non riuscito, prove che scadono entro una settimana, aggiornamenti dei plugin), con i
-link.
+**Sistema** in fondo.
+
+La **Panoramica della piattaforma** è l'intera piattaforma a colpo d'occhio, senza una settimana personale:
+
+- una fascia con il saluto e *Ecco come va la piattaforma.*, e i pulsanti **Monitoraggio** e **Organizzazioni**;
+- le schede **Organizzazioni attive** (attive su tutte), **Utenti attivi** (con quelli degli ultimi 30 giorni),
+  **Amministratori**, **Elementi** (con lo **Spazio**) e **Plugin attivi** (attivi su installati); le schede delle
+  organizzazioni, degli amministratori e dei plugin aprono la loro pagina;
+- **Servizi** (il loro stato) e **Da fare** (avvisi, un backup non riuscito, prove che scadono entro una settimana,
+  aggiornamenti dei plugin), con i link;
+- **Organizzazioni per spazio usato**, **Spazio per app**, **Richieste** (con gli errori delle ultime 12 ore), **Errori
+  recenti** (con un link al **Registro**) e, sotto *App, in tutte le organizzazioni*, una scheda per ogni app con i suoi
+  numeri;
+- i numeri di tutte le organizzazioni vengono da un'istantanea: *Dati di tutte le organizzazioni al …* con **Aggiorna**
+  per ricalcolarli.
 
 La ricerca (`Ctrl K`) trova, oltre alle pagine, le organizzazioni e le persone.
 
@@ -102,13 +114,15 @@ archiviato) accanto al nome; **⋯** con **Sospendi l'organizzazione** / **Riatt
 
 ## Lingue
 
-Inglese e italiano sono incorporati. Un **plugin di lingua** (Plugin › tipo **Lingua**, per esempio
-*Spagnolo*) aggiunge una lingua: una volta installato e attivo viene proposto in ogni menu delle lingue
+Inglese e italiano sono incorporati: la shell, la pagina di accesso e ogni app ufficiale sono disponibili in entrambe, senza
+installare nulla. Ogni altra lingua è un **plugin di lingua** (Plugin › tipo **Lingua**): spagnolo, francese, portoghese,
+olandese, russo, cinese e arabo sono quelli ufficiali. Una volta installata e attiva, una lingua viene proposta in ogni menu delle lingue
 (pagina di accesso, menu della persona) accanto a quelle incorporate, per tutta la piattaforma (a meno che
 **Lingue offerte** nelle Impostazioni escluda una lingua incorporata: allora si offrono solo quelle
 elencate); spegni il plugin o disinstallalo per ritirare la lingua (chi l'aveva scelta torna all'inglese). Porta i testi della
-shell e i nomi e le etichette degli altri plugin; i testi dentro le schermate di un plugin restano quelli
-del plugin. Per gli autori di plugin: vedi il README di `mosaikit-plugins` (cartella `lang/`).
+shell e i nomi e le etichette degli altri plugin e, per i plugin che leggono i loro testi attraverso la piattaforma, i testi
+dentro le loro schermate; una schermata senza traduzione resta in inglese.
+Per gli autori di plugin: vedi il README di `mosaikit-plugins` (cartella `lang/`).
 
 ## Accesso di un'organizzazione
 
@@ -153,7 +167,9 @@ dagli il ruolo in **Persone**: il primo Tenant Manager locale non potrà più ac
 **Administrator**, filtri per organizzazione, ruolo e stato, ricerca.
 
 - **Nuova persona**: un account locale con la sua organizzazione di **Appartenenza**, ruolo e profilo; **Password
-  iniziale (facoltativa)** — vuota: ricevi un link che la persona usa per sceglierla.
+  iniziale (facoltativa)** — vuota: ricevi un link che la persona usa per sceglierla; se ne scrivi una, una barra ne mostra
+  la **Robustezza della password** (**Debole**, **Discreta**, **Buona**, **Forte**) come suggerimento, vale la lunghezza
+  minima.
 - Seleziona persone per **Disabilita**, **Riattiva**, **Aggiungi a un'organizzazione**, **Invia il link per la
   password** (un link per persona, **Copia tutti**).
 - La pagina di una persona: **Profilo**, **Organizzazioni** (ruolo e profilo in ogni organizzazione, sospendi o togli — non
@@ -208,6 +224,7 @@ renderle più severe. **Salva** compare solo dopo una modifica.
 | **Password e sessioni** | Lunghezza minima della password (mai sotto 10), tentativi prima del blocco, durata del blocco, durata della sessione, «Ricordami» in giorni (0: l'opzione non compare). |
 | **Quote** | **Quote delle nuove organizzazioni** (spazio, persone, elementi; vuote: nessun limite), **Capacità della piattaforma** con quanto è dato alle organizzazioni e quanto usano (un avviso quando si dà più di quanto la piattaforma ha), le organizzazioni con le loro quote. Le quote proprie di un'organizzazione sono nella sua pagina (Dati › Quote: **Personalizza**, **Ripristina**). |
 | **Chiavi dei servizi esterni** | Le chiavi che paga la piattaforma, per i servizi che dichiarano i plugin installati (ognuna dice quali plugin la usano; nessun plugin, nessun servizio: sono i plugin a decidere quali chiavi esistono e non se ne possono aggiungere a mano). Una chiave condivisa la usano tutte le organizzazioni che non ne hanno una propria. Dopo il salvataggio si vedono solo le ultime quattro cifre. La chiave di un servizio che nessun plugin installato usa più è segnata come non usata: rimuovila. |
+| **Assistente AI** | Il modello linguistico dietro l'assistente e il server MCP (vedi *Assistente AI* più sotto). |
 | **Incorporamento** | I siti che possono mostrare le pagine pubbliche (link pubblici) dentro le loro pagine. Senza siti, nessuno può. |
 | **Backup e ripristino** | Vedi *Backup* più sotto. |
 | **Manutenzione** | Vedi *Manutenzione* più sotto. |
@@ -239,9 +256,41 @@ renderle più severe. **Salva** compare solo dopo una modifica.
   predefinita**, **Formato di date e numeri**.
 - **Barra in alto**, uguale per tutte le organizzazioni, con un'anteprima: **Logo e nome dell'applicazione**,
   **Cerca**, **Lingua**, **Aiuto**, **Tonalità (chiaro, scuro, automatico)**. Spenti: il pulsante della
-  sidebar prende il posto del logo; la ricerca e `Ctrl K` spariscono; la lingua si sceglie in Account; tour,
-  guida e novità passano nel menu della persona; vale la tonalità predefinita. Campanella, menu della persona
+  sidebar prende il posto del logo; la ricerca e `Ctrl K` spariscono; la lingua si sceglie in Account; le voci di Aiuto
+  (tour, guida, Informazioni e scorciatoie) passano nel menu della persona; vale la tonalità predefinita. Campanella, menu della persona
   e selettore dell'organizzazione restano sempre.
+
+### Assistente AI
+
+**Sistema › Assistente AI** sceglie il modello linguistico dietro l'app **Assistente AI** delle organizzazioni (la chat nel
+pannello laterale) e dietro il server MCP che usano i client AI esterni. Finché non è salvato un provider non funziona
+niente; l'icona con le scintille compare nella barra in alto di un'organizzazione solo quando il plugin è acceso lì e un
+provider è impostato. Le impostazioni:
+
+- **Assistente attivo**: un interruttore per fermare l'assistente ovunque senza perdere le impostazioni.
+- **Provider**: **Anthropic (Claude)**, **OpenAI**, oppure **OpenAI-compatible** per un server che parla il protocollo
+  OpenAI (Ollama, vLLM, LM Studio, Azure, Mistral, Groq…). Un *Provider di prova (senza modello)* compare solo su un
+  server di sviluppo.
+- **Indirizzo del server**: richiesto per il provider OpenAI-compatible (un Ollama locale parte con
+  `http://localhost:11434/v1`); lascialo vuoto per Anthropic e OpenAI. Solo l'Administrator può impostare un indirizzo.
+- **Modello predefinito**: si sceglie da un elenco una volta salvati il provider e la chiave (oppure si scrive a mano, per
+  esempio `claude-sonnet-5-5`, `gpt-4.1`, `llama3.1`); è quello usato quando una persona non ne ha scelto un altro. Con un
+  server proprio scegli un modello che supporti le chiamate agli strumenti (tool calling).
+- **Modelli che le persone possono scegliere**: **Carica i modelli** chiede al provider il suo elenco (salva prima il
+  provider e la chiave), poi spunta quelli da offrire (**Tutte**, **Nessuno**, **Filtra i modelli**; *N modelli
+  consentiti*). I Tenant Manager possono usare tutti i modelli del provider; tutti gli altri scelgono tra il predefinito e
+  quelli che hai spuntato, in un selettore nella chat.
+- **Chiave**: conservata cifrata e non più mostrata (*Una chiave è salvata: scrivine un’altra per sostituirla*); **Rimuovi
+  la chiave salvata** la elimina. Un server locale può non averne bisogno.
+- **Richieste per persona all’ora**: oltre il limite la persona riceve un messaggio che il limite è stato raggiunto e
+  riprova più tardi (60 di default).
+- **I tenant possono portare una chiave propria**: un Tenant Manager può allora scegliere Anthropic o OpenAI con una chiave
+  propria per la sua organizzazione; il costo e i dati vanno su quell'account e la sua chiave prevale su quella della
+  piattaforma. Spento: ogni organizzazione usa la tua.
+
+**Salva** compare dopo una modifica; un provider, un modello o un indirizzo mancante viene detto prima di salvare. Ogni
+richiesta gira con i diritti di chi la fa, le scritture sono solo proposte e confermate dalla persona, e le chat sono
+private di ciascuna persona.
 
 ### Backup
 

@@ -87,7 +87,7 @@ A field is written `key:kind[:arg]`: `title:text!` (`!` required, `+` a text are
 
 | File | `gen` |
 |---|---|
-| the block of `plugin.toml` between the two `# >>>` / `# <<<` lines: `[[resources]]`, `[[nav]]`, `[[kpi]]` and their translations | rewrites it every time |
+| the block of `plugin.toml` between the two `# >>>` / `# <<<` lines: `[[resources]]`, `[[assistant_tools]]`, `[[nav]]`, `[[kpi]]` and their translations | rewrites it every time |
 | `ui/src/generated/entities.ts` | rewrites it every time |
 | `migrations/NNN_<entity>_kpi.sql` | adds a migration for a KPI view no migration creates yet; **never edits one** (a migration that was applied stays as it is) |
 | the rest of `plugin.toml` (permissions, `[requires]`, `[i18n.<lang>]` descriptions) | never touches it |
@@ -108,10 +108,30 @@ hand. A change that makes an invalid model or manifest is refused and the model 
 - the resources of the manifest, with the title, due and done fields;
 - one KPI view for each entity (the total) and one by its choice field, with translations;
 - navigation, one page per entity (only when there is more than one);
+- the tools of the AI assistant, three for each entity (see below);
 - the pages: the table, cards, a calendar (a month, an item on the day of its date, arrows and Today to move, the items with no date under the month), a board with a column per option (and one for the rows with no value, unless the field is
   required), the relation chooser and the relation titles;
 - texts in every language of the model (English where the model does not translate: `gen` says how many);
 - unit tests of the generated data, and a plugin that passes `mosaikit-plugin validate --strict`.
+
+### The AI assistant
+
+`gen` also makes the plugin usable by the [AI assistant](../guide/user.md) and by outside AI clients (the MCP server), with no code.
+For each entity it writes three `[[assistant_tools]]` blocks in the generated block of `plugin.toml`, next to `[[resources]]`:
+
+| Tool | `action` | What it does |
+|---|---|---|
+| `list_<entity>` | `list` | lists or searches the items the person can see (the model passes `q` to look for words) |
+| `create_<entity>` | `create` | creates an item from the values the person gave |
+| `update_<entity>` | `update` | changes an item; the id comes from a `list_<entity>` call |
+
+A tool names a `resource` and an `action` instead of a `command`: the kernel runs the generic create, read and update of the
+resource, and takes the schema offered to the model from the fields of the entity, so the plugin has no command to write and no
+code in the sandbox. The tools run with the rights of the person who asks, so an item the person cannot see is never listed. `create` and `update`
+always count as writes: the assistant only proposes them and the person confirms in the platform dialog; an outside client with
+a read-only token cannot run them. The descriptions are for the model:
+they are written in English and are not translated. Change one by hand in the manifest only if you stop using `gen` for that
+block: the next `gen` rewrites it. The manifest side is in [manifest.md](manifest.md).
 
 ### Logic (`logic = true`)
 
@@ -131,7 +151,7 @@ Turning `logic` off later leaves `src/generated.rs` behind; remove it by hand.
 
 ### Not generated yet
 
-Calendar and map views: write them as a `custom` view in `custom.ts` (see `crud-view.ts` in the plugin API). Rules that need
+Map views: write them as a `custom` view in `custom.ts` (see `crud-view.ts` in the plugin API). Rules that need
 other tables (unique across the tenant, totals), and commands: write them in `custom.rs` and `lib.rs`.
 
 ## A product from a few answers
