@@ -13,4 +13,4 @@ let signed_by = pkg.verify(&trusted_keys, false)?; // checks the signature again
 
 Install the command-line tool, not this crate, to build and sign plugins: `cargo install mosaikit-plugin-cli`.
 
-Licence: Apache-2.0. Changes: [CHANGELOG.md](CHANGELOG.md).
+Licence: MIT. Changes: [CHANGELOG.md](CHANGELOG.md).

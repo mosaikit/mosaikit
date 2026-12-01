@@ -5,11 +5,11 @@
 
 ## 1. What you may redistribute
 
-- The SDK, the templates, the examples and these documents are under the **Apache-2.0** licence.
-- The **compiled base** (the server and desktop executables, the Docker image) is also under Apache-2.0: you may redistribute it
+- The SDK, the templates, the examples and these documents are under the **MIT** licence.
+- The **compiled base** (the server and desktop executables, the Docker image) is also under the MIT licence: you may redistribute it
   inside your product, unchanged, with the licence text and the notices of the third-party components that come with the kit
   (`THIRD-PARTY-NOTICES`). You may not remove them.
-- The official plugins are Apache-2.0 and are kept in your product with their own signature.
+- The official plugins are MIT-licensed and are kept in your product with their own signature.
 - You may not claim the base as your own work, and a modified base is not Mosaikit (the kernel is not forked: a product
   changes brand, plugins and policy only).
 

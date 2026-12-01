@@ -996,7 +996,7 @@ name = "Notes"
 version = "0.3.0"
 description = "Personal and shared notes"
 author = "Mosaikit"      # brochure (all optional): author, license, homepage, details, screenshots
-license = "Apache-2.0"
+license = "MIT"
 homepage = "https://example.org/notes"
 details = "Longer text of the plugin page.
 

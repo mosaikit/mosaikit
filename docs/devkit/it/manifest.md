@@ -18,7 +18,7 @@ name = "Notes"
 version = "0.3.0"
 description = "Personal and shared notes"
 author = "Acme"
-license = "Apache-2.0"
+license = "MIT"
 kind = "app"
 icon = "notebook-pen"
 

@@ -8,7 +8,7 @@ kind = "layout"
 description = "Apps and pages as tabs under the band"
 # who made it and under which licence: the Administrator reads both before installing
 author = "Your name"
-license = "Apache-2.0"
+license = "MIT"
 
 [requires]
 mosaikit = ">=1.0, <2"

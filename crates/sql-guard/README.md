@@ -9,4 +9,4 @@ accepted by the server's own check, because it is the same code.
 
 Install the command-line tool, not this crate: `cargo install mosaikit-plugin-cli`.
 
-Licence: Apache-2.0. Changes: [CHANGELOG.md](CHANGELOG.md).
+Licence: MIT. Changes: [CHANGELOG.md](CHANGELOG.md).

@@ -74,7 +74,7 @@ The kernel is never modified: what a product can change is a defined, documented
 | # | Decision | Options | Proposal |
 |---|---|---|---|
 | D1 | Where the packages are published | public crates.io and npm; a private registry; archives in the kit | Private registry or archives in the kit first, public later. The kit works offline with a local registry folder. |
-| D2 | Licence of the kit | binary, SDK, examples, documents | SDK, templates, examples and documents under Apache-2.0 (as the official plugins). The server binary: terms for development use, to be set by the owner. |
+| D2 | Licence of the kit | binary, SDK, examples, documents | SDK, templates, examples and documents under MIT (as the official plugins). The server binary: terms for development use, to be set by the owner. |
 | D3 | How stable the API is | declare 1.0; or mark 0.x unstable | Declare **plugin API 1** after the audit of phase 1; changes after that only with a new major or an additive way. |
 | D4 | Third-party signing | one key per publisher, the Administrator trusts keys | Keep the current model (trusted keys in the configuration); the kit generates a development key. |
 | D5 | Which compiled Mosaikit | desktop only; Docker only; both | Both: the desktop archive (SQLite, nothing to install) for the daily loop; the Docker image (PostgreSQL) for the check against the real database. |
@@ -83,7 +83,7 @@ The kernel is never modified: what a product can change is a defined, documented
 | D8 | How a product is built from a compiled Mosaikit | repack the base archive; derive from the base image; rebuild from source | Repack the base desktop archive and derive from the base Docker image; keep `xtask --dist` for builds from source. |
 | D9 | Rights and responsibilities of a product's publisher | the licence of the compiled base; the name and brand; who supports what; what a platform upgrade asks of the publisher | The binary under Apache-2.0, redistributable; the product has its own name and brand but keeps «Powered by Mosaikit» in About and does not use the name Mosaikit as its own or as official; Mosaikit supports the base (kernel, API, package format), the publisher supports everything else (plugins, defaults, brand, data); at every security patch of the base the publisher rebuilds within a term the owner sets (30 days proposed). |
 
-**Decided (2026-10-31).** D1: archives in the kit and a private registry first, public registries later. D2: Apache-2.0 for the SDK, templates, examples and documents. D3: declare plugin API 1 after the audit of phase 1. D4: keep the current signing model (trusted keys in the configuration), the kit generates a development key. D5 and D6 keep the proposals above until the owner says otherwise. The audit of phase 0 is in [reports/plugin-api-audit.md](reports/plugin-api-audit.md); its list of changes opens phase 1.
+**Decided (2026-10-31).** D1: archives in the kit and a private registry first, public registries later. D2: MIT for the SDK, templates, examples and documents. D3: declare plugin API 1 after the audit of phase 1. D4: keep the current signing model (trusted keys in the configuration), the kit generates a development key. D5 and D6 keep the proposals above until the owner says otherwise. The audit of phase 0 is in [reports/plugin-api-audit.md](reports/plugin-api-audit.md); its list of changes opens phase 1.
 
 **D9 decided (2026-11-04), the proposal above.** The text of the terms is drafted in phase 13 and read by whoever is entitled to it (it is not legal advice).
 

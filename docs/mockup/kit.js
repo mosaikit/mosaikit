@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Massimo Antonini
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: MIT
 /* eslint-disable -- plain browser scripts of a static mockup: they share globals across files */
 
 /* Mosaikit mockup: icons, small composition helpers and the page frames every screen uses.

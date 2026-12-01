@@ -150,7 +150,7 @@ async function manual(m, lang, ver, date) {
   const html = `<!doctype html><html lang="${lang}"><meta charset="utf-8"><title>${esc(m.title[lang])}</title><style>${CSS}</style>
 <div class="cover"><img src="data:image/svg+xml;base64,${logo.toString('base64')}" alt="Mosaikit">
 <h1>${esc(m.title[lang].replace(/^Mosaikit — /, ''))}</h1><p>${esc(m.subtitle[lang])}</p>
-<p class="meta">${L.v} ${ver} · ${L.d} ${date}<br>https://mosaikit.github.io/ · MPL 2.0</p></div>
+<p class="meta">${L.v} ${ver} · ${L.d} ${date}<br>https://mosaikit.github.io/ · MIT</p></div>
 <div class="toc"><h2>${L.c}</h2><ul>${toc}</ul></div>${body}</html>`;
   const page = await (await browser()).newPage();
   await page.setContent(html, { waitUntil: 'load' });
