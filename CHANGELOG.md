@@ -5,10 +5,36 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.0
+
+### New plugins and apps
+
+- AI Assistant 0.1.0 (mosaikit-plugins): a chat with the assistant of the platform, in a side panel of the shell and as an app of the Work group. Saved chats, files in a question (images, PDF, text), voice, a model chooser, streamed replies the person can stop, and tokens for outside AI clients.
+- The assistant acts as the person: the apps declare `[[assistant_tools]]` (list, create and update on a resource, no plugin code) and `[assistant]`; Notes, Tasks, Bookmarks, Contacts, Calendar, Projects, Announcements and other apps ship them. A change is shown in words (app, title, label and value of each field) and happens only after the person confirms; a refused write is in the Log.
+- MCP server with OAuth 2.1 (metadata, registration, PKCE, consent page, tokens with refresh): outside AI clients use the same tools with the rights of the person. Providers: Anthropic, OpenAI and OpenAI-compatible servers (a local Ollama included); System > AI assistant chooses the model from the list of the provider.
+- Plugins: `msk.assistant` in the plugin API (for the AI Assistant plugin only) and the `[[assistant_tools]]` and `[assistant]` manifest keys (additive, plugin API 1 unchanged).
+
+### Features
+
+- Restricted access: the Tenant Manager can limit a person or a group to one app, or to one item of an app (Settings › Identity and appearance › Navigation › Restricted access). The person gets the app without the sidebar or the Home, and the server refuses everything else.
+- Plugins carry their own translations (`lang/<code>.json` and `lang/<code>.toml` in the plugin folder), over what a language plugin says about them.
+- Plugin manifest `icon_image`: an illustrated icon that a layout may draw in place of the line icon; every official app has one and Layout Studio draws them.
+- Shell: About modal, Help and What is new, required fields marked with an asterisk, password strength in the new person forms, the band image in a Top bar tab, permanent public links (the lifetime is limited only when the tenant sets a maximum), protected sites under a key, default languages of the installed plugins.
+- Dev kit: `mosaikit-plugin new --model` generates a plugin from `plugin.model.toml` (wizard, `gen`, `add entity|field`): pages, relations the kernel enforces, logic (WASM) with the rules of the model, a calendar view, and assistant tools for every entity. `mosaikit-product new` has a wizard (apps by sidebar group, languages, database, first tenant). The plugin template carries assistant tools and `validate` tells a plugin with resources and no tools.
+- The product catalog follows the platform sidebar: group Social with chat and announcements (Meet is out).
+- Plugins updated: Sites 0.12.0 (spotlight cards, compact lists), Layout Studio 1.2.0, and a new minor version of every app (assistant tools, illustrated icons, own translations, new screenshots); the language plugins have the texts of the assistant and of restricted access.
+
+### Licence
+
+- Mosaikit and the official plugins are released under the MIT licence instead of Apache-2.0; the copyright is held by Massimo Antonini. Dependencies keep their own licences.
+
+### Fixes
+
+- Generated `main.ts`: every draw works in a box of its own, so a late draw cannot blank the page of a newer one.
+- Chat: the Urgent label of a message keeps a contrast of 4.5:1 on the bubble.
+
 ## 1.4.1
 
-- Licence: Mosaikit is now released under the MIT licence instead of Apache-2.0; the copyright is held by Massimo Antonini. Dependencies keep their own licences.
-- Restricted access: the Tenant Manager can limit a person or a group to one app, or to one item of an app (Settings › Identity and appearance › Navigation › Restricted access). The person gets the app without the sidebar or the Home, and the server refuses everything else.
 - Sites 0.11.1 (mosaikit-plugins): the forms to create and edit a site open in a modal with a scrolling body and a fixed footer.
 - Sites with content or files and a wildcard plugin host: public sites are no longer blank (the plugin CSP lets plugins with content or files frame the public origin).
 

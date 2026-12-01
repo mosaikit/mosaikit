@@ -4,10 +4,36 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.0
+
+### Nuovi plugin e app
+
+- Assistente IA 0.1.0 (mosaikit-plugins): una chat con l'assistente della piattaforma, in un pannello laterale della shell e come app del gruppo Lavoro. Chat salvate, file in una domanda (immagini, PDF, testo), voce, scelta del modello, risposte in streaming che la persona può fermare e token per i client IA esterni.
+- L'assistente agisce come la persona: le app dichiarano `[[assistant_tools]]` (elenca, crea e aggiorna su una risorsa, senza codice del plugin) e `[assistant]`; Note, Attività, Segnalibri, Contatti, Calendario, Progetti, Annunci e altre app li includono. Una modifica è descritta a parole (app, titolo, etichetta e valore di ogni campo) e avviene solo dopo la conferma della persona; una scrittura rifiutata è nel Registro.
+- Server MCP con OAuth 2.1 (metadati, registrazione, PKCE, pagina di consenso, token con rinnovo): i client IA esterni usano gli stessi strumenti con i diritti della persona. Provider: Anthropic, OpenAI e server compatibili OpenAI (anche un Ollama locale); Sistema > Assistente IA sceglie il modello dall'elenco del provider.
+- Plugin: `msk.assistant` nell'API dei plugin (solo per il plugin Assistente IA) e le chiavi `[[assistant_tools]]` e `[assistant]` del manifesto (additive, API dei plugin 1 invariata).
+
+### Funzioni
+
+- Accesso ristretto: il Gestore del tenant può limitare una persona o un gruppo a una sola app, o a un solo elemento di un'app (Impostazioni › Identità e aspetto › Navigazione › Accesso ristretto). La persona ottiene l'app senza barra laterale né Home, e il server rifiuta tutto il resto.
+- I plugin portano le proprie traduzioni (`lang/<codice>.json` e `lang/<codice>.toml` nella cartella del plugin), sopra a quanto dice un plugin di lingua.
+- Manifesto del plugin `icon_image`: un'icona illustrata che un layout può disegnare al posto dell'icona a linee; ogni app ufficiale ne ha una e Layout Studio le disegna.
+- Shell: finestra Informazioni, Aiuto e Novità, campi obbligatori con asterisco, forza della password nei moduli delle nuove persone, l'immagine della banda in una scheda Barra superiore, link pubblici permanenti (la durata è limitata solo se il tenant imposta un massimo), siti protetti da una chiave, lingue predefinite dei plugin installati.
+- Kit di sviluppo: `mosaikit-plugin new --model` genera un plugin da `plugin.model.toml` (procedura guidata, `gen`, `add entity|field`): pagine, relazioni che il kernel fa rispettare, logica (WASM) con le regole del modello, una vista calendario e strumenti dell'assistente per ogni entità. `mosaikit-product new` ha una procedura guidata (app per gruppo della barra laterale, lingue, database, primo tenant). Il modello di plugin porta strumenti dell'assistente e `validate` segnala un plugin con risorse e senza strumenti.
+- Il catalogo dei prodotti segue la barra laterale della piattaforma: gruppo Social con chat e annunci (Meet è fuori).
+- Plugin aggiornati: Siti 0.12.0 (schede in evidenza, elenchi compatti), Layout Studio 1.2.0 e una nuova versione minore di ogni app (strumenti dell'assistente, icone illustrate, traduzioni proprie, nuovi screenshot); i plugin di lingua hanno i testi dell'assistente e dell'accesso ristretto.
+
+### Licenza
+
+- Mosaikit e i plugin ufficiali sono rilasciati con licenza MIT invece di Apache-2.0; il copyright è di Massimo Antonini. Le dipendenze mantengono le proprie licenze.
+
+### Correzioni
+
+- `main.ts` generato: ogni disegno lavora in una scatola propria, così un disegno in ritardo non svuota la pagina di uno più recente.
+- Chat: l'etichetta Urgente di un messaggio mantiene un contrasto di 4,5:1 sul fumetto.
+
 ## 1.4.1
 
-- Licenza: Mosaikit è ora rilasciato con licenza MIT invece di Apache-2.0; il copyright è di Massimo Antonini. Le dipendenze mantengono le proprie licenze.
-- Accesso ristretto: il Gestore del tenant può limitare una persona o un gruppo a una sola app, o a un solo elemento di un'app (Impostazioni › Identità e aspetto › Navigazione › Accesso ristretto). La persona ottiene l'app senza barra laterale né Home, e il server rifiuta tutto il resto.
 - Siti 0.11.1 (mosaikit-plugins): i moduli per creare e modificare un sito si aprono in una finestra modale con il corpo scorrevole e il piè di pagina fisso.
 - Siti con contenuti o file e host dei plugin con carattere jolly: i siti pubblici non restano più vuoti (la CSP dei plugin permette ai plugin con contenuti o file di incorniciare l'origine pubblica).
 
