@@ -2,7 +2,7 @@
   "name": "@mosaikit/plugin-testing",
   "version": "1.0.0",
   "description": "Playwright helpers to test a Mosaikit plugin end to end against the development server: start or attach to it, sign in as a test user, open the plugin, create an item, check accessibility",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

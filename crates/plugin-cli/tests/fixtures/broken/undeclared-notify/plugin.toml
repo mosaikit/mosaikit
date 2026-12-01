@@ -3,7 +3,7 @@ name = "Fixture"
 version = "0.1.0"
 description = "A small plugin the conformance tests start from"
 author = "Tests"
-license = "Apache-2.0"
+license = "MIT"
 
 [requires]
 mosaikit = ">=1.0, <2"

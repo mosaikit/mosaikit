@@ -716,7 +716,7 @@ const checks: L.Check[] = [
         const p = meta.packages.find((x: { name: string }) => x.name === name)
         c.ok(!!p, `${name} is in the workspace`)
         if (!p) continue
-        c.ok(p.version === '1.0.0' && p.license === 'Apache-2.0' && !!p.description && !!p.repository && !!p.readme, `${name}: version, licence, description, repository and readme`)
+        c.ok(p.version === '1.0.0' && p.license === 'MIT' && !!p.description && !!p.repository && !!p.readme, `${name}: version, licence, description, repository and readme`)
         c.ok(p.publish === null, `${name} may be published`)
       }
       for (const name of ['mosaikit-db', 'mosaikit-runtime', 'mosaikit-kernel', 'mosaikit-server', 'mosaikit-desktop', 'xtask']) {

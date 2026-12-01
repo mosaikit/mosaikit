@@ -2,7 +2,7 @@
   "name": "@mosaikit/plugin-api",
   "version": "1.0.0",
   "description": "API of the UIs of Mosaikit plugins (plugin API 1): postMessage bridge to the host, generic CRUD, tables, empty states, theme",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

@@ -329,7 +329,7 @@ pub fn crates_of(meta: &Value, roots: &[&str]) -> Vec<Pkg> {
 
 pub fn render_notices(version: &str, crates: &[Pkg], npm_pkgs: &[(Pkg, String)]) -> String {
     let mut t = format!("# Third-party notices of the Mosaikit dev kit {version}\n\n");
-    t.push_str("Mosaikit is licensed under the Apache License 2.0 (file LICENSE). The kit bundles or builds on the components below,\n");
+    t.push_str("Mosaikit is licensed under the MIT License (file LICENSE). The kit bundles or builds on the components below,\n");
     t.push_str("each under its own licence. The list is generated from `cargo metadata` (the executables of the kit) and from the\n");
     t.push_str("`package.json` files of the UI package; `cargo deny check licenses` enforces the allow-list of `deny.toml`.\n\n");
     let mut by: BTreeMap<&str, usize> = BTreeMap::new();
