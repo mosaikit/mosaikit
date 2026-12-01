@@ -24,9 +24,22 @@ test.describe.serial('Platform presence', () => {
     )
     await expect.poll(() => manager.evaluate(() => (window as any).__presence.length)).toBeGreaterThan(0)
 
+    // the person who goes online is made here: `anna` has a different password depending on which specs ran before in the group
+    // (PASSWORD in a group that only has the setup spec, the one of spec 06 in the others), so the test does not depend on it
+    await manager.evaluate(
+      async ([base, pw]) => {
+        const s = await (await fetch(`${base}/api/session`)).json()
+        await fetch(`${base}/api/t/alfa/manage/members`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-csrf-token': s.csrf },
+          body: JSON.stringify({ username: 'annapresence', display_name: 'Anna Presence', email: 'annapresence@alfa.example.org', password: pw, role: 'user' }),
+        })
+      },
+      [BASE, PASSWORD] as const,
+    )
     const actx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const anna = await actx.newPage()
-    await login(anna, 'Alfa', 'anna', 'password-e2e-789')
+    await login(anna, 'Alfa', 'annapresence', PASSWORD)
     await nav(anna, 'Notes').click()
     // anna never opened Chat: the manager still sees her join, available
     await expect
