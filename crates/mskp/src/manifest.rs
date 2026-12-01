@@ -3373,15 +3373,15 @@ extra = 1
                 1,
             )
         };
-        let m = Manifest::from_toml(&with("[\"node_run\"]", "[\"com.geoportal.widgets\"]")).unwrap();
-        assert_eq!(m.permissions.run_targets, ["com.geoportal.widgets"]);
+        let m = Manifest::from_toml(&with("[\"node_run\"]", "[\"com.example.widgets\"]")).unwrap();
+        assert_eq!(m.permissions.run_targets, ["com.example.widgets"]);
         // without them the key is not written back
         let plain = toml::to_string(&Manifest::from_toml(NOTES).unwrap()).unwrap();
         assert!(!plain.contains("run_targets"), "{plain}");
         for (c, t) in [
-            ("[]", "[\"com.geoportal.widgets\"]"),
+            ("[]", "[\"com.example.widgets\"]"),
             ("[\"node_run\"]", "[\"Not An Id\"]"),
-            ("[\"node_run\"]", "[\"com.geoportal.widgets\", \"com.geoportal.widgets\"]"),
+            ("[\"node_run\"]", "[\"com.example.widgets\", \"com.example.widgets\"]"),
             ("[\"node_run\"]", "[\"com.mosaikit.notes\"]"),
         ] {
             let e = Manifest::from_toml(&with(c, t)).unwrap_err().to_string();

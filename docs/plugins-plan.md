@@ -116,7 +116,7 @@ Plugins that need a kernel request before they can be built: Polls, Forms and Bo
 
 ## 4b. Rules for every change that touches the kernel
 
-The distributions (Geoportal first) run on the same kernel and must not break.
+The distributions (every product built on it) run on the same kernel and must not break.
 
 1. Additive only: new keys, tables, commands and field kinds; never a new meaning for an existing key. A new
    key is opt-in and a plugin that uses it declares `[requires] mosaikit = ">=1.0"`. `[[public_commands]]` stays
@@ -124,7 +124,7 @@ The distributions (Geoportal first) run on the same kernel and must not break.
 2. No bump of plugin API 1 (§8.11); an entry in the CHANGELOG of `@mosaikit/plugin-api` and of
    `mosaikit-plugin-sdk`.
 3. Database migrations of the kernel are additive (new tables and columns with defaults).
-4. `cargo xtask --dist ../geoportal test` passes before the merge of any kernel change.
+4. `cargo xtask --dist ../<distribution> test` passes before the merge of any kernel change.
 
 ## 5. Risks
 
@@ -197,7 +197,7 @@ The distributions (Geoportal first) run on the same kernel and must not break.
 ### 7.3 Rules that every item above must respect
 
 - UI rules of `docs/refactoring-ui.md`; English by default, Italian and Spanish (and the other language plugins where the mechanism of 7.2 exists); no text outside the translation tables.
-- Kernel changes follow §4b: additive, opt-in keys, no bump of plugin API 1, additive migrations, `cargo xtask --dist ../geoportal test` before merging (today the gate has 9 failing tests of the distribution that fail on `main` too: they are not ours, but the gate must be re-read at each merge).
+- Kernel changes follow §4b: additive, opt-in keys, no bump of plugin API 1, additive migrations, `cargo xtask --dist ../<distribution> test` before merging (today the gate has 9 failing tests of the distribution that fail on `main` too: they are not ours, but the gate must be re-read at each merge).
 - Each plugin: version bump, migration with data conversion, KPI, `details`, real screenshots in `media/`, and **its card on the Mosaikit site** (thumbnail and carousel; languages with the flag).
 - Targeted tests while working; full e2e, `cargo xtask ci` and a regenerated `tests/results/test-results.md` once before merging; manual checks (`docs/manual-tests.md`) with their Playwright twin for every feature.
 - One commit at the end of every phase after the checks pass; never push (except the GitHub publication and the site update when the maintainer asks); own xtask worktree; temporary files under `C:\tmp\mosaikit`, removed when done.

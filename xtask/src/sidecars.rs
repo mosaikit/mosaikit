@@ -420,7 +420,7 @@ mod tests {
 name = "geo"
 command = "bin/geo-service"
 args = ["--listen", "127.0.0.1:9100"]
-env = { TOKEN = "env:GEO_TOKEN", MODE = "fast" }
+env = { TOKEN = "env:SERVICE_TOKEN", MODE = "fast" }
 health = "/health"
 port = 9100
 image = "registry.example.com/geo:1.2"
@@ -556,7 +556,7 @@ services:
     command: ["--listen", "127.0.0.1:9100"]
     environment:
       MODE: "fast"
-      TOKEN: "${GEO_TOKEN:-}"
+      TOKEN: "${SERVICE_TOKEN:-}"
     expose:
       - "9100"
     volumes:
@@ -593,7 +593,7 @@ volumes:
         assert_eq!(got, want, "\n{got}");
         let env = compose_env(&parse(FULL));
         assert!(env.contains("COMPOSE_FILE=compose.yml,compose.sidecars.yml"));
-        assert!(env.contains("GEO_TOKEN=\n"));
+        assert!(env.contains("SERVICE_TOKEN=\n"));
     }
 
     #[test]
@@ -604,7 +604,7 @@ volumes:
             "kind: Deployment\nmetadata:\n  name: geo\n",
             "image: registry.example.com/geo:1.2",
             "args: [\"--listen\", \"127.0.0.1:9100\"]",
-            "name: TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: prod-secret\n                  key: GEO_TOKEN",
+            "name: TOKEN\n              valueFrom:\n                secretKeyRef:\n                  name: prod-secret\n                  key: SERVICE_TOKEN",
             "httpGet:\n              path: /health\n              port: 9100",
             "tcpSocket:\n              port: 9200",
             "claimName: geo-geoconf",
@@ -633,7 +633,7 @@ volumes:
         assert!(std::fs::read_to_string(tmp.join("config.env"))
             .unwrap()
             .contains("MOSAIKIT_ALLOW_PRIVATE_FETCH_HOSTS=geo:9100,cache:9200"));
-        assert!(std::fs::read_to_string(tmp.join("secret.env")).unwrap().contains("GEO_TOKEN="));
+        assert!(std::fs::read_to_string(tmp.join("secret.env")).unwrap().contains("SERVICE_TOKEN="));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

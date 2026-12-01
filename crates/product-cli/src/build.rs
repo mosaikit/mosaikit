@@ -189,12 +189,12 @@ fn trusted_line(keys: &[String]) -> String {
     format!("trusted_keys = [{}]", keys.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(", "))
 }
 
-/// Name of the configuration file of the desktop release: the one of the executable (`geoportal.toml`).
+/// Name of the configuration file of the desktop release: the one of the executable (`acme.toml`).
 fn config_name(d: &Distribution) -> String {
     format!("{}.toml", d.executable())
 }
 
-/// Name of the file that describes every property (`geoportal.example.toml`).
+/// Name of the file that describes every property (`acme.example.toml`).
 fn example_name(d: &Distribution) -> String {
     format!("{}.example.toml", d.executable())
 }
