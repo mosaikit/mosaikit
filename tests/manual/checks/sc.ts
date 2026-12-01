@@ -42,7 +42,7 @@ command = "bin/geo"
 image = "registry.example.com/geo:1"
 port = 9100
 health = "/health"
-env = { TOKEN = "env:GEO_TOKEN" }
+env = { TOKEN = "env:SERVICE_TOKEN" }
 volumes = ["geodata:/data"]
 
 [[sidecars]]
@@ -84,7 +84,7 @@ const checks: L.Check[] = [
       const [, text] = xtask(dist('compose', GOOD))
       c.ok(/services:\n {2}app:\n {4}depends_on:\n {6}geo:\n {8}condition: service_healthy/.test(text), 'the app service waits for the sidecars to be healthy')
       c.ok(text.includes('MOSAIKIT_ALLOW_PRIVATE_FETCH_HOSTS: ${MOSAIKIT_ALLOW_PRIVATE_FETCH_HOSTS:-geo:9100,cache:9200}'), 'the app learns the sidecar addresses')
-      c.ok(text.includes('image: registry.example.com/geo:1') && text.includes('TOKEN: "${GEO_TOKEN:-}"'), 'image and env:NAME reference are in the service')
+      c.ok(text.includes('image: registry.example.com/geo:1') && text.includes('TOKEN: "${SERVICE_TOKEN:-}"'), 'image and env:NAME reference are in the service')
       c.ok(text.includes('healthcheck:') && text.includes('nc -z 127.0.0.1 9200'), 'a healthcheck is generated for each health setting')
       if (c.result().status !== 'PASS') return c.result()
       return { status: 'NOT VERIFIABLE', note: 'the generated compose.sidecars.yml is as expected; `cargo xtask release docker` and a running compose were not touched' }

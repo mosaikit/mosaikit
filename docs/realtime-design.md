@@ -95,7 +95,7 @@ connection per (channel, tab) however many frames ask for it. Logic (WASM) can p
    `[[public_commands]]` is untouched.
 2. No bump of plugin API 1; entries in the CHANGELOGs of `@mosaikit/plugin-api` and `mosaikit-plugin-sdk`.
 3. No kernel migration on SQLite; on PostgreSQL one additive `unlogged` table.
-4. `cargo xtask --dist ../geoportal test` passes before the merge; Geoportal does not declare `realtime`, so it
+4. `cargo xtask --dist ../<distribution> test` passes before the merge; a distribution that does not declare `realtime`
    sees no difference.
 
 ## 8. WebRTC support (for phase 7, option B)

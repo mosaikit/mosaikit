@@ -220,7 +220,7 @@ cargo = ["tests"]           # integration tests of the distribution
 name = "geo"
 command = "bin/geo-service"             # desktop: copied into the bundle, started before the kernel
 args = ["--listen", "127.0.0.1:9100"]
-env = { TOKEN = "env:GEO_TOKEN" }       # env:NAME = read from the environment
+env = { TOKEN = "env:SERVICE_TOKEN" }       # env:NAME = read from the environment
 health = "/health"                      # or "tcp"
 port = 9100                             # also added to MOSAIKIT_ALLOW_PRIVATE_FETCH_HOSTS
 image = "registry.example.com/geo:1"    # Docker and Kubernetes releases

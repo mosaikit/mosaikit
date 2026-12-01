@@ -14,16 +14,12 @@ Architecture: [docs/architecture.md](docs/architecture.md).
 
 ## Sibling repositories
 
-Three projects sit side by side in one workspace folder and must stay there:
+Sibling projects sit side by side in one workspace folder and must stay there:
 
 | Repo | What |
 |---|---|
 | `mosaikit` | kernel (`crates/`), shell and plugin API (`ui/host`, `ui/plugin-api`), `xtask`, tests |
 | `mosaikit-plugins` | official plugins (notes, tasks, contacts, maps, files, layouts, ...) |
-| `geoportal` | distribution for territorial data; its own plugins and plan. Never mentioned in the docs or tests of the public repos |
-
-Geoportal asks the kernel for what it lacks through requests to the Mosaikit session; never change the
-kernel for one distribution.
 
 ## Layout
 
@@ -59,5 +55,4 @@ docs/     architecture, ui-plan, refactoring-ui, manual-tests, plugin-devkit-pla
 
 ## Memory
 
-Standing decisions of the user are in the auto-memory of this project. The Geoportal
-project has its own copy of the shared preferences. When a decision applies to both, save it in both.
+Standing decisions of the user are in the auto-memory of this project.

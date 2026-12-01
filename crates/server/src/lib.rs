@@ -302,7 +302,7 @@ pub async fn serve_until(
 }
 
 /// Names of the configuration file for an executable: `<name>.toml` (a product renames the executable of the
-/// base: `geoportal.exe` reads `geoportal.toml`) and, for the installations made before, `mosaikit.toml`.
+/// base: `acme.exe` reads `acme.toml`) and, for the installations made before, `mosaikit.toml`.
 pub fn config_file_names(exe_stem: &str) -> Vec<String> {
     let mut v = Vec::new();
     if !matches!(exe_stem, "" | "mosaikit" | "mosaikit-server") {
@@ -359,7 +359,7 @@ mod config_name_tests {
 
     #[test]
     fn a_product_reads_its_own_file_first_and_the_old_name_after() {
-        assert_eq!(config_file_names("geoportal"), ["geoportal.toml", "mosaikit.toml"]);
+        assert_eq!(config_file_names("acme"), ["acme.toml", "mosaikit.toml"]);
         assert_eq!(config_file_names("mosaikit"), ["mosaikit.toml"]);
         assert_eq!(config_file_names("mosaikit-server"), ["mosaikit.toml"]);
         assert_eq!(config_file_names(""), ["mosaikit.toml"]);
