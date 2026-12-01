@@ -7,6 +7,7 @@ in step).
 
 ## 1.4.1
 
+- Licence: Mosaikit is now released under the MIT licence instead of Apache-2.0; the copyright is held by Massimo Antonini. Dependencies keep their own licences.
 - Restricted access: the Tenant Manager can limit a person or a group to one app, or to one item of an app (Settings › Identity and appearance › Navigation › Restricted access). The person gets the app without the sidebar or the Home, and the server refuses everything else.
 - Sites 0.11.1 (mosaikit-plugins): the forms to create and edit a site open in a modal with a scrolling body and a fixed footer.
 - Sites with content or files and a wildcard plugin host: public sites are no longer blank (the plugin CSP lets plugins with content or files frame the public origin).

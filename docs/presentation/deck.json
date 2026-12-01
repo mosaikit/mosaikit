@@ -158,7 +158,7 @@
       "kind": "bullets",
       "title": { "en": "Open and trustworthy", "it": "Aperta e affidabile" },
       "items": [
-        { "en": "MPL 2.0 licence: use it and ship your product", "it": "Licenza MPL 2.0: usala e distribuisci il tuo prodotto" },
+        { "en": "MIT licence: use it and ship your product", "it": "Licenza MIT: usala e distribuisci il tuo prodotto" },
         { "en": "Releases signed; the Base is downloaded and checked for you", "it": "Release firmate; la Base viene scaricata e verificata per te" },
         { "en": "Automated tests on PostgreSQL and SQLite, and in a real browser", "it": "Test automatici su PostgreSQL e SQLite, e in un browser reale" },
         { "en": "Documents for every role: users, installers, developers", "it": "Documenti per ogni ruolo: utenti, installatori, sviluppatori" }

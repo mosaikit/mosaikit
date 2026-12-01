@@ -6,6 +6,7 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
 ## 1.4.1
 
+- Licenza: Mosaikit è ora rilasciato con licenza MIT invece di Apache-2.0; il copyright è di Massimo Antonini. Le dipendenze mantengono le proprie licenze.
 - Accesso ristretto: il Gestore del tenant può limitare una persona o un gruppo a una sola app, o a un solo elemento di un'app (Impostazioni › Identità e aspetto › Navigazione › Accesso ristretto). La persona ottiene l'app senza barra laterale né Home, e il server rifiuta tutto il resto.
 - Siti 0.11.1 (mosaikit-plugins): i moduli per creare e modificare un sito si aprono in una finestra modale con il corpo scorrevole e il piè di pagina fisso.
 - Siti con contenuti o file e host dei plugin con carattere jolly: i siti pubblici non restano più vuoti (la CSP dei plugin permette ai plugin con contenuti o file di incorniciare l'origine pubblica).
