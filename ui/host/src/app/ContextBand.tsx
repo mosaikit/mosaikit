@@ -116,7 +116,7 @@ export function BandIdentity({ identity, back, onBack }: { identity: NonNullable
     <div className="msk-band-identity flex min-w-0 items-center justify-center gap-2 max-[900px]:flex-1" data-testid="band-identity">
       {back && <BackButton back={back} onBack={onBack} />}
       {identity.logo ? (
-        <img src={identity.logo} alt="" className="msk-band-identity-logo size-8 shrink-0 rounded-md bg-white/10 object-contain" />
+        <img src={identity.logo} alt="" className="msk-band-identity-logo h-8 w-auto max-w-32 shrink-0 rounded-md bg-white/10 object-contain" />
       ) : (
         <span className="msk-band-identity-logo msk-band-identity-default flex size-8 shrink-0 items-center justify-center rounded-md bg-white/15 text-band-foreground" aria-hidden="true">
           <Globe className="size-[18px]" />
