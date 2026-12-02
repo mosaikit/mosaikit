@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaikit monetization mockup</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e4e7ec;--pri:#4f46e5;--ok:#12805c;--warn:#b54708;--bad:#b42318;--okbg:#e6f6ef;--warnbg:#fff4e5;--badbg:#fdecea;--pribg:#eef0ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f131a;--card:#181d27;--ink:#e8ebf2;--mut:#98a2b3;--line:#2a3140;--pri:#8b85ff;--ok:#4cd1a0;--warn:#f5b04d;--bad:#ff8a80;--okbg:#10291f;--warnbg:#2e2412;--badbg:#341a18;--pribg:#1d2140}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}header span{color:var(--mut)}
+.wrap{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 56px)}
+nav{border-right:1px solid var(--line);background:var(--card);padding:10px}
+nav h4{margin:14px 8px 4px;font-size:11px;text-transform:uppercase;color:var(--mut);letter-spacing:.06em}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
+nav button:hover{background:var(--bg)}nav button.on{background:var(--pribg);color:var(--pri);font-weight:600}
+main{padding:20px;max-width:1050px}
+h2{margin:0 0 2px}p.lead{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--mut);font-weight:600}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--pribg);color:var(--pri)}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}.bar i.w{background:var(--warn)}
+.big{font-size:26px;font-weight:700}.mut{color:var(--mut)}.small{font-size:12px}
+.note{border-left:3px solid var(--pri);background:var(--pribg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:13px}
+.split{display:flex;height:26px;border-radius:6px;overflow:hidden;margin:8px 0}.split i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-style:normal}
+.phone{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.phone .top{background:var(--pribg);padding:8px 12px;font-size:12px;color:var(--mut)}
+.phone .body{padding:14px}
+.step{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.step b{background:var(--pri);color:#fff;border-radius:99px;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px}
+input,select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;width:100%}
+label{font-size:12px;color:var(--mut);display:block;margin:8px 0 2px}
+.map{height:90px;border-radius:8px;background:linear-gradient(135deg,#7dd3fc,#86efac);display:flex;align-items:center;justify-content:center;color:#064e3b;font-weight:600}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><b>Mosaikit</b><span>Monetization mockup</span><span class="tag warn">Mockup: no real data</span></header>
+<div class="wrap">
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+const S = {};
+const bar=(p,w)=>`<div class="bar"><i class="${w?'w':''}" style="width:${p}%"></i></div>`;
+const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+
+S.overview = {g:'Start',t:'Overview: who does what',h:()=>`
+<h2>Overview</h2><p class="lead">Four actors, six money flows. Every flow ends in an entitlement (a right with an end date) or in a credit ledger entry.</p>
+<div class="grid g2">
+<div class="card"><h3>Actors</h3>${tbl(['Actor','Does'],[
+['<b>Administrator</b>','Defines plans, plugin prices, meter tariffs, platform revenue share; sees all revenue'],
+['<b>Tenant Manager</b>','Buys a plan, top-ups, premium plugins; sells shop items; sets the tenant share; connects Stripe'],
+['<b>Creator</b> (a user)','Publishes a resource for sale: price, kind, preview of the split'],
+['<b>Buyer</b>','Not a user. Verified email, magic link. Buys, sees orders, uses what was bought']])}</div>
+<div class="card"><h3>Flows</h3>${tbl(['#','Flow','Result'],[
+['1','Shop item bought by a buyer','Order, invoice, optional entitlement'],
+['2.1','Resource sold by its creator','Entitlement for the buyer, 3-way split'],
+['2.2','Premium plugin used by a tenant','Entitlement on the plugin (tenant or per seat)'],
+['2.3','Metered use (analysis, AI)','Credits reserved, then committed'],
+['3','Tenant plan','Quotas + plugins + monthly credits + duration'],
+['3b','Top-up of credits','Credits valid 12 months']])}</div></div>
+<div class="note">Every right passes through the same gate: <b>valid entitlement</b>. Expired means <b>grace</b> (read only), then <b>expired</b>. Data is never deleted.</div>`};
+
+S.adminPlans = {g:'Administrator',t:'Plans and price list',h:()=>`
+<h2>System › Billing › Plans</h2><p class="lead">The Administrator defines the plans. A plan is quotas + premium plugins + monthly credits + duration.</p>
+<div class="card"><h3>Plans</h3>${tbl(['Plan','Price / month','Seats','Storage','Items','Credits / month','Premium plugins','Trial',''],[
+['<b>Free</b>','0 €','3','1 GB','500','0','–','–','<span class="btn">Edit</span>'],
+['<b>Team</b>','49 € / tenant','10 (+4 € per extra seat)','20 GB','20 000','500','Maps Pro','14 days, no card','<span class="btn">Edit</span>'],
+['<b>Business</b>','149 € / tenant','50 (+3 €)','200 GB','unlimited','3 000','Maps Pro, AI assistant, Analysis','14 days','<span class="btn">Edit</span>']])}
+<p><span class="btn p">New plan</span> <span class="tag">Catalog: default</span> <span class="small mut">A distribution can have its own catalog.</span></p></div>
+<div class="grid g2">
+<div class="card"><h3>Premium plugins (2.2)</h3>${tbl(['Plugin','Model','Price'],[
+['Maps Pro','per tenant','19 € / month'],['AI assistant','per seat (people with <i>use</i>)','5 € / seat / month'],['Analysis','per tenant + credits','29 € / month']])}</div>
+<div class="card"><h3>Meter tariffs (2.3)</h3>${tbl(['Resource','Meter','Cost in credits'],[
+['Analysis: raster','per MB processed','0.5 + 0.02 / MB'],['Analysis: vector','per 1000 rows','1 + 0.1 / 1000 rows'],['AI assistant','per 1000 tokens','0.3 / 1000']])}
+<p class="small mut">Estimate → reserve → run → commit the real use → release the difference.</p></div></div>
+<div class="grid g2">
+<div class="card"><h3>Credit rules</h3>${tbl(['Bucket','Validity','Order of use'],[['Plan credits','End of the period','1st'],['Top-ups','12 months','2nd (earliest expiry first)']])}</div>
+<div class="card"><h3>Packs for top-up</h3>${tbl(['Pack','Credits','Price'],[['S','500','20 €'],['M','2 500','85 €'],['L','10 000','290 €']])}</div></div>`};
+
+S.adminRev = {g:'Administrator',t:'Revenue rules and Stripe',h:()=>`
+<h2>System › Billing › Revenue and Stripe</h2><p class="lead">The most specific rule wins: resource, plugin, tenant, platform default. A rule is frozen on each order.</p>
+<div class="card"><h3>Revenue rules</h3>${tbl(['Scope','Platform share','Host tenant share','Creator'],[
+['Platform default','10 %','0 %','90 %'],['Tenant “Acme” (cap 25 %)','10 %','5 %','85 %'],['Plugin Maps','8 %','5 %','87 %'],['Resource “Rome 3D”','8 %','10 %','82 %']])}
+<div class="note">Administrator sets the platform share and the cap. The Tenant Manager sets the tenant share inside the cap (zero is allowed). The creator sets only price and kind.</div></div>
+<div class="grid g2">
+<div class="card"><h3>Stripe (platform)</h3><p><span class="tag warn">Test mode</span> Account connected. Webhook: <span class="small mut">/api/hooks/billing/stripe</span> signature OK, last event 2 min ago.</p><p class="small mut">Events: checkout.session.completed, invoice.paid, invoice.payment_failed, customer.subscription.*, charge.refunded, charge.dispute.*</p></div>
+<div class="card"><h3>Revenue (30 days)</h3><div class="big">12 480 €</div><p class="small mut">Plans 7 940 · Plugins 1 820 · Top-ups 1 210 · Platform share on sales 1 510</p>${bar(64)}<p class="small mut">MRR 8 300 € · churn 2.1 %</p></div></div>`};
+
+S.tmPlan = {g:'Tenant Manager',t:'Plan, usage and credits',h:()=>`
+<h2>Manage › Subscription</h2><p class="lead">Plan, quotas, credits, premium plugins, invoices.</p>
+<div class="grid g2">
+<div class="card"><h3>Plan <span class="tag ok">Active</span></h3><div class="big">Team</div><p class="mut">49 € / month · renews 14 Jan 2027</p><span class="btn p">Upgrade (immediate, prorated)</span> <span class="btn">Downgrade (end of period)</span> <span class="btn">Customer Portal</span>
+<div class="note small">Upgrade Team → Business on day 10 of 30: credit of the unused 20 days of Team (≈ 33 €), charge of the 20 days of Business (≈ 67 €): pay ≈ 34 € now.</div></div>
+<div class="card"><h3>Credits</h3><div class="big">642</div>${bar(64)}<p class="small mut">Plan credits 412 (expire 14 Jan) · Top-up 230 (expire 03 Nov 2027)</p><span class="btn p">Buy credits</span></div></div>
+<div class="card"><h3>Quotas</h3>${tbl(['Quota','Used','Limit',''],[['Seats','8','10 (+4 € per extra)',bar(80,1)],['Storage','11.2 GB','20 GB',bar(56)],['Items','3 120','20 000',bar(16)]])}</div>
+<div class="card"><h3>Premium plugins</h3>${tbl(['Plugin','Model','State','Cost'],[
+['Maps Pro','tenant','<span class="tag ok">included in plan</span>','–'],['AI assistant','per seat · 5 seats','<span class="tag ok">active</span>','25 € / month'],['Analysis','tenant','<span class="tag">available</span>','<span class="btn">Activate 29 €</span>']])}</div>
+<div class="card"><h3>Invoices</h3>${tbl(['No.','Date','Amount','State','Files'],[['2026/0412','14 Dec 2026','49.00 €','<span class="tag ok">paid</span>','XML · PDF'],['2026/0371','14 Nov 2026','49.00 €','<span class="tag ok">paid</span>','XML · PDF'],['2026/0371-NC','20 Nov 2026','-10.00 €','<span class="tag">credit note</span>','XML · PDF']])}</div>`};
+
+S.states = {g:'Tenant Manager',t:'Trial, grace, expired, paywall',h:()=>`
+<h2>Subscription states</h2><p class="lead">What people see in each state. Data is never deleted.</p>
+<div class="grid g3">
+<div class="card"><h3>Trial <span class="tag">day 9 of 14</span></h3><p>Banner: “Trial ends in 5 days. Reduced credits (100).”</p><p class="small mut">No card at first. One trial per tenant.</p></div>
+<div class="card"><h3>Payment failed <span class="tag warn">retrying</span></h3><p>Banner to the Tenant Manager: “Payment failed. Update the card.” Stripe retries 3 times.</p></div>
+<div class="card"><h3>Grace <span class="tag warn">read only</span></h3><p>Everything opens, nothing is added. New items, uploads, runs are refused with <code>entitlement_required</code>.</p></div>
+<div class="card"><h3>Expired <span class="tag bad">locked</span></h3><p>Paid plugins off. Free quotas apply. Data stays; renew to get everything back.</p></div>
+<div class="card"><h3>No credits</h3><p>A run is refused with <code>insufficient_credits</code>, before it starts. Page: “Buy credits” + current balance.</p></div>
+<div class="card"><h3>Paywall in a plugin</h3><div class="phone"><div class="top">Analysis</div><div class="body"><p><b>Analysis is a premium plugin.</b></p><p class="small mut">29 € / month for the tenant.</p><span class="btn p">Ask the Tenant Manager</span></div></div></div></div>`};
+
+S.creator = {g:'Creator',t:'Sell a resource (2.1)',h:()=>`
+<h2>Maps › “Rome 3D” › Sell</h2><p class="lead">The creator publishes a resource with a price. Only users of a seller tenant with Stripe connected can do it.</p>
+<div class="grid g2">
+<div class="card"><h3>Offer</h3><label>Visibility</label><select><option>For sale: public page</option><option>For sale: only people with the link</option></select>
+<label>Kind</label><select><option>One-time (forever)</option><option>Time pass (30 days)</option><option>Subscription (monthly)</option></select>
+<label>Price</label><input value="12.00"><label>Currency</label><select><option>EUR</option><option>USD</option></select>
+<label>Access</label><select><option>View (public viewer)</option><option>View + download</option></select>
+<p><span class="btn p">Publish</span></p></div>
+<div class="card"><h3>Preview of the split on 12.00 €</h3>
+<div class="split"><i style="background:#4f46e5;width:82%">Creator 9.84 €</i><i style="background:#0ea5e9;width:10%">Tenant</i><i style="background:#f59e0b;width:8%">Plat.</i></div>
+<p class="small mut">Stripe fee excluded. Rule applied: “Resource Rome 3D” (8 % platform, 10 % tenant). Frozen on each order.</p>
+<div class="note">The creator needs a Stripe Express account (onboarding) and fiscal data. First release: only businesses with a VAT number.</div>
+<h3 style="margin-top:12px">Sales of this resource</h3>${tbl(['Buyer','Kind','Paid','Ends'],[['m.rossi@…','one-time','12.00 €','–'],['anna@…','time pass','12.00 €','12 Jan 2027'],['studio@…','subscription','12.00 € / mo','renews 01 Jan']])}</div></div>`};
+
+S.shopAdmin = {g:'Seller',t:'Shop: products and orders (1)',h:()=>`
+<h2>Shop › Orders</h2><p class="lead">A tenant sells with its own Stripe account. Public catalogue, private management.</p>
+<div class="grid g2">
+<div class="card"><h3>Products</h3>${tbl(['Product','Kind','Price','VAT'],[['Training day','one-time','300 €','22 %'],['Data pack 2026','one-time','90 €','22 %'],['Support','subscription','40 € / mo','22 %'],['Pass: 7 days','time pass','15 €','22 %']])}<p><span class="btn p">New product</span> <span class="btn">Publish site</span></p></div>
+<div class="card"><h3>Orders</h3>${tbl(['#','Buyer','Total','State',''],[['1041','Acme Srl (B2B, EU VAT)','300 € (reverse charge)','<span class="tag ok">paid</span>','<span class="btn">Refund</span>'],['1040','anna@… (B2C)','90 €','<span class="tag ok">paid</span>','<span class="btn">Refund</span>'],['1039','jim@… (US)','40 €','<span class="tag warn">payment failed</span>',''],['1038','lea@…','15 €','<span class="tag bad">refunded</span>','']])}</div></div>
+<div class="card"><h3>Refund order 1040</h3><div class="grid g3"><div><label>Amount</label><input value="90.00 €"></div><div><label>Entitlement</label><select><option>Revoke now</option><option>Keep until end of period</option></select></div><div><label>Documents</label><select><option>Credit note (full)</option></select></div></div>
+<p class="small mut">Transfers to the host tenant and the creator are reversed. Credits already consumed are not returned.</p><span class="btn p">Refund</span></div>
+<div class="card"><h3>Invoices</h3><div class="note">Release 1: valid FatturaPA XML and PDF generated by the plugin. Download and send to SDI with the free service of the Agenzia delle Entrate, or give them to the accountant. Later: a provider driver at the cost of the seller. Non-Italian sellers: PDF only.</div></div>`};
+
+S.buyerShop = {g:'Buyer',t:'Public storefront and checkout',h:()=>`
+<h2>Public site</h2><p class="lead">Anyone can browse. Checkout is on Stripe (card data never touches Mosaikit).</p>
+<div class="grid g2">
+<div class="phone"><div class="top">https://shop.example.com</div><div class="body"><h3>Catalogue</h3>
+<div class="grid g3"><div class="card"><div class="map">Rome 3D</div><p><b>Rome 3D</b><br><span class="small mut">Map · by Studio Bianchi</span></p><b>12 €</b></div>
+<div class="card"><div class="map">Data pack</div><p><b>Data pack 2026</b><br><span class="small mut">Download</span></p><b>90 €</b></div>
+<div class="card"><div class="map">Support</div><p><b>Support</b><br><span class="small mut">Subscription</span></p><b>40 € / mo</b></div></div></div></div>
+<div class="card"><h3>Checkout, step by step</h3>
+<div class="step"><b>1</b><div>Pick the item, optional email (guest checkout).</div></div>
+<div class="step"><b>2</b><div>Business? VAT number checked (VIES); reverse charge if valid.</div></div>
+<div class="step"><b>3</b><div>Stripe Checkout: card or SEPA, tax computed by Stripe Tax.</div></div>
+<div class="step"><b>4</b><div>Email with a magic link, receipt and invoice.</div></div>
+<div class="step"><b>5</b><div>The link opens the buyer portal and the purchase.</div></div>
+<div class="note small">The buyer is verified by email only. A later upgrade to a user keeps the history.</div></div></div>`};
+
+S.portal = {g:'Buyer',t:'Buyer portal and use',h:()=>`
+<h2>Buyer portal</h2><p class="lead">Opened by magic link (single use, short lived, hashed). No password. Not the tenant shell: only orders and entitled resources.</p>
+<div class="phone"><div class="top">https://…/b/session · anna@example.com <span style="float:right">Sign out</span></div><div class="body">
+<div class="grid g2">
+<div><h3>My purchases</h3>${tbl(['Item','Kind','State','Until'],[
+['Rome 3D','time pass','<span class="tag ok">active</span>','12 Jan 2027'],['Data pack 2026','one-time','<span class="tag ok">active</span>','forever'],['Support','subscription','<span class="tag ok">active</span>','renews 01 Jan'],['Old map','time pass','<span class="tag bad">expired</span>','03 Oct 2026 <span class="btn">Buy again</span>']])}</div>
+<div><h3>Orders</h3>${tbl(['#','Date','Total','State','Docs'],[['1040','12 Dec','90 €','<span class="tag ok">paid</span>','Receipt · Invoice'],['1021','12 Nov','12 €','<span class="tag ok">paid</span>','Receipt'],['1002','03 Oct','12 €','<span class="tag bad">refunded</span>','Credit note']])}<p><span class="btn">Manage payment and subscription</span></p></div></div>
+<div class="card"><h3>Use: Rome 3D (read only viewer)</h3><div class="map">Map viewer, checked on every call against the entitlement</div></div>
+<div class="note small">Release 1: read only use (map, document, download). Interactive services that write or consume credits for a buyer need a buyer context for commands, planned later (M7).</div></div></div>`};
+
+S.cases = {g:'Reference',t:'All use cases',h:()=>`
+<h2>Use cases</h2><p class="lead">Every case and the right it produces.</p>
+<div class="card">${tbl(['#','Case','Seller','Payer','Right','Credits'],[
+['U1','Shop item, one-time','Tenant','Buyer','Order (+ download link)','–'],
+['U2','Shop subscription (support)','Tenant','Buyer','Entitlement, renewed','–'],
+['U3','Shop time pass','Tenant','Buyer','Entitlement with end date','–'],
+['U4','Resource sold, one-time','Creator','Buyer','Entitlement on the resource','–'],
+['U5','Resource sold, time pass or subscription','Creator','Buyer','Entitlement, renewed or ended','–'],
+['U6','Resource sold to a tenant user','Creator','User or tenant','Entitlement on user (or ACL grant)','–'],
+['U7','Tenant plan','Platform','Tenant','Quotas + plugins + monthly credits','Plan credits'],
+['U8','Premium plugin per tenant','Platform','Tenant','Entitlement on plugin','–'],
+['U9','Premium plugin per seat','Platform','Tenant','Entitlement; seats = people with <i>use</i>','–'],
+['U10','Metered run (analysis, AI)','Platform','Tenant','–','Reserve, commit, release'],
+['U11','Credit top-up','Platform','Tenant','–','Valid 12 months'],
+['U12','Upgrade (prorated) / downgrade','Platform','Tenant','Plan changes now / at period end','Adjusted'],
+['U13','Trial then grace then expired','Platform','Tenant','Read only, then locked','Reduced'],
+['U14','Refund / credit note','Any','Any','Revoked now or at end; transfers reversed','Consumed stay consumed'],
+['U15','Dispute (chargeback)','Any','Any','Entitlement suspended, KPI and log','–'],
+['U16','B2B with VAT / extra-EU buyer','Any','Any','Reverse charge / no Italian VAT; invoice with foreign recipient code','–']])}</div>`};
+
+const nav=document.getElementById('nav'),main=document.getElementById('main');
+let g='';
+for(const k in S){ if(S[k].g!==g){g=S[k].g;nav.insertAdjacentHTML('beforeend',`<h4>${g}</h4>`);} nav.insertAdjacentHTML('beforeend',`<button data-k="${k}">${S[k].t}</button>`);}
+function show(k){main.innerHTML=S[k].h();nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));try{location.hash=k}catch(e){}}
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)});
+show((location.hash||'#overview').slice(1) in S?location.hash.slice(1):'overview');
+</script>
+</body>
+</html>
