@@ -44,15 +44,17 @@ export function HBars({ data, label }: { data: Datum[]; label: string }) {
 export function Donut({ data, label, centre }: { data: Datum[]; label: string; centre?: string }) {
   const total = data.reduce((s, d) => s + d.value, 0)
   const r = 15.9155
-  let acc = 0
+  // the start of each slice is the sum of the ones before it (computed, not accumulated while rendering)
+  const lens = data.map((d) => (total > 0 ? (d.value / total) * 100 : 0))
+  const starts = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0))
   return (
     <div className="flex items-center gap-4">
       <svg viewBox="0 0 42 42" role="img" aria-label={`${label}: ${data.map((d) => `${d.label} ${d.text ?? d.value}`).join(', ')}`} className="size-24 shrink-0 -rotate-90">
         <circle cx="21" cy="21" r={r} fill="none" stroke="var(--muted)" strokeWidth="5" />
         {total > 0 &&
           data.map((d, i) => {
-            const len = (d.value / total) * 100
-            const el = (
+            const len = lens[i] ?? 0
+            return (
               <circle
                 key={d.label}
                 cx="21"
@@ -62,11 +64,9 @@ export function Donut({ data, label, centre }: { data: Datum[]; label: string; c
                 stroke={seriesColor(i)}
                 strokeWidth="5"
                 strokeDasharray={`${Math.max(0, len - 1)} ${100 - Math.max(0, len - 1)}`}
-                strokeDashoffset={-acc}
+                strokeDashoffset={-(starts[i] ?? 0)}
               />
             )
-            acc += len
-            return el
           })}
         {centre && (
           <text x="21" y="21" textAnchor="middle" dominantBaseline="central" transform="rotate(90 21 21)" className="fill-foreground text-[7px] font-semibold">
