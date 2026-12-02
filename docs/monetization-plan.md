@@ -31,7 +31,8 @@ The kernel knows no distribution and no payment provider.
 | Credits | Two buckets: plan credits (expire at period end) and top-ups (valid 12 months); consume the earliest expiry first; hard stop when empty |
 | Metering | Plugin manifest declares meters (unit: seconds, MB, rows, tokens); Administrator price list per resource: `cost = base + units x rate`; reserve, then commit the real use |
 | Plan price | Per tenant, N seats included (`people` quota), extra seats as per-user add-on |
-| Plugin price | `pricing.model = tenant | per_seat`; seats = people holding `use` on the plugin |
+| Plugin price | `pricing.model = tenant | per_seat | per_user`; seats = people holding `use` on the plugin; `per_user`: each person buys their own licence |
+| Two things for sale | An **app** (plugin) is sold to a tenant or a user and needs no viewer: the gate is the entitlement on the plugin. A **resource** is sold to anyone; only a buyer who is not a member of the tenant needs a public viewer (`public_view`) to open it; a member opens it in the app itself |
 | Upgrade / downgrade | Upgrade at once with proration (Stripe); downgrade at the end of the period |
 | Trial | Stripe trial, one per tenant, no card at first, reduced credits; then grace, then read only |
 | Expiry | `active`, then `grace` (read only), then `expired`; data is never deleted |
