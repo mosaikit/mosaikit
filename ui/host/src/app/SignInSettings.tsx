@@ -323,9 +323,14 @@ export function SignInSettings({ id }: { id: string }) {
                 />
               </div>
               {cur.roles_source === 'idp' && (
-                <Field id="oi-map" label={t('Roles of the provider')}>
-                  <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
-                </Field>
+                <>
+                  <Field id="oi-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
+                    <Input id="oi-cr" className="font-mono" placeholder="groups" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
+                  </Field>
+                  <Field id="oi-map" label={t('Roles of the provider')}>
+                    <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
+                  </Field>
+                </>
               )}
               <div className="grid gap-3 rounded-lg border p-3">
                 <div className="flex items-start justify-between gap-4">
@@ -357,9 +362,6 @@ export function SignInSettings({ id }: { id: string }) {
                   </Field>
                   <Field id="oi-cg" label={t('Groups')}>
                     <Input id="oi-cg" className="font-mono" value={cur.claim_groups} onChange={(e) => set({ claim_groups: e.target.value })} />
-                  </Field>
-                  <Field id="oi-cr" label={t('Roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
-                    <Input id="oi-cr" className="font-mono" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
                   </Field>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">{t('A person is recognized by the issuer and the subject (sub) of the token, never by the email.')}</p>
