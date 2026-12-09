@@ -70,8 +70,8 @@ La ricerca (`Ctrl K`) trova, oltre alle pagine, le organizzazioni e le persone.
    ruoli, gruppi e la verifica sono poi nella scheda **Accesso** dell'organizzazione).
 3. **Tenant Manager** (con un provider, **Ruoli**): con gli account locali, il primo Tenant Manager, un account locale con una **Email** (obbligatoria) e una **Password iniziale**; invita gli
    altri e sceglie le impostazioni dell'organizzazione. Con un provider l'organizzazione non ha account locali: scegli
-   **Gruppi del provider di identità** (il gruppo dei Tenant Manager, il claim dei ruoli) oppure **Gestiti in Mosaikit**,
-   indicando i nomi utente o i gruppi che al primo accesso diventano Tenant Manager.
+   **Gestiti dal provider di identità** (il gruppo dei Tenant Manager, il claim dei ruoli) oppure **Gestiti in Mosaikit**,
+   indicando i nomi utente che al primo accesso diventano Tenant Manager.
 4. **Riepilogo**: cosa prepara da sola la piattaforma (il profilo di permesso *Standard*, i plugin
    disponibili per default, le impostazioni della piattaforma, il suo posto nei backup e nel Monitoraggio) →
    **Crea l'organizzazione**.
@@ -146,7 +146,7 @@ Per il provider di identità:
    uscita, logout back-channel e front-channel), verde, avviso o rossa con il motivo.
 4. **Da dove arrivano i ruoli**:
    - **Gestiti in Mosaikit**: il provider dice solo chi è la persona; i ruoli li dà il Tenant Manager.
-   - **Gruppi del provider di identità**: il ruolo si legge dai gruppi del token a ogni accesso (**Gruppi dei
+   - **Gestiti dal provider di identità**: il ruolo si legge dai gruppi del token a ogni accesso (**Gruppi dei
      Tenant Manager**, **Gruppi degli User**; vuoti: chiunque il provider lasci entrare è User). Una persona
      che non è in nessun gruppo ammesso viene rifiutata.
 5. **Gruppi del provider in Mosaikit** (facoltativo, con **Solo i gruppi che iniziano con**): i gruppi del

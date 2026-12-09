@@ -304,7 +304,7 @@ Town*, address `test-town`): Comune di Roma and Regione Lazio are only read.
 | P7-25 | Alerts: Free disk under 99 %, Save, wait a minute | «Alerts now» shows «Disk almost full»; the bell gets «Alert: …» once (not every minute); put the threshold back to 10 |
 | P7-26 | Platform overview | The panels Services and To do (alerts, a failed backup, trials ending within a week, plugin updates) with links |
 | P7-27 | Italian, dark mode, phone width | Every new page translated («Monitoraggio», «Backup e ripristino», «Manutenzione», «Archivia o elimina»); charts and badges readable in dark mode; the wizard usable on a phone |
-| P7-28 | New tenant, step 2 Identity provider (OIDC), step 3 | The step is called Roles: no username, email or password of a Tenant Manager. Managed in Mosaikit asks the usernames or the groups of the first Tenant Managers (Next refuses while both are empty); Groups of the identity provider asks the claim of the roles and the groups of the Tenant Managers and of the Users; the summary names them |
+| P7-28 | New tenant, step 2 Identity provider (OIDC), step 3 | The step is called Roles: no username, email or password of a Tenant Manager. Managed in Mosaikit asks only the usernames of the first Tenant Managers, no groups (Next refuses while it is empty); Groups of the identity provider asks the claim of the roles and the groups of the Tenant Managers and of the Users; the summary names them |
 
 ## Phase 8 — Sign-in through the identity provider of a tenant (OIDC)
 

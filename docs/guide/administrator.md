@@ -65,7 +65,7 @@ Search (`Ctrl K`) finds tenants and people besides the pages.
 3. **Tenant Manager** (with a provider, **Roles**): with local accounts, the first Tenant Manager, a local account with an **Email** (required) and an **Initial password**; they invite the
    others and choose the settings of the tenant. With a provider the tenant has no local account: choose
    **Groups of the identity provider** (the group of the Tenant Managers, the claim of the roles) or **Managed in
-   Mosaikit**, naming the usernames or the groups that become Tenant Manager at their first sign-in.
+   Mosaikit**, naming the usernames that become Tenant Manager at their first sign-in.
 4. **Summary**: what the platform prepares by itself (the *Standard* permission profile, the plugins
    available by default, the settings of the platform, its place in backups and Monitoring) → **Create the
    tenant**.
