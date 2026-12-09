@@ -1950,11 +1950,14 @@ async fn a_tenants(
 struct NewTenantReq {
     slug: String,
     name: String,
+    /// absent: no local Tenant Manager (a tenant that signs in with its provider)
+    #[serde(default)]
     manager_username: String,
     #[serde(default)]
     manager_display_name: String,
     #[serde(default)]
     manager_email: String,
+    #[serde(default)]
     manager_password: String,
     /// end of the trial period (none: no trial)
     #[serde(default)]

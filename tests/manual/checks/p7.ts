@@ -642,6 +642,37 @@ const checks: L.Check[] = [
       return c.result()
     },
   },
+  {
+    id: 'P7-28',
+    async run(ctx: any) {
+      const c = H.checker()
+      const p = await L.as(ctx, 'admin')
+      await H.go(p, '#/admin/tenants')
+      await p.getByRole('button', { name: 'New tenant' }).first().click()
+      const d = p.getByRole('dialog', { name: 'New tenant' })
+      await d.getByLabel('Name', { exact: true }).fill('Prova ruoli')
+      await d.getByRole('button', { name: 'Next' }).click()
+      await d.getByRole('radio', { name: /Identity provider/ }).click()
+      await d.locator('#nt-issuer').fill('https://login.example.org/realms/staff')
+      await d.locator('#nt-client').fill('mosaikit')
+      await d.getByRole('button', { name: 'Next' }).click()
+      await p.waitForTimeout(400)
+      const t = await d.innerText()
+      c.ok(/Roles/.test(t) && !/Initial password/.test(t) && !/Username of the Tenant Manager/.test(t), 'the step is Roles, with no local Tenant Manager')
+      c.ok(await H.vis(d.getByLabel('Usernames of the first Tenant Managers')), 'Managed in Mosaikit asks the first Tenant Managers')
+      await d.getByRole('button', { name: 'Next' }).click()
+      await p.waitForTimeout(300)
+      c.ok(await H.vis(d.locator('#nt-fmu-error')), 'Next refuses while no username or group is given')
+      await d.getByRole('radio', { name: /Groups of the identity provider/ }).click()
+      c.ok(await H.vis(d.getByLabel('Groups of the Tenant Managers')) && (await H.vis(d.getByLabel('Claim of the roles'))), 'Groups of the identity provider asks claim and groups')
+      await d.getByLabel('Groups of the Tenant Managers').fill('ROLE_BACKOFFICE')
+      await d.getByRole('button', { name: 'Next' }).click()
+      await p.waitForTimeout(300)
+      c.ok(/ROLE_BACKOFFICE/.test(await d.innerText()), 'the summary names the group')
+      await L.shot(p, 'P7-28-roles-step')
+      return c.result()
+    },
+  },
 ]
 
 export default checks

@@ -288,6 +288,7 @@ pub async fn tenants_page(
 pub struct NewTenant<'a> {
     pub slug: &'a str,
     pub name: &'a str,
+    /// empty: no local Tenant Manager (a tenant that signs in with its provider)
     pub manager_username: &'a str,
     pub manager_display_name: &'a str,
     /// required: the Tenant Manager recovers the password at this address
@@ -307,16 +308,19 @@ pub async fn create_tenant(k: &Kernel, admin: &SessionUser, t: NewTenant<'_>) ->
         return Err(Error::bad("the name of the tenant is required"));
     }
     let username = t.manager_username.trim().to_lowercase();
-    if !valid_username(&username) {
+    let with_manager = !username.is_empty();
+    if with_manager && !valid_username(&username) {
         return Err(Error::bad("invalid username of the manager"));
     }
-    let email = crate::notify::required_email(t.manager_email)?;
+    let email = if with_manager { crate::notify::required_email(t.manager_email)? } else { String::new() };
     // a new tenant has the rules of the platform
-    check_password_len(t.manager_password, password_min(k, None).await?)?;
+    if with_manager {
+        check_password_len(t.manager_password, password_min(k, None).await?)?;
+    }
     if t.trial_until.is_some_and(|u| u <= chrono::Utc::now()) {
         return Err(Error::bad("the end of the trial must be in the future").with_code("trial_past"));
     }
-    let hash = hash_password(k, t.manager_password).await?;
+    let hash = if with_manager { hash_password(k, t.manager_password).await? } else { String::new() };
     let mut tx = k.db.begin_app().await?;
     let id: Uuid = mosaikit_db::query_scalar(
         "insert into core.tenants (slug, name, trial_until) values ($1, $2, $3) returning id",
@@ -332,23 +336,25 @@ pub async fn create_tenant(k: &Kernel, admin: &SessionUser, t: NewTenant<'_>) ->
         }
         err => err,
     })?;
-    let manager: Uuid = mosaikit_db::query_scalar(
-        "insert into core.users (home_tenant_id, username, display_name, email, password_hash) values ($1, $2, $3, $4, $5) returning id",
-    )
-    .bind(id)
-    .bind(&username)
-    .bind(t.manager_display_name.trim())
-    .bind(&email)
-    .bind(hash)
-    .fetch_one(&mut *tx)
-    .await?;
-    mosaikit_db::query(
-        "insert into core.memberships (tenant_id, user_id, role) values ($1, $2, 'tenant_manager')",
-    )
-    .bind(id)
-    .bind(manager)
-    .execute(&mut *tx)
-    .await?;
+    if with_manager {
+        let manager: Uuid = mosaikit_db::query_scalar(
+            "insert into core.users (home_tenant_id, username, display_name, email, password_hash) values ($1, $2, $3, $4, $5) returning id",
+        )
+        .bind(id)
+        .bind(&username)
+        .bind(t.manager_display_name.trim())
+        .bind(&email)
+        .bind(hash)
+        .fetch_one(&mut *tx)
+        .await?;
+        mosaikit_db::query(
+            "insert into core.memberships (tenant_id, user_id, role) values ($1, $2, 'tenant_manager')",
+        )
+        .bind(id)
+        .bind(manager)
+        .execute(&mut *tx)
+        .await?;
+    }
     crate::access::create_default_profile(&mut tx, id).await?;
     tx.commit().await?;
     events::record(k, Some(id), Some(admin.user_id), None, None, "tenant.create", json!({ "slug": slug }))

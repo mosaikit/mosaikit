@@ -68,8 +68,10 @@ La ricerca (`Ctrl K`) trova, oltre alle pagine, le organizzazioni e le persone.
    cambia); facoltativo un **Periodo di prova** con la sua **Fine della prova**.
 2. **Accesso**: **Account locali** oppure **Provider di identità (OIDC)** (issuer, client id, client secret;
    ruoli, gruppi e la verifica sono poi nella scheda **Accesso** dell'organizzazione).
-3. **Tenant Manager**: il primo Tenant Manager, un account locale con una **Email** (obbligatoria) e una **Password iniziale**; invita gli
-   altri e sceglie le impostazioni dell'organizzazione.
+3. **Tenant Manager** (con un provider, **Ruoli**): con gli account locali, il primo Tenant Manager, un account locale con una **Email** (obbligatoria) e una **Password iniziale**; invita gli
+   altri e sceglie le impostazioni dell'organizzazione. Con un provider l'organizzazione non ha account locali: scegli
+   **Gruppi del provider di identità** (il gruppo dei Tenant Manager, il claim dei ruoli) oppure **Gestiti in Mosaikit**,
+   indicando i nomi utente o i gruppi che al primo accesso diventano Tenant Manager.
 4. **Riepilogo**: cosa prepara da sola la piattaforma (il profilo di permesso *Standard*, i plugin
    disponibili per default, le impostazioni della piattaforma, il suo posto nei backup e nel Monitoraggio) →
    **Crea l'organizzazione**.
