@@ -131,3 +131,44 @@ pub async fn shares_from_logic(
         .collect();
     Ok(json!({ "id": id, "visibility": visibility, "shares": shares, "links": ls }))
 }
+
+/// Most ids one `resource.visibility` call takes.
+const VISIBILITY_MAX: usize = 500;
+
+/// `resource.visibility` for the logic of the plugin `plugin`, which declared `allowed` in `resources_read`: the
+/// summary (`private`, `shared`, `organization`, `public`) of items the plugin already read, so that a list built by
+/// the plugin's own command shows the same badge as `resources.list`. `req`: `{ ids: [..] }`, at most 500.
+/// Answer `{ visibility: { <id>: "<summary>" } }` with the items of the plugin (or of one in `allowed`) that the
+/// caller can see; any other id is left out, as if it did not exist.
+pub async fn of_from_logic(k: &Kernel, c: &Caller, plugin: &str, allowed: &[String], req: &Value) -> Result<Value> {
+    let ids: Vec<Uuid> = req
+        .get("ids")
+        .and_then(Value::as_array)
+        .ok_or_else(|| Error::bad("ids is required"))?
+        .iter()
+        .map(|v| v.as_str().and_then(|s| s.parse().ok()).ok_or_else(|| Error::bad("ids: item ids")))
+        .collect::<Result<_>>()?;
+    if ids.len() > VISIBILITY_MAX {
+        return Err(Error::bad("ids: at most 500 at a time"));
+    }
+    let mut tx = k.db.begin(&c.ctx()).await?;
+    let rows = mosaikit_db::query("select id, plugin_id, core.level_of(id) from core.resources where id = any($1)")
+        .bind(&ids)
+        .fetch_all(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    let seen: Vec<Uuid> = rows
+        .iter()
+        .filter(|r| {
+            let (p, level): (String, i32) = (r.get(1), r.get(2));
+            level > 0 && (p == plugin || allowed.contains(&p))
+        })
+        .map(|r| r.get(0))
+        .collect();
+    let vis = of(k, c.tenant.tenant_id, &seen).await?;
+    let out: serde_json::Map<String, Value> = seen
+        .iter()
+        .map(|id| (id.to_string(), json!(vis.get(id).copied().unwrap_or("private"))))
+        .collect();
+    Ok(json!({ "visibility": out }))
+}

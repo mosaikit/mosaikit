@@ -463,6 +463,18 @@ impl KernelHost {
 }
 
 impl KernelHost {
+    /// `resource.visibility`: see [`crate::visibility::of_from_logic`].
+    fn resource_visibility(&mut self, req: &Value) -> std::result::Result<Value, Coded> {
+        let k = self.kernel.clone().ok_or_else(|| Coded("internal", "kernel not available".into()))?;
+        let c = self.user().map_err(|m| Coded("permission_denied", m))?;
+        let (plugin, allowed) = (self.plugin_id.clone(), self.resources_read.clone());
+        self.rt
+            .block_on(crate::visibility::of_from_logic(&k, &c, &plugin, &allowed, req))
+            .map_err(coded_of)
+    }
+}
+
+impl KernelHost {
     /// `resource.can`: `{ id, action }` -> `{ allowed }`, see [`crate::actions::allowed`]. The item is of this plugin
     /// or of one in `resources_read`; the caller is the person the call runs for.
     fn resource_can(&mut self, req: &Value) -> std::result::Result<Value, Coded> {
@@ -625,6 +637,10 @@ impl Host for KernelHost {
                 m
             }),
             "resource.shares" => self.resource_shares(req).map_err(|Coded(code, m)| {
+                self.last_code = Some(code.to_string());
+                m
+            }),
+            "resource.visibility" => self.resource_visibility(req).map_err(|Coded(code, m)| {
                 self.last_code = Some(code.to_string());
                 m
             }),

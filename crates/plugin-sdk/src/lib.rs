@@ -403,6 +403,15 @@ impl Resources {
         )
     }
 
+    /// The platform's summary of how visible items are (`private`, `shared`, `organization`, `public`), for ids the
+    /// plugin already read: `{ "<id>": "shared", .. }`, at most 500 ids a call. Only items of this plugin (or of one in
+    /// `[permissions] resources_read`) that the caller can see are answered; any other id is missing from the map.
+    /// Use it to put the same badge as `resources.list` on a list built by the plugin's own command.
+    pub fn visibility(&self, ids: &[String]) -> Result<Value> {
+        let v = host::call("resource.visibility", json!({ "ids": ids }))?;
+        Ok(v.get("visibility").cloned().unwrap_or_else(|| json!({})))
+    }
+
     /// Who an item is shared with, for a caller who manages it (the sharing dialog's rule): `{ id, visibility,
     /// "shares": [{ principal_type, principal_id, name, level, all_members }], "links": [{ id, created_at,
     /// expires_at, has_password, view_count, active }] }`. The item is of this plugin or of one in `[permissions]

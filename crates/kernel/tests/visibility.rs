@@ -115,4 +115,16 @@ async fn the_visibility_follows_the_shares_and_the_links_of_the_platform() {
         visibility::shares_from_logic(&t, &anna, "com.other", &[], &json!({ "id": id })).await.unwrap_err();
     assert_eq!(e.code, Some("permission_denied"));
     assert_eq!(grants(&t, &anna, id).await.unwrap().len(), 1);
+    // `resource.visibility`: the badge for ids the plugin read itself, for the items the caller can see
+    let (sid, other) = (id.to_string(), Uuid::new_v4().to_string());
+    let ids = json!({ "ids": [sid, other] });
+    let v = visibility::of_from_logic(&t, &bruno, NOTES, &[], &ids).await.unwrap();
+    assert_eq!(v["visibility"], json!({ sid.clone(): "shared" }));
+    // a person with no access, another plugin and too many ids get nothing or a refusal
+    let v = visibility::of_from_logic(&t, &late, NOTES, &[], &ids).await.unwrap();
+    assert_eq!(v["visibility"], json!({}));
+    let v = visibility::of_from_logic(&t, &anna, "com.other", &[], &ids).await.unwrap();
+    assert_eq!(v["visibility"], json!({}));
+    let many: Vec<String> = (0..501).map(|_| Uuid::new_v4().to_string()).collect();
+    assert!(visibility::of_from_logic(&t, &anna, NOTES, &[], &json!({ "ids": many })).await.is_err());
 }

@@ -4,6 +4,13 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.1
+
+### Correzioni e piccole aggiunte
+
+- L'accesso rispetta il parametro `return` dell'indirizzo della pagina (`?return=%23%2Ft%2Falfa%2Fp%2Fx`, solo della stessa origine): dopo l'accesso la persona arriva su quella pagina invece che sulla home dell'organizzazione.
+- API dei plugin: `ctx.resources().visibility(ids)` dà la visibilità della piattaforma (Privato, Condiviso, Organizzazione, Pubblico) per gli elementi che un plugin ha letto da sé, così le sue liste mostrano lo stesso badge esatto del catalogo. Additiva.
+
 ## 1.5.0
 
 ### Nuovi plugin e app
