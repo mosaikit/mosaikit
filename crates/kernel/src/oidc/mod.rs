@@ -368,6 +368,37 @@ pub async fn refuse_local_password(k: &Kernel, home_tenant: Uuid) -> Result<()> 
     Ok(())
 }
 
+/// The tenants whose roles come from their identity provider.
+pub async fn idp_role_tenants(k: &Kernel) -> Result<std::collections::HashSet<Uuid>> {
+    let rows =
+        mosaikit_db::query("select tenant_id from core.tenant_oidc where enabled and roles_source = 'idp'")
+            .fetch_all(&k.db)
+            .await?;
+    Ok(rows.iter().map(|r| r.get::<Uuid, _>(0)).collect())
+}
+
+/// Whether the roles of the tenant come from its identity provider (rewritten at each sign-in).
+pub async fn roles_from_idp(k: &Kernel, tenant: Uuid) -> Result<bool> {
+    let src: Option<String> = mosaikit_db::query_scalar(
+        "select roles_source from core.tenant_oidc where tenant_id = $1 and enabled",
+    )
+    .bind(tenant)
+    .fetch_optional(&k.db)
+    .await?;
+    Ok(src.as_deref() == Some("idp"))
+}
+
+/// Refuses a manual change of roles in a tenant whose roles come from its identity provider.
+pub async fn refuse_role_change(k: &Kernel, tenant: Uuid) -> Result<()> {
+    if roles_from_idp(k, tenant).await? {
+        return Err(Error::bad(
+            "the roles of this tenant come from its identity provider: change them there",
+        )
+        .with_code("oidc_roles"));
+    }
+    Ok(())
+}
+
 /// Whether the person signs in through an identity provider.
 pub async fn is_external(k: &Kernel, user: Uuid) -> Result<bool> {
     let n: i64 = mosaikit_db::query_scalar("select count(*) from core.user_identities where user_id = $1")

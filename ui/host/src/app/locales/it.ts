@@ -1744,6 +1744,7 @@ export const IT: Record<string, string> = {
   'Only the groups starting with': 'Solo i gruppi che iniziano con',
   'Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.': 'Vuoto: il claim dei gruppi. I punti entrano negli oggetti annidati, come in resource_access.mio-client.roles.',
   'Roles': 'Ruoli',
+  'The roles come from the identity provider': 'I ruoli arrivano dal provider di identità',
   'Test the sign-in': 'Prova l\'accesso',
   'Sign in with the provider in a new window to see the ID token it sends. Nobody is signed in and nothing is saved.': 'Accedi con il provider in una nuova finestra per vedere l\'ID token che invia. Nessuno viene fatto entrare e non si salva nulla.',
   'Save the configuration first: the test uses the saved one.': 'Salva prima la configurazione: la prova usa quella salvata.',

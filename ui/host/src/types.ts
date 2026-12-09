@@ -824,6 +824,8 @@ export interface LoginTenant {
   auth: 'local' | 'oidc'
   /** text of the button of the identity provider ("" = the default one) */
   button?: string
+  /** the roles come from the identity provider: not changed by hand (recent servers) */
+  idp_roles?: boolean
   /** theme in use for the tenant: its own or the one of the platform (recent servers) */
   theme?: string
   /** identity of the tenant on its sign-in page (recent servers) */

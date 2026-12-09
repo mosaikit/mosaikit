@@ -156,6 +156,10 @@ Per il provider di identità:
 5. **Gruppi del provider in Mosaikit** (facoltativo, con **Solo i gruppi che iniziano con**): i gruppi del
    token diventano gruppi dell'organizzazione in sola lettura, con cui condividere elementi. Un gruppo che il provider
    non invia più si svuota, non viene mai eliminato.
+
+   In un'organizzazione con un provider le persone arrivano da lì: nella scheda Persone l'Amministratore non può
+   aggiungere un Tenant Manager locale né reimpostare una password, e con i ruoli dal provider il ruolo è in sola
+   lettura (anche per il Tenant Manager). Sospendere una persona resta possibile.
 6. **Claim del token**: quali claim danno utente, nome completo, email e gruppi. Una persona è riconosciuta
    dall'issuer e dal subject del token, mai dall'email.
 7. **Salva**. Con il provider di identità gli account locali dell'organizzazione non possono più accedere (Mosaikit

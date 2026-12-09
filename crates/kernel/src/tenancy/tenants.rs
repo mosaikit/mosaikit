@@ -47,6 +47,8 @@ pub struct LoginTenant {
     pub auth: &'static str,
     /// text of the button of the identity provider ("" for the default one)
     pub button: String,
+    /// the roles come from the identity provider: they are not changed by hand
+    pub idp_roles: bool,
     /// theme in use: the one the Tenant Manager chose, otherwise the one of the platform (the
     /// sign-in page switches to it as soon as the tenant is known)
     pub theme: String,
@@ -74,6 +76,7 @@ pub async fn login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
     .fetch_all(&k.db)
     .await?;
     let oidc = crate::oidc::login_methods(k).await?;
+    let idp_roles = crate::oidc::idp_role_tenants(k).await?;
     let platform = super::levels::system_settings(k).await?;
     let defaults = super::levels::Defaults::of(k);
     Ok(rows
@@ -91,6 +94,7 @@ pub async fn login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
                 name: text("identity.name"),
                 auth: if button.is_some() { "oidc" } else { "local" },
                 button: button.cloned().unwrap_or_default(),
+                idp_roles: idp_roles.contains(&r.get::<Uuid, _>(3)),
                 theme: text("theme"),
                 logo_light: v.get("identity.logo_light").is_some_and(|x| !x.is_null()),
                 logo_dark: v.get("identity.logo_dark").is_some_and(|x| !x.is_null()),

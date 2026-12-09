@@ -561,3 +561,45 @@ async fn test_of_the_sign_in_shows_the_token_and_signs_nobody_in() {
             .unwrap();
     assert_eq!(n, 0);
 }
+
+#[tokio::test]
+async fn people_of_a_tenant_with_a_provider_are_not_managed_by_hand() {
+    let a = App::new().await;
+    a.oidc_tenant("alfa", "idp").await;
+    a.oidc_tenant("beta", "mosaikit").await;
+    let tenants = a.call(None, Method::GET, "/api/auth/tenants", None).await.json();
+    let flag = |slug: &str| {
+        tenants.as_array().unwrap().iter().find(|t| t["slug"] == slug).unwrap()["idp_roles"].clone()
+    };
+    assert_eq!((flag("alfa"), flag("beta")), (json!(true), json!(false)));
+    let admin = a.admin().await;
+
+    for (slug, refused) in [("alfa", true), ("beta", false)] {
+        let anna = a.session_of(&a.sign_in(slug, "anna.rossi").await).await;
+        let bruno = a.session_of(&a.sign_in(slug, "bruno.neri").await).await;
+        let me = a.call(Some(&bruno), Method::GET, "/api/session", None).await.json();
+        let uid = me["user"]["user_id"].as_str().unwrap().to_string();
+        let tid = me["memberships"][0]["tenant_id"].as_str().unwrap().to_string();
+        // the role: refused when it comes from the provider, changed when it is kept in Mosaikit
+        let path = format!("/api/admin/tenants/{tid}/members/{uid}/role");
+        let r = a.call(Some(&admin), Method::PUT, &path, Some(json!({ "role": "tenant_manager" }))).await;
+        let manager_path = format!("/api/t/{slug}/manage/members/{uid}/role");
+        let tm = a.call(Some(&anna), Method::PUT, &manager_path, Some(json!({ "role": "user" }))).await;
+        if refused {
+            assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::BAD_REQUEST, Some("oidc_roles")));
+            assert_eq!(tm.json()["code"].as_str().unwrap_or_default(), "oidc_roles");
+        } else {
+            assert!(r.status.is_success(), "{:?}", r.json());
+        }
+        // no new local Tenant Manager in any tenant of a provider
+        let m = a
+            .call(
+                Some(&admin),
+                Method::POST,
+                &format!("/api/admin/tenants/{tid}/managers"),
+                Some(json!({ "username": "local-tm", "display_name": "L", "email": "l@x.org", "password": PASSWORD })),
+            )
+            .await;
+        assert_eq!(m.json()["code"], json!("oidc_tenant"));
+    }
+}

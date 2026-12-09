@@ -283,7 +283,7 @@ export function AdminTenant({ id, section }: { id: string; section?: string }) {
   const confirm = useConfirm()
   const tn = tenants.data?.find((x) => x.id === id)
   const cur = section === 'users' || section === 'sign-in' || section === 'plugins' || section === 'quotas' ? section : 'details'
-  const signIn = useApi<{ enabled: boolean }>(['admin-sign-in', id], `/api/admin/tenants/${id}/sign-in`)
+  const signIn = useApi<{ enabled: boolean; roles_source?: string }>(['admin-sign-in', id], `/api/admin/tenants/${id}/sign-in`)
   const toggle = async () => {
     const next = tn!.status === 'active' && !tn!.archived_at ? 'suspended' : 'active'
     if (next === 'active' || (await confirm(t('Suspend {name}? Its people will no longer be able to sign in.', { name: tn!.name }), true))) status.mutate(next)
@@ -357,14 +357,14 @@ export function AdminTenant({ id, section }: { id: string; section?: string }) {
         ) : cur === 'quotas' ? (
           <TenantQuotasPanel id={id} />
         ) : (
-          <TenantUsers id={id} q={members} />
+          <TenantUsers id={id} q={members} oidc={!!signIn.data?.enabled} idpRoles={signIn.data?.roles_source === 'idp'} />
         )}
       </div>
     </>
   )
 }
 
-function TenantUsers({ id, q }: { id: string; q: { data?: Member[]; isLoading: boolean; error: unknown } }) {
+function TenantUsers({ id, q, oidc, idpRoles }: { id: string; q: { data?: Member[]; isLoading: boolean; error: unknown }; oidc: boolean; idpRoles: boolean }) {
   const pwMin = passwordMin(useConfig())
   const base = `/api/admin/tenants/${id}`
   const [dlg, setDlg] = useState<null | 'manager' | Member>(null)
@@ -378,10 +378,12 @@ function TenantUsers({ id, q }: { id: string; q: { data?: Member[]; isLoading: b
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xl text-sm text-muted-foreground">{t('Users and roles, never the contents: to appoint or replace a Tenant Manager and to unlock a sign-in.')}</p>
-        <Button variant="outline" onClick={() => setDlg('manager')}>
-          <Plus />
-          {t('New Tenant Manager')}
-        </Button>
+        {!oidc && (
+          <Button variant="outline" onClick={() => setDlg('manager')}>
+            <Plus />
+            {t('New Tenant Manager')}
+          </Button>
+        )}
       </div>
       <ListTable
         label={t('Members')}
@@ -412,7 +414,10 @@ function TenantUsers({ id, q }: { id: string; q: { data?: Member[]; isLoading: b
             width: 'minmax(11rem,12rem)',
             sort: (m) => m.role,
             text: (m) => (m.role === 'tenant_manager' ? t('Tenant Manager') : t('User')),
-            cell: (m) => (
+            cell: (m) =>
+              idpRoles ? (
+                <span title={t('The roles come from the identity provider')}>{m.role === 'tenant_manager' ? t('Tenant Manager') : t('User')}</span>
+              ) : (
               <Select value={m.role} onValueChange={(role) => setRole.mutate({ uid: m.user_id, role })}>
                 <SelectTrigger size="sm" aria-label={t('Role of {username}', { username: m.username })}>
                   <SelectValue />
@@ -422,7 +427,7 @@ function TenantUsers({ id, q }: { id: string; q: { data?: Member[]; isLoading: b
                   <SelectItem value="user">{t('User')}</SelectItem>
                 </SelectContent>
               </Select>
-            ),
+              ),
           },
           { key: 'status', title: t('Status'), width: 'minmax(7rem,1fr)', sort: (m) => m.status, cell: (m) => <StatusBadge status={m.status} /> },
           {
@@ -431,7 +436,7 @@ function TenantUsers({ id, q }: { id: string; q: { data?: Member[]; isLoading: b
             hideTitle: true,
             width: '3rem',
             cell: (m) =>
-              !m.is_guest && (
+              !m.is_guest && !oidc && (
                 <Button variant="ghost" size="icon" aria-label={t('Reset the password of {username}', { username: m.username })} onClick={() => setDlg(m)}>
                   <KeyRound />
                 </Button>

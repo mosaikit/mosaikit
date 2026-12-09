@@ -355,6 +355,7 @@ pub(super) async fn set_role_in(
     user_id: Uuid,
     role: Role,
 ) -> Result<()> {
+    crate::oidc::refuse_role_change(k, tenant).await?;
     let current =
         member_role(k, tenant, user_id).await?.ok_or_else(|| Error::not_found("member not found"))?;
     if current == Role::TenantManager && role == Role::User && managers_count(k, tenant).await? <= 1 {
