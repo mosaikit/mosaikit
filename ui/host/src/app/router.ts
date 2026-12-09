@@ -89,6 +89,26 @@ export function personal(r: Route, page: 'account' | 'notifications', section?: 
   return r.area === 'tenant' ? to.tenant(r.tenant, page, section) : to.admin(page, section)
 }
 
+/**
+ * The address to open after sign-in, from the `return` parameter of the page address (`?return=%23%2Ft%2Falfa%2Fp%2Fx`).
+ * Same origin only: a hash route (`#/...`), or an absolute address of this origin that ends in one. Anything else is ignored.
+ */
+export function returnTarget(search: string, origin: string): string | null {
+  const raw = new URLSearchParams(search).get('return')
+  if (!raw) return null
+  let hash = raw
+  if (!raw.startsWith('#')) {
+    try {
+      const u = new URL(raw, origin)
+      if (u.origin !== origin) return null
+      hash = u.hash
+    } catch {
+      return null
+    }
+  }
+  return /^#\/(?!\/)/.test(hash) && !/^#\/(login|reset)(\/|$)/.test(hash) ? hash : null
+}
+
 export function go(hash: string) {
   if (window.location.hash !== hash) window.location.hash = hash
 }
