@@ -1855,7 +1855,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-db"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "chrono",
  "hex",
@@ -1874,7 +1874,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-desktop"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "clap",
  "mosaikit-kernel",
@@ -1892,7 +1892,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-kernel"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-mskp"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -1952,7 +1952,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-plugin-cli"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1979,7 +1979,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-product-cli"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-runtime"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "serde_json",
  "thiserror 2.0.21",
@@ -2007,7 +2007,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-server"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2043,7 +2043,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-sidecars"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "anyhow",
  "serde",
@@ -2052,7 +2052,7 @@ dependencies = [
 
 [[package]]
 name = "mosaikit-sql-guard"
-version = "1.5.1"
+version = "1.5.2"
 dependencies = [
  "sqlparser",
  "thiserror 2.0.21",
