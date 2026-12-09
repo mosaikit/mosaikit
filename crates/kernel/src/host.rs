@@ -468,9 +468,7 @@ impl KernelHost {
         let k = self.kernel.clone().ok_or_else(|| Coded("internal", "kernel not available".into()))?;
         let c = self.user().map_err(|m| Coded("permission_denied", m))?;
         let (plugin, allowed) = (self.plugin_id.clone(), self.resources_read.clone());
-        self.rt
-            .block_on(crate::visibility::of_from_logic(&k, &c, &plugin, &allowed, req))
-            .map_err(coded_of)
+        self.rt.block_on(crate::visibility::of_from_logic(&k, &c, &plugin, &allowed, req)).map_err(coded_of)
     }
 }
 
