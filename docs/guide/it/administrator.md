@@ -146,9 +146,10 @@ Per il provider di identità:
    uscita, logout back-channel e front-channel), verde, avviso o rossa con il motivo.
 4. **Da dove arrivano i ruoli**:
    - **Gestiti in Mosaikit**: il provider dice solo chi è la persona; i ruoli li dà il Tenant Manager.
-   - **Gestiti dal provider di identità**: il ruolo si legge dai gruppi del token a ogni accesso (**Gruppi dei
-     Tenant Manager**, **Gruppi degli User**; vuoti: chiunque il provider lasci entrare è User). Una persona
-     che non è in nessun gruppo ammesso viene rifiutata.
+   - **Gestiti dal provider di identità**: il ruolo si legge dai gruppi del token a ogni accesso (la tabella
+     **Ruoli del provider**: ogni riga è un valore del token, dal claim **Ruoli** o dai gruppi, e il ruolo che dà,
+     Tenant Manager o User; senza righe User tutti gli altri sono User). Una persona senza nessun valore degli User
+     viene rifiutata.
 5. **Gruppi del provider in Mosaikit** (facoltativo, con **Solo i gruppi che iniziano con**): i gruppi del
    token diventano gruppi dell'organizzazione in sola lettura, con cui condividere elementi. Un gruppo che il provider
    non invia più si svuota, non viene mai eliminato.

@@ -17,6 +17,8 @@ import { cn } from '@/lib/utils'
 import { useAction, useApi, useConfirm } from './core.ts'
 import { t } from './i18n.ts'
 import { ErrorBox, Loading, SaveBar } from './kit.tsx'
+import { RoleMap } from './RoleMap.tsx'
+import { listsOf, rowsOf, type RoleRow } from './roleMapLists.ts'
 
 /** The configuration as the server shows it (never the client secret). */
 export interface OidcView {
@@ -50,8 +52,8 @@ export interface OidcView {
 }
 
 interface Draft extends Omit<OidcView, 'manager_groups' | 'user_groups'> {
-  manager_groups: string
-  user_groups: string
+  /** values of the token → roles of Mosaikit: the two lists of the server as a table */
+  role_rows: RoleRow[]
   /** new secret: '' keeps the stored one */
   secret: string
   /** remove the stored secret */
@@ -77,14 +79,8 @@ const STEP_LABEL: Record<string, string> = {
 }
 
 function draftOf(v: OidcView): Draft {
-  return { ...v, manager_groups: v.manager_groups.join(', '), user_groups: v.user_groups.join(', '), secret: '', remove_secret: false }
+  return { ...v, role_rows: rowsOf(v.manager_groups, v.user_groups), secret: '', remove_secret: false }
 }
-
-const list = (s: string) =>
-  s
-    .split(',')
-    .map((x) => x.trim())
-    .filter(Boolean)
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -147,8 +143,7 @@ export function SignInSettings({ id }: { id: string }) {
         scopes: x.scopes,
         button_text: x.button_text,
         roles_source: x.roles_source,
-        manager_groups: list(x.manager_groups),
-        user_groups: list(x.user_groups),
+        ...listsOf(x.role_rows),
         claim_username: x.claim_username,
         claim_name: x.claim_name,
         claim_email: x.claim_email,
@@ -328,14 +323,9 @@ export function SignInSettings({ id }: { id: string }) {
                 />
               </div>
               {cur.roles_source === 'idp' && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="oi-mg" label={t('Groups of the Tenant Managers')} hint={t('Separated by commas.')}>
-                    <Input id="oi-mg" value={cur.manager_groups} onChange={(e) => set({ manager_groups: e.target.value })} />
-                  </Field>
-                  <Field id="oi-ug" label={t('Groups of the Users')} hint={t('Empty: everybody the provider lets in is a User.')}>
-                    <Input id="oi-ug" value={cur.user_groups} onChange={(e) => set({ user_groups: e.target.value })} />
-                  </Field>
-                </div>
+                <Field id="oi-map" label={t('Roles of the provider')}>
+                  <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
+                </Field>
               )}
               <div className="grid gap-3 rounded-lg border p-3">
                 <div className="flex items-start justify-between gap-4">
