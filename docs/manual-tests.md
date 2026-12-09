@@ -1522,6 +1522,13 @@ The official layout `layout-studio` (mosaikit-plugins): indigo band, grey sideba
 | LST-06 | Studio: close the sidebar with the button in the band, with and without «names under the icons» (Account › Appearance) | The line of the brand block and the one of the sidebar are one continuous line, open (240 px) and closed (60 px); the closed bar has one icon for each group (3D) and, with the names on, the name under each icon; a group opens its apps in a menu at the side | manual |
 | OVR-30 | Tenant Manager: open the Overview with some history (people signed in over two months, public links, access requests, invitations, notifications) | Three columns: Waiting for you (total, bar with a segment for each kind, a row for each with its button), Active people (figure over members, change against last month, area chart), Recent activity (a column for each day and the latest events); For you (wide, with the map of the last five weeks) beside Usage (a line for each figure); the hero has the eyebrow, the headline and two buttons under the text | manual |
 | LST-05 | Plugins › Layouts › Studio | The card shows the pictures, the text and the credit of the icons (3dicons.co, CC0) | Manual |
+## Return address and own-list visibility (1.5.1)
+
+| Id | Check | Expected | Twin |
+|---|---|---|---|
+| RT-01 | Open `<server>/?return=%23%2Ft%2F<tenant>%2Fp%2F<plugin id>#/login/<tenant>` signed out, sign in | After the sign-in the page of that app opens, not the tenant home; the address loses `?return=`. A `return` of another origin, `//host`, `javascript:` or a `#/login` route is ignored (the home opens) | vitest `returntarget.test.ts` |
+| RT-02 | In a plugin whose own list command calls `ctx.resources().visibility(ids)` (Geoportal), share one item with a person, with all members and by public link | The list shows the exact badge (Shared, Organization, Public) for items the person only reads too; an id of another plugin or one the person cannot see gets none | kernel `visibility.rs` |
+
 ## Restricted access
 
 A person limited to one app, or to one item of an app, with no sidebar and no Home (docs/shell-scope-plan.md). Set by the Tenant Manager in Settings › Identity and appearance › Navigation › Restricted access.

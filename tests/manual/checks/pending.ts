@@ -4,6 +4,8 @@
 import type * as L from '../lib.ts'
 
 const REASON: Record<string, string> = {
+  "RT-01": "automated twin: ui/host/src/app/returntarget.test.ts (the rules); the sign-in itself by hand",
+  "RT-02": "automated at the kernel: crates/kernel/tests/visibility.rs (resource.visibility); the badge in a plugin list is checked in the distribution that uses it",
   "RA-01": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the card and the assignment)",
   "RA-02": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (shell without sidebar, route guard)",
   "RA-03": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the server refuses the other apps); kernel test crates/kernel/tests/shell_scope.rs",
