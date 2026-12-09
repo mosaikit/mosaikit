@@ -5,6 +5,15 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.2
+
+### Features
+
+- OIDC roles as a table: in Sign-in › Where roles come from, with **Managed by the identity provider**, a table of the roles of the provider maps a value of the token (a role or a group, as the token carries it) to Tenant Manager or User, rows added and removed. The claim of the roles sits with the table. It replaces the two fields of groups; saved configurations show up as rows, and the API still takes `manager_groups` and `user_groups`.
+- Sign-in tab in sections: where roles come from (with the roles of the provider), groups of the provider in Mosaikit (the claim of the groups sits under the switch, and takes nested claims such as `resource_access.my-client.groups`), and claims of the token.
+- New tenant with a provider (OIDC): the Roles step asks the roles of the provider (at least one value that makes a Tenant Manager), or, with roles managed in Mosaikit, only the usernames of the initial managers. The name of the step stands out in the wizard.
+- The log says when the claim of the roles is not in the ID token of the provider (the usual cause of a Tenant Manager signing in as a User), listing the names of the claims it has, never their values.
+
 ## 1.5.1
 
 ### Fixes and small additions

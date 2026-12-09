@@ -4,6 +4,15 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.2
+
+### Funzionalità
+
+- Ruoli OIDC in una tabella: in Accesso › Da dove arrivano i ruoli, con **Gestiti dal provider di identità**, una tabella dei ruoli del provider associa un valore del token (un ruolo o un gruppo, come lo porta il token) a Tenant Manager o Utente, con righe da aggiungere e togliere. Il claim dei ruoli sta con la tabella. Sostituisce i due campi dei gruppi; le configurazioni salvate compaiono come righe, e l'API accetta ancora `manager_groups` e `user_groups`.
+- La scheda Accesso in sezioni: da dove arrivano i ruoli (con i ruoli del provider), gruppi del provider in Mosaikit (il claim dei gruppi sta sotto l'interruttore e accetta claim annidati come `resource_access.my-client.groups`) e claim del token.
+- Nuova organizzazione con provider (OIDC): il passo Ruoli chiede i ruoli del provider (almeno un valore che dà il ruolo di Tenant Manager) oppure, con i ruoli gestiti in Mosaikit, solo i nomi utente dei gestori iniziali. Nella procedura guidata il nome del passo è in evidenza.
+- Il log segnala quando il claim dei ruoli non è nell'ID token del provider (la causa più comune di un Tenant Manager che entra come Utente), con l'elenco dei nomi dei claim presenti e mai i loro valori.
+
 ## 1.5.1
 
 ### Correzioni e piccole aggiunte
