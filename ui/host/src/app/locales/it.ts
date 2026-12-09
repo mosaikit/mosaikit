@@ -1746,6 +1746,8 @@ export const IT: Record<string, string> = {
   'Groups of the provider in Mosaikit': 'Gruppi del provider in Mosaikit',
   'The groups of the token become groups of the tenant at every sign-in, to share items with. Only the provider changes them; a group it no longer sends empties, it is never deleted.': 'I gruppi del token diventano gruppi dell’organizzazione a ogni accesso, per condividere elementi. Li cambia solo il provider; un gruppo che non invia più si svuota, non viene mai eliminato.',
   'Only the groups starting with': 'Solo i gruppi che iniziano con',
+  'Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.': 'Vuoto: il claim dei gruppi. I punti entrano negli oggetti annidati, come in resource_access.mio-client.roles.',
+  'Roles': 'Ruoli',
   'Empty: every group of the token.': 'Vuoto: tutti i gruppi del token.',
   'From the identity provider': 'Dal provider di identità',
   'Only the identity provider changes it': 'Lo cambia solo il provider di identità',
