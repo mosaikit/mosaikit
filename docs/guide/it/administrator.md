@@ -143,7 +143,10 @@ Per il provider di identità:
    ne vedono solo gli ultimi caratteri), **Scope**, **Testo del pulsante** (la pagina di accesso mostra
    «Accedi con …»).
 3. **Verifica la configurazione**: una riga per ogni verifica (documento di discovery, PKCE, chiavi di firma,
-   uscita, logout back-channel e front-channel), verde, avviso o rossa con il motivo.
+   uscita, logout back-channel e front-channel), verde, avviso o rossa con il motivo. **Prova l'accesso** (dopo
+   aver salvato) apre il provider in una finestra a parte: accedi con una persona di prova e Mosaikit mostra i claim
+   dell'ID token come li ha inviati il provider, il nome utente, il ruolo e i gruppi che darebbe. Nessuno viene
+   fatto entrare, nessun account viene creato e non si salva nulla.
 4. **Da dove arrivano i ruoli**:
    - **Gestiti in Mosaikit**: il provider dice solo chi è la persona; i ruoli li dà il Tenant Manager.
    - **Gestiti dal provider di identità**: il ruolo si legge dai gruppi del token a ogni accesso (la tabella

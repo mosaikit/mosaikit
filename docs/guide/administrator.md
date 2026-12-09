@@ -135,7 +135,10 @@ For the identity provider:
 2. Fill **Address of the provider (issuer)**, **Client id**, **Client secret** (stored encrypted, then only its
    last characters show), **Scopes**, **Text of the button** (the sign-in page shows «Sign in with …»).
 3. **Check the configuration**: one line per check (discovery document, PKCE, signing keys, sign-out,
-   back-channel and front-channel logout), green, warning or red with the reason.
+   back-channel and front-channel logout), green, warning or red with the reason. **Test the sign-in** (after
+   saving) opens the provider in a window of its own: sign in with a test person and Mosaikit shows the claims of
+   the ID token as the provider sent them, the username, the role and the groups it would give. Nobody is signed
+   in, no account is made and nothing is saved.
 4. **Where roles come from**:
    - **Managed in Mosaikit**: the provider only says who the person is; the Tenant Manager gives roles.
    - **Groups of the identity provider**: the role is read from the groups of the token at every sign-in

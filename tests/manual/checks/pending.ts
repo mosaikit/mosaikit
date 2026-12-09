@@ -6,6 +6,8 @@ import type * as L from '../lib.ts'
 const REASON: Record<string, string> = {
   "FSP-01": "automated twin: tests/e2e/specs/48-files-share-page.spec.ts",
   "FSP-02": "automated twin: tests/e2e/specs/48-files-share-page.spec.ts; vitest files/ui sharepage.test.ts in mosaikit-plugins",
+  "TK-01": "automated at the server: crates/server/tests/oidc.rs (test_of_the_sign_in_shows_the_token_and_signs_nobody_in); the window and the dialog by hand",
+  "TK-02": "by hand: needs a provider whose ID token lacks the claim",
   "RT-01": "automated twin: ui/host/src/app/returntarget.test.ts (the rules); the sign-in itself by hand",
   "RT-02": "automated at the kernel: crates/kernel/tests/visibility.rs (resource.visibility); the badge in a plugin list is checked in the distribution that uses it",
   "RA-01": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the card and the assignment)",

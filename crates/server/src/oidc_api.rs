@@ -24,10 +24,12 @@ const FLOW_COOKIE: &str = "msk_oidc";
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/auth/oidc/{slug}/start", get(start))
+        .route("/api/auth/oidc/{slug}/test", get(test_start))
         .route("/api/auth/oidc/{slug}/callback", get(callback))
         .route("/api/auth/oidc/{slug}/backchannel-logout", post(backchannel))
         .route("/api/auth/oidc/{slug}/frontchannel-logout", get(frontchannel))
         .route("/api/admin/tenants/{id}/sign-in", get(a_config).put(a_set_config))
+        .route("/api/admin/tenants/{id}/sign-in/test-result", get(a_test_result))
         .route("/api/admin/oidc/check", post(a_check))
 }
 
@@ -83,6 +85,44 @@ async fn start(State(s): State<AppState>, Path(slug): Path<String>, Query(q): Qu
     }
 }
 
+/// A small page for the window of a test: no script, nothing cached, the flow cookie cleared.
+fn test_page(s: &AppState, text: &str) -> Response {
+    let mut res = (
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, "text/html; charset=utf-8")],
+        format!("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Sign-in test</title><p>{text}</p></html>"),
+    )
+        .into_response();
+    let h = res.headers_mut();
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+        ),
+    );
+    h.append(header::SET_COOKIE, flow_cookie(s, None));
+    res
+}
+
+/// Starts a test of the sign-in of a tenant (Administrator): the provider, then the token shown in the app.
+async fn test_start(State(s): State<AppState>, Auth(u): Auth, Path(slug): Path<String>) -> Response {
+    match oidc::begin_test(&s.k, &u, &slug).await {
+        Ok(b) => {
+            let mut res = redirect(&b.url);
+            res.headers_mut().append(header::SET_COOKIE, flow_cookie(&s, Some(&b.cookie)));
+            res
+        }
+        Err(e) => {
+            tracing::warn!("OIDC test of {slug} not started: {}", e.message);
+            test_page(
+                &s,
+                "The test could not start: save the configuration with the sign-in on, then try again.",
+            )
+        }
+    }
+}
+
 /// Return from the provider: session and cookie, then the app; on error the sign-in page.
 async fn callback(
     State(s): State<AppState>,
@@ -92,6 +132,11 @@ async fn callback(
     parts: Parts,
 ) -> Response {
     let flow = cookie(&parts, FLOW_COOKIE);
+    if oidc::flow_test_admin(&s.k, flow.as_deref()).is_some() {
+        // a test of the Administrator: the token is kept for the page that started it, nobody signs in
+        oidc::finish_test(&s.k, &slug, flow.as_deref(), &cb).await;
+        return test_page(&s, "Test done. You can close this window.");
+    }
     match oidc::finish(&s.k, &slug, flow.as_deref(), &cb, &ip).await {
         Ok(lr) => {
             let mut res = redirect(&format!("{}/#/t/{}", s.k.cfg.app_url, slug.trim().to_lowercase()));
@@ -188,6 +233,18 @@ async fn a_set_config(
     Json(i): Json<oidc::OidcInput>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(json!(oidc::set_config(&s.k, &u, uuid(&id)?, &i).await?)))
+}
+
+/// The result of the last test of the Administrator on the tenant, once; `pending` while there is none.
+async fn a_test_result(
+    State(s): State<AppState>,
+    Auth(u): Auth,
+    Path(id): Path<String>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(match oidc::take_test(&s.k, &u, uuid(&id)?)? {
+        Some(r) => json!({ "pending": false, "result": r }),
+        None => json!({ "pending": true }),
+    }))
 }
 
 #[derive(Deserialize)]

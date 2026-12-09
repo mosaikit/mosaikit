@@ -1530,6 +1530,13 @@ The official layout `layout-studio` (mosaikit-plugins): indigo band, grey sideba
 | RT-01 | Open `<server>/?return=%23%2Ft%2F<tenant>%2Fp%2F<plugin id>#/login/<tenant>` signed out, sign in | After the sign-in the page of that app opens, not the tenant home; the address loses `?return=`. A `return` of another origin, `//host`, `javascript:` or a `#/login` route is ignored (the home opens) | vitest `returntarget.test.ts` |
 | RT-02 | In a plugin whose own list command calls `ctx.resources().visibility(ids)` (Geoportal), share one item with a person, with all members and by public link | The list shows the exact badge (Shared, Organization, Public) for items the person only reads too; an id of another plugin or one the person cannot see gets none | kernel `visibility.rs` |
 
+## Test of the sign-in (1.5.3)
+
+| Id | Check | Expected | Twin |
+|---|---|---|---|
+| TK-01 | As Administrator: a tenant with the provider saved, tab Sign-in › **Test the sign-in** (disabled while there are unsaved changes), sign in as Anna Rossi in the window | The window says the test is done and closes; a dialog «ID token of the test» lists username, the role it would get (Tenant Manager for `mosaikit-managers`), the values found in the roles claim, the groups, and the JSON of the claims with Copy; nobody is signed in and no account of Anna exists in the tenant | crates/server/tests/oidc.rs `test_of_the_sign_in_shows_the_token_and_signs_nobody_in` |
+| TK-02 | Same test with a roles claim that the ID token does not carry | The role shows «Refused: no allowed value» (or User when no User value is set) and the values found are «None»: the claims listed show where the claim really is | by hand |
+
 ## Sharing page of Documents (1.5.1)
 
 | Id | Check | Expected | Twin |
