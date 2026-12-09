@@ -53,7 +53,7 @@ export function RoleMap({ rows, onChange, error, id }: { rows: RoleRow[]; onChan
           {error}
         </p>
       ) : (
-        <p className="text-xs text-muted-foreground">{t('A person with none of the User values is refused; with no User value everybody else is a User.')}</p>
+        <p className="text-xs text-muted-foreground">{t('With a Tenant Manager value, a person is a Tenant Manager. If there are User rows, only people with one of those values can sign in; with none, everybody else signs in as a User.')}</p>
       )}
     </div>
   )

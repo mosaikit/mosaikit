@@ -1749,7 +1749,7 @@ export const IT: Record<string, string> = {
   'Role in Mosaikit': 'Ruolo in Mosaikit',
   'Remove the row': 'Togli la riga',
   'Add a role': 'Aggiungi un ruolo',
-  'A person with none of the User values is refused; with no User value everybody else is a User.': 'Chi non ha nessun valore degli Utenti è rifiutato; senza valori degli Utenti, tutti gli altri sono Utenti.',
+  'With a Tenant Manager value, a person is a Tenant Manager. If there are User rows, only people with one of those values can sign in; with none, everybody else signs in as a User.': 'Chi ha un valore da Gestore è Gestore. Se ci sono righe Utente, può entrare solo chi ha uno di quei valori; se non ce ne sono, tutti gli altri entrano come Utenti.',
   'Add at least one value that makes a Tenant Manager': 'Aggiungi almeno un valore che dà il ruolo di Gestore',
   'Tenant {name} created': 'Organizzazione {name} creata',
   'The tenant has no local account. Name who becomes Tenant Manager at the first sign-in: after that, the Tenant Managers give the roles.': 'L\'organizzazione non ha account locali. Indica chi diventa Gestore al primo accesso: poi i Gestori assegnano i ruoli.',
