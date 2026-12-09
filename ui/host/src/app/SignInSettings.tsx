@@ -338,9 +338,6 @@ export function SignInSettings({ id }: { id: string }) {
               <CardTitle>{t('Groups of the provider in Mosaikit')}</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
-              <Field id="oi-cg" label={t('Claim of the groups')} hint={t('Dots walk into nested objects, as in resource_access.my-client.groups.')}>
-                <Input id="oi-cg" className="font-mono" placeholder="groups" value={cur.claim_groups} onChange={(e) => set({ claim_groups: e.target.value })} />
-              </Field>
               <div className="grid gap-3">
                 <div className="flex items-start justify-between gap-4">
                   <Label htmlFor="oi-sync" className="grid gap-1">
@@ -351,9 +348,14 @@ export function SignInSettings({ id }: { id: string }) {
                   <Switch id="oi-sync" checked={cur.sync_groups} onCheckedChange={(on) => set({ sync_groups: on })} />
                 </div>
                 {cur.sync_groups && (
+                  <>
+                  <Field id="oi-cg" label={t('Claim of the groups')} hint={t('Dots walk into nested objects, as in resource_access.my-client.groups.')}>
+                    <Input id="oi-cg" className="font-mono" placeholder="groups" value={cur.claim_groups} onChange={(e) => set({ claim_groups: e.target.value })} />
+                  </Field>
                   <Field id="oi-prefix" label={t('Only the groups starting with')} hint={t('Empty: every group of the token.')}>
                     <Input id="oi-prefix" className="font-mono" value={cur.group_prefix} onChange={(e) => set({ group_prefix: e.target.value })} />
                   </Field>
+                  </>
                 )}
               </div>
             </CardContent>
