@@ -1006,6 +1006,21 @@ fn claim_value<'a>(claims: &'a Value, name: &str) -> Option<&'a Value> {
     Some(cur)
 }
 
+/// The names of the claims of a token, the first level of the objects included (`resource_access.my-client`):
+/// for a log that tells where a claim is, never what it says.
+fn claim_names(claims: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(o) = claims.as_object() {
+        for (k, v) in o {
+            match v.as_object() {
+                Some(inner) => out.extend(inner.keys().map(|i| format!("{k}.{i}"))),
+                None => out.push(k.clone()),
+            }
+        }
+    }
+    out
+}
+
 fn claim_str(claims: &Value, name: &str) -> Option<String> {
     claim_value(claims, name).and_then(Value::as_str).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
@@ -1070,6 +1085,14 @@ async fn person(k: &Kernel, tenant: Uuid, s: &Settings, id: &Identity) -> Result
     let role = if s.roles_source == "idp" {
         let from = if s.claim_roles.is_empty() { &s.claim_groups } else { &s.claim_roles };
         let groups = claim_groups(claims, from);
+        if groups.is_empty() {
+            // the usual cause: the provider does not put the claim in the ID token (only in the access token)
+            tracing::warn!(
+                "oidc: the claim '{from}' is not in the ID token of {}: its claims are {:?}",
+                id.subject,
+                claim_names(claims)
+            );
+        }
         Some(role_from_groups(&groups, &s.manager_groups, &s.user_groups).ok_or_else(|| {
             Error::forbidden("your account of the identity provider is not in a group allowed in this tenant")
                 .with_code("oidc_no_role")
