@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { setLanguageContext, setLang, languageLabel, t, useLang, useLanguages, type Lang } from './i18n.ts'
-import { go, to } from './router.ts'
+import { go, returnTarget, to } from './router.ts'
 import { AppMark } from './Shell.tsx'
 import { registerThemes, setDefaultMode, setPreset, setTheme, useTheme, type CustomTheme, type Mode } from './theme.ts'
 import { MaintenanceNotice } from './pages/operations.tsx'
@@ -105,7 +105,12 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
   const enter = (s: Session) => {
     setCsrf(s.csrf)
     qc.setQueryData(['session'], s)
-    if (s.user.is_system_admin) go(to.admin())
+    const back = returnTarget(window.location.search, window.location.origin)
+    if (back) {
+      // `return` is read once: the address goes back to the clean one, then to the page asked
+      window.history.replaceState(null, '', window.location.pathname)
+      go(back)
+    } else if (s.user.is_system_admin) go(to.admin())
     else go(to.tenant(s.memberships.find((m) => m.is_home)?.slug ?? s.user.home_tenant_slug))
   }
   return (
