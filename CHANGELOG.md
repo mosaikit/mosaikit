@@ -13,6 +13,8 @@ in step).
 - Sign-in tab in sections: where roles come from (with the roles of the provider), groups of the provider in Mosaikit (the claim of the groups sits under the switch, and takes nested claims such as `resource_access.my-client.groups`), and claims of the token.
 - New tenant with a provider (OIDC): the Roles step asks the roles of the provider (at least one value that makes a Tenant Manager), or, with roles managed in Mosaikit, only the usernames of the initial managers. The name of the step stands out in the wizard.
 - The log says when the claim of the roles is not in the ID token of the provider (the usual cause of a Tenant Manager signing in as a User), listing the names of the claims it has, never their values.
+- Test of the sign-in (Sign-in tab › **Test the sign-in**): the Administrator signs in at the provider in a window of its own and Mosaikit shows the claims of the ID token, the username, the role and the groups they would give. Nobody is signed in and nothing is saved.
+- Tenants with an identity provider: the Administrator's people tab has no «New Tenant Manager» and no password reset, and with the roles from the provider the role is read-only (also for the Tenant Manager; the server refuses with `oidc_roles`). Suspending a person still works.
 
 ## 1.5.1
 
