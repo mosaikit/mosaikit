@@ -42,6 +42,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { passwordMin, useAction, useApi, useConfig, useConfirm } from '../core.ts'
 import { fmtDay, fmtNumber, t } from '../i18n.ts'
+import { RoleMap } from '../RoleMap.tsx'
+import { listsOf, type RoleRow } from '../roleMapLists.ts'
 import { Empty, ErrorBox, Kpi, Loading, PageHeader, PasswordStrength, Pills, SaveBar, Sections, Sliced } from '../kit.tsx'
 import { ListTable } from '../ListTable.tsx'
 import { go, to } from '../router.ts'
@@ -126,10 +128,9 @@ interface Wizard {
   client_id: string
   client_secret: string
   roles_source: 'mosaikit' | 'idp'
-  /** roles of the provider: claim, groups of the Tenant Managers and of the Users (comma separated) */
+  /** roles of the provider: the claim and the table of values → roles of Mosaikit */
   claim_roles: string
-  idp_manager_groups: string
-  idp_user_groups: string
+  role_rows: RoleRow[]
   /** roles managed in Mosaikit: who is Tenant Manager at the first sign-in (comma separated) */
   first_manager_users: string
   manager_username: string
@@ -150,8 +151,7 @@ const EMPTY: Wizard = {
   client_secret: '',
   roles_source: 'mosaikit',
   claim_roles: '',
-  idp_manager_groups: '',
-  idp_user_groups: '',
+  role_rows: [{ value: '', role: 'tenant_manager' }],
   first_manager_users: '',
   manager_username: '',
   manager_display_name: '',
@@ -227,7 +227,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
   if (w.oidc && !w.client_id.trim()) errs.client_id = required
   if (w.oidc) {
     // a tenant with a provider has no local Tenant Manager: somebody must get the role at the first sign-in
-    if (w.roles_source === 'idp' && !commaList(w.idp_manager_groups).length) errs.idp_manager_groups = required
+    if (w.roles_source === 'idp' && !listsOf(w.role_rows).manager_groups.length) errs.role_map = t('Add at least one value that makes a Tenant Manager')
     if (w.roles_source === 'mosaikit' && !commaList(w.first_manager_users).length) errs.first_manager_users = required
   } else {
     if (!w.manager_username.trim()) errs.manager_username = required
@@ -238,7 +238,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
     if (!w.manager_password2) errs.manager_password2 = required
     else if (w.manager_password2 !== w.manager_password) errs.manager_password2 = t('The two passwords are not the same')
   }
-  const stepFields = [['name', 'slug', 'trial_until'], ['issuer', 'client_id'], w.oidc ? ['idp_manager_groups', 'first_manager_users'] : ['manager_username', 'manager_email', 'manager_password', 'manager_password2'], []]
+  const stepFields = [['name', 'slug', 'trial_until'], ['issuer', 'client_id'], w.oidc ? ['role_map', 'first_manager_users'] : ['manager_username', 'manager_email', 'manager_password', 'manager_password2'], []]
   const valid = stepFields.map((f) => f.every((k) => !errs[k]))
   const touch = (k: string) => setTouched((s) => new Set(s).add(k))
   const err = (k: string) => (errs[k] && (touched.has(k) || tried.has(step)) ? errs[k] : undefined)
@@ -267,8 +267,8 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
           client_secret: w.client_secret || undefined,
           roles_source: w.roles_source,
           claim_roles: w.roles_source === 'idp' ? w.claim_roles.trim() : '',
-          manager_groups: w.roles_source === 'idp' ? commaList(w.idp_manager_groups) : [],
-          user_groups: w.roles_source === 'idp' ? commaList(w.idp_user_groups) : [],
+          manager_groups: w.roles_source === 'idp' ? listsOf(w.role_rows).manager_groups : [],
+          user_groups: w.roles_source === 'idp' ? listsOf(w.role_rows).user_groups : [],
           first_manager_users: w.roles_source === 'mosaikit' ? commaList(w.first_manager_users) : [],
         })
       }
@@ -288,7 +288,12 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('New tenant')}</DialogTitle>
-          <DialogDescription>{t('Step {n} of {total}: {name}', { n: step + 1, total: steps.length, name: steps[step] })}</DialogDescription>
+          <DialogDescription>
+            {/* the name of the step stands out: it is the placeholder of the same text, so no new key */}
+            {t('Step {n} of {total}: {name}', { n: step + 1, total: steps.length, name: '@@step@@' })
+              .split('@@step@@')
+              .flatMap((part, i) => (i === 0 ? [part] : [<b key="step-name" className="text-base font-semibold text-foreground">{steps[step]}</b>, part]))}
+          </DialogDescription>
         </DialogHeader>
         <ol className="flex gap-1" aria-label={t('Steps')}>
           {steps.map((s, i) => (
@@ -425,14 +430,9 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   <Field id="nt-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
                     <Input id="nt-cr" className="font-mono" placeholder="groups" value={w.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Field id="nt-mg" label={t('Groups of the Tenant Managers')} required error={err('idp_manager_groups')} hint={t('Separated by commas.')}>
-                      <Input id="nt-mg" name="idp_manager_groups" className="font-mono" aria-required aria-invalid={bad('idp_manager_groups')} onBlur={() => touch('idp_manager_groups')} value={w.idp_manager_groups} onChange={(e) => set({ idp_manager_groups: e.target.value })} />
-                    </Field>
-                    <Field id="nt-ug" label={t('Groups of the Users')} hint={t('Empty: everybody the provider lets in is a User.')}>
-                      <Input id="nt-ug" className="font-mono" value={w.idp_user_groups} onChange={(e) => set({ idp_user_groups: e.target.value })} />
-                    </Field>
-                  </div>
+                  <Field id="nt-map" label={t('Roles of the provider')} required>
+                    <RoleMap id="nt-map" rows={w.role_rows} onChange={(role_rows) => set({ role_rows })} error={err('role_map')} />
+                  </Field>
                 </>
               )}
               <p className="text-xs text-muted-foreground">{t('Roles, groups and the check of the configuration are on the Sign-in tab of the tenant.')}</p>
@@ -477,7 +477,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   {!w.oidc
                     ? w.manager_display_name || w.manager_username
                     : w.roles_source === 'idp'
-                      ? t('Groups of the identity provider') + ` · ${commaList(w.idp_manager_groups).join(', ')}`
+                      ? t('Groups of the identity provider') + ` · ${listsOf(w.role_rows).manager_groups.join(', ')}`
                       : t('Managed in Mosaikit') + ` · ${commaList(w.first_manager_users).join(', ')}`}
                 </dd>
               </dl>

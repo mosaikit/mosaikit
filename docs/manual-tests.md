@@ -328,7 +328,7 @@ cannot sign in. At the end put it back to local accounts (P8-14).
 | P8-02 | Choose Identity provider (OIDC); issuer `http://127.0.0.1:5556`, client id `mosaikit`, client secret `fake-secret`, text of the button «Test provider» | The addresses to register appear (return, back-channel logout, after the sign-out) with a copy button |
 | P8-03 | **Check the configuration** | Every line green: discovery document, PKCE (S256), signing keys, sign-out at the provider, back-channel logout |
 | P8-04 | Same check with issuer `http://127.0.0.1:1` | A red line with the reason, no raw code |
-| P8-05 | Where roles come from: Groups of the identity provider; Tenant Managers `mosaikit-managers`, Users `mosaikit-users`; Save | A confirmation says the local account can no longer sign in; then «Sign-in saved»; the secret shows only its last four characters |
+| P8-05 | Where roles come from: Groups of the identity provider; Roles of the provider table: `mosaikit-managers` → Tenant Manager, `mosaikit-users` → User (Add a role twice); Save | A confirmation says the local account can no longer sign in; then «Sign-in saved»; the secret shows only its last four characters |
 | P8-06 | Sign out; open `#/login/prova-oidc` | A button «Sign in with Test provider», no username and password |
 | P8-07 | Click it, then «Sign in as Anna Rossi» on the page of the provider | Back in Mosaikit, in *Prova OIDC*, as Tenant Manager (Manage in the sidebar) |
 | P8-08 | Account › Sign-in and security | «Identity provider of the tenant (OIDC)», no Change password |

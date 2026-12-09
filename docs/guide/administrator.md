@@ -139,8 +139,9 @@ For the identity provider:
 4. **Where roles come from**:
    - **Managed in Mosaikit**: the provider only says who the person is; the Tenant Manager gives roles.
    - **Groups of the identity provider**: the role is read from the groups of the token at every sign-in
-     (**Groups of the Tenant Managers**, **Groups of the Users**; empty: everybody the provider lets in is a
-     User). A person in no allowed group is refused.
+     (the **Roles of the provider** table: each row is a value of the token, from the **Roles** claim or the
+     groups, and the role it gives, Tenant Manager or User; with no User row everybody else is a User). A person
+     with none of the User values is refused.
 5. **Groups of the provider in Mosaikit** (optional, with **Only the groups starting with**): the groups of
    the token become read-only groups of the tenant, to share items with. A group the provider no longer
    sends empties, it is never deleted.
