@@ -223,6 +223,12 @@ async fn info_of_a_folder_size_and_public_link() {
     assert!(i.is_dir && i.can_share);
     assert_eq!(i.size, 8, "every file under the folder");
     assert!(i.public_link.is_none());
+    // what the share dialog of the shell reads for a folder (and for a folder inside a folder): its grants and its links
+    for id in [folder.id, sub.id] {
+        mosaikit_kernel::acl::meta(&t, &anna, id).await.unwrap();
+        assert!(mosaikit_kernel::acl::grants(&t, &anna, id).await.is_ok());
+        assert!(links::list(&t, &anna, id).await.unwrap().is_empty());
+    }
     // a link makes it show; its address is not given again
     let l = links::create(&t, &anna, folder.id, None, None).await.unwrap();
     let i = files::info(&t, &anna, FILES, folder.id).await.unwrap();
