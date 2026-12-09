@@ -1744,6 +1744,8 @@ export const IT: Record<string, string> = {
   'Only the groups starting with': 'Solo i gruppi che iniziano con',
   'Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.': 'Vuoto: il claim dei gruppi. I punti entrano negli oggetti annidati, come in resource_access.mio-client.roles.',
   'Roles': 'Ruoli',
+  'Claim of the groups': 'Claim dei gruppi',
+  'Dots walk into nested objects, as in resource_access.my-client.groups.': 'I punti entrano negli oggetti annidati, come in resource_access.mio-client.groups.',
   'Roles of the provider': 'Ruoli del provider',
   'Value in the token': 'Valore nel token',
   'Role in Mosaikit': 'Ruolo in Mosaikit',
