@@ -13,6 +13,8 @@ in step).
 - OIDC roles: a claim of its own for the roles (Sign-in › Claims of the token › Roles; empty: the claim of the groups), and a claim name with dots walks into nested objects (`resource_access.my-client.roles`).
 - New tenant with a provider (OIDC): no local Tenant Manager is asked. The third step chooses where the roles come from: the groups of the provider (at least the group of the Tenant Managers) or Mosaikit, naming the usernames or the groups that become Tenant Manager at their first sign-in; after that the Tenant Managers give the roles.
 - Plugin API: `ctx.resources().visibility(ids)` gives the platform's visibility (Private, Shared, Organization, Public) for items a plugin read itself, so its own lists show the same exact badge as the catalog. Additive.
+- Bookmarks 0.7.0 (mosaikit-plugins): a public link on a bookmark opens a page with its title, picture, note and address, and a button that opens the site in a new tab.
+- Documents (mosaikit-plugins): the Share button of a file or a folder opens a page with a table of ticks for each person or group (Read, Edit, Manage, Download), the people picker and the public link, instead of the dialog.
 
 ## 1.5.0
 

@@ -12,6 +12,8 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - Ruoli OIDC: un claim a parte per i ruoli (Accesso › Claim del token › Ruoli; vuoto: il claim dei gruppi), e un nome di claim con i punti entra negli oggetti annidati (`resource_access.my-client.roles`).
 - Nuova organizzazione con provider (OIDC): non si chiede più un Tenant Manager locale. Il terzo passo sceglie da dove arrivano i ruoli: i gruppi del provider (almeno il gruppo dei Tenant Manager) oppure Mosaikit, indicando i nomi utente o i gruppi che al primo accesso diventano Tenant Manager; poi i Tenant Manager assegnano i ruoli.
 - API dei plugin: `ctx.resources().visibility(ids)` dà la visibilità della piattaforma (Privato, Condiviso, Organizzazione, Pubblico) per gli elementi che un plugin ha letto da sé, così le sue liste mostrano lo stesso badge esatto del catalogo. Additiva.
+- Segnalibri 0.7.0 (mosaikit-plugins): il link pubblico di un segnalibro apre una pagina con titolo, immagine, nota e indirizzo, e un bottone che apre il sito in una nuova scheda.
+- Documenti (mosaikit-plugins): il pulsante Condividi di un file o di una cartella apre una pagina con una tabella di spunte per ogni persona o gruppo (Lettura, Modifica, Gestione, Scarica), la scelta delle persone e il link pubblico, invece della finestra.
 
 ## 1.5.0
 
