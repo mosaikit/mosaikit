@@ -132,7 +132,6 @@ interface Wizard {
   idp_user_groups: string
   /** roles managed in Mosaikit: who is Tenant Manager at the first sign-in (comma separated) */
   first_manager_users: string
-  first_manager_groups: string
   manager_username: string
   manager_display_name: string
   manager_email: string
@@ -154,7 +153,6 @@ const EMPTY: Wizard = {
   idp_manager_groups: '',
   idp_user_groups: '',
   first_manager_users: '',
-  first_manager_groups: '',
   manager_username: '',
   manager_display_name: '',
   manager_email: '',
@@ -230,7 +228,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
   if (w.oidc) {
     // a tenant with a provider has no local Tenant Manager: somebody must get the role at the first sign-in
     if (w.roles_source === 'idp' && !commaList(w.idp_manager_groups).length) errs.idp_manager_groups = required
-    if (w.roles_source === 'mosaikit' && !commaList(w.first_manager_users).length && !commaList(w.first_manager_groups).length) errs.first_manager_users = required
+    if (w.roles_source === 'mosaikit' && !commaList(w.first_manager_users).length) errs.first_manager_users = required
   } else {
     if (!w.manager_username.trim()) errs.manager_username = required
     if (!w.manager_email.trim()) errs.manager_email = required
@@ -272,7 +270,6 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
           manager_groups: w.roles_source === 'idp' ? commaList(w.idp_manager_groups) : [],
           user_groups: w.roles_source === 'idp' ? commaList(w.idp_user_groups) : [],
           first_manager_users: w.roles_source === 'mosaikit' ? commaList(w.first_manager_users) : [],
-          first_manager_groups: w.roles_source === 'mosaikit' ? commaList(w.first_manager_groups) : [],
         })
       }
       await qc.invalidateQueries({ queryKey: ['admin-tenants'] })
@@ -419,11 +416,8 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
               {w.roles_source === 'mosaikit' ? (
                 <>
                   <p className="text-sm text-muted-foreground">{t('The tenant has no local account. Name who becomes Tenant Manager at the first sign-in: after that, the Tenant Managers give the roles.')}</p>
-                  <Field id="nt-fmu" label={t('Usernames of the first Tenant Managers')} required={!commaList(w.first_manager_groups).length} error={err('first_manager_users')} hint={t('As the provider says them (username claim), separated by commas.')}>
+                  <Field id="nt-fmu" label={t('Usernames of the first Tenant Managers')} required error={err('first_manager_users')} hint={t('As the provider says them (username claim), separated by commas.')}>
                     <Input id="nt-fmu" name="first_manager_users" className="font-mono" aria-invalid={bad('first_manager_users')} onBlur={() => touch('first_manager_users')} value={w.first_manager_users} onChange={(e) => set({ first_manager_users: e.target.value })} />
-                  </Field>
-                  <Field id="nt-fmg" label={t('Groups of the first Tenant Managers')} hint={t('Whoever is in one of these groups of the provider. Separated by commas.')}>
-                    <Input id="nt-fmg" className="font-mono" value={w.first_manager_groups} onChange={(e) => set({ first_manager_groups: e.target.value })} />
                   </Field>
                 </>
               ) : (
@@ -484,7 +478,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                     ? w.manager_display_name || w.manager_username
                     : w.roles_source === 'idp'
                       ? t('Groups of the identity provider') + ` · ${commaList(w.idp_manager_groups).join(', ')}`
-                      : t('Managed in Mosaikit') + ` · ${[...commaList(w.first_manager_users), ...commaList(w.first_manager_groups)].join(', ')}`}
+                      : t('Managed in Mosaikit') + ` · ${commaList(w.first_manager_users).join(', ')}`}
                 </dd>
               </dl>
               <div className="rounded-md border bg-muted/40 p-3">
