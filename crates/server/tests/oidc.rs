@@ -513,3 +513,51 @@ async fn groups_of_the_provider_over_http() {
     let r = a.call(Some(&anna), Method::DELETE, &format!("/api/t/grp/manage/groups/{gid}"), None).await;
     assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::BAD_REQUEST, Some("group_from_idp")));
 }
+
+#[tokio::test]
+async fn test_of_the_sign_in_shows_the_token_and_signs_nobody_in() {
+    let a = App::new().await;
+    let id = a.oidc_tenant("tau", "idp").await;
+    let admin = a.admin().await;
+
+    // only an Administrator starts a test
+    let nobody = a.call(None, Method::GET, "/api/auth/oidc/tau/test", None).await;
+    assert_ne!(nobody.status, StatusCode::SEE_OTHER);
+
+    // the same flow as a sign-in, started from the Administrator's session
+    let start = a.call(Some(&admin), Method::GET, "/api/auth/oidc/tau/test", None).await;
+    assert_eq!(start.status, StatusCode::SEE_OTHER);
+    let to = start.location();
+    assert!(to.starts_with(&format!("{}/authorize?", a.idp.issuer)), "{to}");
+    let flow = start.cookie("msk_oidc").expect("cookie of the flow");
+    let idp = a.http.get(format!("{to}&login_hint=anna.rossi")).send().await.unwrap();
+    let back = url::Url::parse(idp.headers()[header::LOCATION].to_str().unwrap()).unwrap();
+    let req = Request::builder()
+        .uri(format!("{}?{}", back.path(), back.query().unwrap_or_default()))
+        .header(header::COOKIE, flow)
+        .body(Body::empty())
+        .unwrap();
+    let ret = a.send(req).await;
+    // a page for the window, no session, no redirect into the app
+    assert_eq!(ret.status, StatusCode::OK);
+    assert!(ret.cookie("msk_session").is_none());
+
+    // the claims and what they would give, once
+    let path = format!("/api/admin/tenants/{id}/sign-in/test-result");
+    let got = a.call(Some(&admin), Method::GET, &path, None).await.json();
+    assert_eq!(got["pending"], json!(false), "{got}");
+    let report = &got["result"]["report"];
+    assert_eq!(report["claims"]["preferred_username"], json!("anna.rossi"));
+    assert_eq!(report["role"], json!("tenant_manager"));
+    assert_eq!(report["roles_source"], json!("idp"));
+    let again = a.call(Some(&admin), Method::GET, &path, None).await.json();
+    assert_eq!(again["pending"], json!(true));
+
+    // nobody was signed in and no account was made
+    let n: i64 =
+        mosaikit_db::query_scalar("select count(*) from core.users where username like 'anna.rossi%'")
+            .fetch_one(&a.t.k.db)
+            .await
+            .unwrap();
+    assert_eq!(n, 0);
+}

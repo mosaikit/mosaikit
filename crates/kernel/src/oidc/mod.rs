@@ -80,6 +80,8 @@ struct Provider {
 pub struct Cache {
     providers: Mutex<HashMap<String, Provider>>,
     jtis: Mutex<HashMap<String, Instant>>,
+    /// results of the sign-in tests of the Administrators, by (administrator, tenant): read once
+    tests: Mutex<HashMap<(Uuid, Uuid), (Instant, TestResult)>>,
 }
 
 fn provider_error(msg: impl Into<String>) -> Error {
@@ -758,6 +760,9 @@ struct Flow {
     verifier: String,
     remember: bool,
     exp: i64,
+    /// a test of the Administrator (the id of the Administrator): it shows the token and signs nobody in
+    #[serde(default)]
+    test: Option<Uuid>,
 }
 
 const FLOW_AAD: &[u8] = b"oidc-flow";
@@ -778,6 +783,17 @@ async fn enabled_tenant(k: &Kernel, slug: &str) -> Result<(Uuid, Settings)> {
 
 /// Starts the sign-in of the tenant `slug` through its provider.
 pub async fn begin(k: &Kernel, slug: &str, remember: bool) -> Result<Begin> {
+    begin_flow(k, slug, remember, None).await
+}
+
+/// Starts a test of the sign-in (Administrator): the same flow, but at the return the token is shown, nobody
+/// signs in and no account is made.
+pub async fn begin_test(k: &Kernel, admin: &SessionUser, slug: &str) -> Result<Begin> {
+    require_admin(admin)?;
+    begin_flow(k, slug, false, Some(admin.user_id)).await
+}
+
+async fn begin_flow(k: &Kernel, slug: &str, remember: bool, test: Option<Uuid>) -> Result<Begin> {
     let slug = slug.trim().to_lowercase();
     let (_, s) = enabled_tenant(k, &slug).await?;
     let (doc, _) = provider(k, &s.issuer).await?;
@@ -788,6 +804,7 @@ pub async fn begin(k: &Kernel, slug: &str, remember: bool) -> Result<Begin> {
         verifier: URL_SAFE_NO_PAD.encode(rand::random::<[u8; 32]>()),
         remember,
         exp: chrono::Utc::now().timestamp() + FLOW_SECONDS,
+        test,
     };
     let challenge = URL_SAFE_NO_PAD.encode(sha256(flow.verifier.as_bytes()));
     let mut u = check_url("authorization endpoint", &doc.authorization_endpoint)?;
@@ -876,6 +893,17 @@ pub fn check_id_claims(
     Ok(Identity { subject: subject.to_string(), sid: s("sid").map(str::to_owned), claims: claims.clone() })
 }
 
+/// A flow, opened from the cookie of the browser (None when it is missing, expired or not ours).
+fn open_flow(k: &Kernel, cookie: Option<&str>) -> Option<Flow> {
+    let sealed = URL_SAFE_NO_PAD.decode(cookie?).ok()?;
+    k.secrets.open(FLOW_AAD, &sealed).ok().and_then(|p| serde_json::from_slice(&p).ok())
+}
+
+/// The Administrator who started the test this cookie belongs to; none for a normal sign-in.
+pub fn flow_test_admin(k: &Kernel, cookie: Option<&str>) -> Option<Uuid> {
+    open_flow(k, cookie).and_then(|f| f.test)
+}
+
 /// Completes the sign-in on the return from the provider: checks the flow and the ID token, finds or
 /// creates the person, opens the session.
 pub async fn finish(
@@ -885,6 +913,31 @@ pub async fn finish(
     cb: &Callback,
     ip: &str,
 ) -> Result<LoginResult> {
+    let v = verified_return(k, slug, cookie, cb).await?;
+    let user = person(k, v.tenant, &v.settings, &v.identity).await?;
+    let lr = identity::external_session(
+        k,
+        user,
+        ip,
+        v.flow.remember,
+        v.identity.sid.as_deref(),
+        Some(&v.id_token),
+    )
+    .await?;
+    events::record(k, Some(v.tenant), Some(user), None, None, "login.oidc", json!({ "ip": ip })).await;
+    Ok(lr)
+}
+
+/// What the return from the provider proved: the flow, the tenant, its settings and the checked ID token.
+struct Verified {
+    flow: Flow,
+    tenant: Uuid,
+    settings: Settings,
+    identity: Identity,
+    id_token: String,
+}
+
+async fn verified_return(k: &Kernel, slug: &str, cookie: Option<&str>, cb: &Callback) -> Result<Verified> {
     let slug = slug.trim().to_lowercase();
     if let Some(e) = &cb.error {
         let desc: String = cb.error_description.clone().unwrap_or_default().chars().take(200).collect();
@@ -937,11 +990,92 @@ pub async fn finish(
     let d = jwt::decode(&id_token)?;
     verify_signature(k, &s.issuer, &d).await?;
     let id = check_id_claims(&d.claims, &s.issuer, &s.client_id, &flow.nonce, now)?;
-    let user = person(k, tenant, &s, &id).await?;
-    let lr =
-        identity::external_session(k, user, ip, flow.remember, id.sid.as_deref(), Some(&id_token)).await?;
-    events::record(k, Some(tenant), Some(user), None, None, "login.oidc", json!({ "ip": ip })).await;
-    Ok(lr)
+    Ok(Verified { flow, tenant, settings: s, identity: id, id_token })
+}
+
+/// What a test of the sign-in shows to the Administrator: the claims of the ID token and what Mosaikit would do
+/// with them (the role, the groups). It is never stored.
+#[derive(Debug, Clone, Serialize)]
+pub struct TestReport {
+    /// the claims of the ID token, as the provider sent them
+    pub claims: Value,
+    pub username: String,
+    /// "mosaikit" or "idp"
+    pub roles_source: String,
+    /// the claim the roles are read from and the values found there (roles from the provider only)
+    pub roles_claim: String,
+    pub roles_found: Vec<String>,
+    /// "tenant_manager", "user", or none when the person would be refused (roles from the provider only)
+    pub role: Option<String>,
+    pub groups_claim: String,
+    pub groups_found: Vec<String>,
+    pub sync_groups: bool,
+    /// the groups of the tenant that would be mirrored
+    pub groups_synced: Vec<String>,
+}
+
+/// The outcome of a test: what the token said, or why the sign-in failed.
+#[derive(Debug, Clone, Serialize)]
+pub struct TestResult {
+    pub report: Option<TestReport>,
+    pub error: Option<String>,
+}
+
+fn test_report(s: &Settings, id: &Identity) -> TestReport {
+    let claims = &id.claims;
+    let idp = s.roles_source == "idp";
+    let roles_claim = if s.claim_roles.is_empty() { s.claim_groups.clone() } else { s.claim_roles.clone() };
+    let roles_found = if idp { claim_groups(claims, &roles_claim) } else { vec![] };
+    let role = if idp {
+        role_from_groups(&roles_found, &s.manager_groups, &s.user_groups).map(str::to_owned)
+    } else {
+        None
+    };
+    let groups_found = claim_groups(claims, &s.claim_groups);
+    TestReport {
+        claims: claims.clone(),
+        username: username_from(claim_str(claims, &s.claim_username).as_deref(), &id.subject),
+        roles_source: s.roles_source.clone(),
+        roles_claim: if idp { roles_claim } else { String::new() },
+        roles_found,
+        role,
+        groups_synced: if s.sync_groups { synced_groups(&groups_found, &s.group_prefix) } else { vec![] },
+        groups_claim: s.claim_groups.clone(),
+        groups_found,
+        sync_groups: s.sync_groups,
+    }
+}
+
+/// Completes a test on the return from the provider: the same checks as a sign-in, then the claims and what
+/// they would give are kept for the Administrator who started it (ten minutes, read once). Nobody signs in.
+pub async fn finish_test(k: &Kernel, slug: &str, cookie: Option<&str>, cb: &Callback) {
+    let Some(flow) = open_flow(k, cookie) else { return };
+    let (Some(admin), true) = (flow.test, flow.exp >= chrono::Utc::now().timestamp()) else { return };
+    let tenant: Option<Uuid> =
+        mosaikit_db::query_scalar("select id from core.tenants where slug = $1 and not is_system")
+            .bind(slug.trim().to_lowercase())
+            .fetch_optional(&k.db)
+            .await
+            .ok()
+            .flatten();
+    let Some(tenant) = tenant else { return };
+    let result = match verified_return(k, slug, cookie, cb).await {
+        Ok(v) => TestResult { report: Some(test_report(&v.settings, &v.identity)), error: None },
+        Err(e) => TestResult { report: None, error: Some(e.message) },
+    };
+    let mut tests = k.oidc.tests.lock().expect("oidc tests");
+    tests.retain(|_, (at, _)| at.elapsed() < Duration::from_secs(600));
+    tests.insert((admin, tenant), (Instant::now(), result));
+}
+
+/// The result of the last test of this Administrator on the tenant; it is returned once.
+pub fn take_test(k: &Kernel, admin: &SessionUser, tenant: Uuid) -> Result<Option<TestResult>> {
+    require_admin(admin)?;
+    let mut tests = k.oidc.tests.lock().expect("oidc tests");
+    Ok(tests
+        .remove(&(admin.user_id, tenant))
+        .filter(|(at, _)| at.elapsed() < Duration::from_secs(600))
+        .map(|(_, r)| r))
 }
 
 async fn exchange_code(

@@ -18,6 +18,7 @@ import { useAction, useApi, useConfirm } from './core.ts'
 import { t } from './i18n.ts'
 import { ErrorBox, Loading, SaveBar } from './kit.tsx'
 import { RoleMap } from './RoleMap.tsx'
+import { TokenTest } from './TokenTest.tsx'
 import { listsOf, rowsOf, type RoleRow } from './roleMapLists.ts'
 
 /** The configuration as the server shows it (never the client secret). */
@@ -269,6 +270,7 @@ export function SignInSettings({ id }: { id: string }) {
                   {checking ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
                   {t('Check the configuration')}
                 </Button>
+                <TokenTest id={id} returnAddress={v.redirect_uri} disabled={dirty || !v.enabled} />
                 {steps && (
                   <ul className="grid gap-2 text-sm" aria-label={t('Result of the check')}>
                     {steps.map((s) => (
