@@ -70,6 +70,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (29, "assistant", include_str!("0029_assistant.sql")),
     (30, "assistant_oauth", include_str!("0030_assistant_oauth.sql")),
     (31, "assistant_models", include_str!("0031_assistant_models.sql")),
+    (32, "oidc_claim_roles", include_str!("0032_oidc_claim_roles.sql")),
 ];
 
 /// Context of the transaction on the connection (read by `core_ctx_*()`).

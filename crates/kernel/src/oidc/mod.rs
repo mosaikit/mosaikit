@@ -212,6 +212,8 @@ pub struct OidcView {
     pub claim_name: String,
     pub claim_email: String,
     pub claim_groups: String,
+    /// claim with the roles of the provider; empty: the one of the groups
+    pub claim_roles: String,
     /// mirror the groups of the token as read-only groups of the tenant
     pub sync_groups: bool,
     /// only the groups whose name starts with this (empty: all of them)
@@ -255,6 +257,8 @@ pub struct OidcInput {
     #[serde(default)]
     pub claim_groups: Option<String>,
     #[serde(default)]
+    pub claim_roles: Option<String>,
+    #[serde(default)]
     pub sync_groups: bool,
     #[serde(default)]
     pub group_prefix: Option<String>,
@@ -277,6 +281,7 @@ struct Settings {
     claim_name: String,
     claim_email: String,
     claim_groups: String,
+    claim_roles: String,
     sync_groups: bool,
     group_prefix: String,
 }
@@ -291,7 +296,7 @@ async fn settings(k: &Kernel, tenant: Uuid) -> Result<Option<Settings>> {
     let row = mosaikit_db::query(
         "select enabled, issuer, client_id, client_secret, secret_hint, scopes, button_text, roles_source,
                 manager_groups, user_groups, claim_username, claim_name, claim_email, claim_groups,
-                sync_groups, group_prefix
+                sync_groups, group_prefix, claim_roles
          from core.tenant_oidc where tenant_id = $1",
     )
     .bind(tenant)
@@ -314,6 +319,7 @@ async fn settings(k: &Kernel, tenant: Uuid) -> Result<Option<Settings>> {
         claim_groups: r.get(13),
         sync_groups: r.get(14),
         group_prefix: r.get(15),
+        claim_roles: r.get(16),
     }))
 }
 
@@ -401,6 +407,7 @@ pub async fn config(k: &Kernel, admin: &SessionUser, tenant: Uuid) -> Result<Oid
         claim_name: "name".into(),
         claim_email: "email".into(),
         claim_groups: "groups".into(),
+        claim_roles: String::new(),
         sync_groups: false,
         group_prefix: String::new(),
     };
@@ -420,6 +427,7 @@ pub async fn config(k: &Kernel, admin: &SessionUser, tenant: Uuid) -> Result<Oid
         claim_name: s.claim_name,
         claim_email: s.claim_email,
         claim_groups: s.claim_groups,
+        claim_roles: s.claim_roles,
         sync_groups: s.sync_groups,
         group_prefix: s.group_prefix,
         redirect_uri: redirect_uri(k, &slug),
@@ -438,6 +446,14 @@ fn claim_name(v: Option<String>, default: &str) -> Result<String> {
         return Err(Error::bad(format!("invalid claim name: {v}")));
     }
     Ok(v)
+}
+
+/// A claim name that may be empty (the claim of the roles: empty means the claim of the groups).
+fn claim_name_or_empty(v: Option<String>) -> Result<String> {
+    match v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) {
+        Some(v) => claim_name(Some(v), ""),
+        None => Ok(String::new()),
+    }
 }
 
 fn group_list(v: &[String]) -> Result<Value> {
@@ -497,8 +513,8 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
     mosaikit_db::query(
         "insert into core.tenant_oidc (tenant_id, enabled, issuer, client_id, client_secret, secret_hint, scopes,
              button_text, roles_source, manager_groups, user_groups, claim_username, claim_name, claim_email,
-             claim_groups, updated_by, sync_groups, group_prefix, updated_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, now())
+             claim_groups, updated_by, sync_groups, group_prefix, claim_roles, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
          on conflict (tenant_id) do update set enabled = excluded.enabled, issuer = excluded.issuer,
              client_id = excluded.client_id, client_secret = excluded.client_secret,
              secret_hint = excluded.secret_hint, scopes = excluded.scopes, button_text = excluded.button_text,
@@ -506,7 +522,7 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
              user_groups = excluded.user_groups, claim_username = excluded.claim_username,
              claim_name = excluded.claim_name, claim_email = excluded.claim_email,
              claim_groups = excluded.claim_groups, sync_groups = excluded.sync_groups,
-             group_prefix = excluded.group_prefix, updated_by = excluded.updated_by, updated_at = now()",
+             group_prefix = excluded.group_prefix, claim_roles = excluded.claim_roles, updated_by = excluded.updated_by, updated_at = now()",
     )
     .bind(tenant)
     .bind(i.enabled)
@@ -526,6 +542,7 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
     .bind(admin.user_id)
     .bind(i.sync_groups)
     .bind(&prefix)
+    .bind(claim_name_or_empty(i.claim_roles.clone())?)
     .execute(&k.db)
     .await?;
     // the cache of the provider is fetched again with the new configuration
@@ -957,12 +974,25 @@ async fn exchange_code(
         .ok_or_else(|| provider_error("the provider answered without an ID token"))
 }
 
+/// The value of a claim. A name with dots walks into nested objects (`resource_access.my-client.roles`);
+/// a claim whose own name has dots (a URL) is found first, as a whole.
+fn claim_value<'a>(claims: &'a Value, name: &str) -> Option<&'a Value> {
+    if let Some(v) = claims.get(name) {
+        return Some(v);
+    }
+    let mut cur = claims;
+    for part in name.split('.') {
+        cur = cur.get(part)?;
+    }
+    Some(cur)
+}
+
 fn claim_str(claims: &Value, name: &str) -> Option<String> {
-    claims.get(name).and_then(Value::as_str).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    claim_value(claims, name).and_then(Value::as_str).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
 fn claim_groups(claims: &Value, name: &str) -> Vec<String> {
-    match claims.get(name) {
+    match claim_value(claims, name) {
         Some(Value::Array(a)) => a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect(),
         Some(Value::String(s)) => vec![s.clone()],
         _ => vec![],
@@ -1006,7 +1036,8 @@ async fn person(k: &Kernel, tenant: Uuid, s: &Settings, id: &Identity) -> Result
     let display = claim_str(claims, &s.claim_name);
     let email = claim_str(claims, &s.claim_email).filter(|e| e.len() <= 320);
     let role = if s.roles_source == "idp" {
-        let groups = claim_groups(claims, &s.claim_groups);
+        let from = if s.claim_roles.is_empty() { &s.claim_groups } else { &s.claim_roles };
+        let groups = claim_groups(claims, from);
         Some(role_from_groups(&groups, &s.manager_groups, &s.user_groups).ok_or_else(|| {
             Error::forbidden("your account of the identity provider is not in a group allowed in this tenant")
                 .with_code("oidc_no_role")
@@ -1472,6 +1503,21 @@ mod tests {
         assert_eq!(role_from_groups(&g(&["staff"]), &managers, &users), None);
         // no user groups: everybody the provider lets in is a User
         assert_eq!(role_from_groups(&g(&[]), &managers, &[]), Some("user"));
+    }
+
+    #[test]
+    fn claims_walk_into_nested_objects() {
+        let c = serde_json::json!({
+            "planet_roles": ["ROLE_USER"],
+            "resource_access": {"planet-client": {"roles": ["ROLE_BACKOFFICE"]}},
+            "https://x.org/roles": ["A"],
+            "gisTenantId": "srpsrve"
+        });
+        assert_eq!(claim_groups(&c, "resource_access.planet-client.roles"), vec!["ROLE_BACKOFFICE"]);
+        assert_eq!(claim_groups(&c, "planet_roles"), vec!["ROLE_USER"]);
+        assert_eq!(claim_groups(&c, "https://x.org/roles"), vec!["A"]);
+        assert_eq!(claim_groups(&c, "gisTenantId"), vec!["srpsrve"]);
+        assert!(claim_groups(&c, "resource_access.nope.roles").is_empty());
     }
 
     #[test]

@@ -34,6 +34,8 @@ export interface OidcView {
   claim_name: string
   claim_email: string
   claim_groups: string
+  /** claim with the roles ('' = the one of the groups); dots walk into nested objects */
+  claim_roles: string
   /** mirror the groups of the token as read-only groups of the tenant */
   sync_groups: boolean
   /** only the groups starting with this ('' = all) */
@@ -151,6 +153,7 @@ export function SignInSettings({ id }: { id: string }) {
         claim_name: x.claim_name,
         claim_email: x.claim_email,
         claim_groups: x.claim_groups,
+        claim_roles: x.claim_roles,
         sync_groups: x.sync_groups,
         group_prefix: x.group_prefix,
       }),
@@ -364,6 +367,9 @@ export function SignInSettings({ id }: { id: string }) {
                   </Field>
                   <Field id="oi-cg" label={t('Groups')}>
                     <Input id="oi-cg" className="font-mono" value={cur.claim_groups} onChange={(e) => set({ claim_groups: e.target.value })} />
+                  </Field>
+                  <Field id="oi-cr" label={t('Roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
+                    <Input id="oi-cr" className="font-mono" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
                   </Field>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">{t('A person is recognized by the issuer and the subject (sub) of the token, never by the email.')}</p>
