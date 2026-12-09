@@ -126,6 +126,13 @@ interface Wizard {
   client_id: string
   client_secret: string
   roles_source: 'mosaikit' | 'idp'
+  /** roles of the provider: claim, groups of the Tenant Managers and of the Users (comma separated) */
+  claim_roles: string
+  idp_manager_groups: string
+  idp_user_groups: string
+  /** roles managed in Mosaikit: who is Tenant Manager at the first sign-in (comma separated) */
+  first_manager_users: string
+  first_manager_groups: string
   manager_username: string
   manager_display_name: string
   manager_email: string
@@ -143,12 +150,19 @@ const EMPTY: Wizard = {
   client_id: '',
   client_secret: '',
   roles_source: 'mosaikit',
+  claim_roles: '',
+  idp_manager_groups: '',
+  idp_user_groups: '',
+  first_manager_users: '',
+  first_manager_groups: '',
   manager_username: '',
   manager_display_name: '',
   manager_email: '',
   manager_password: '',
   manager_password2: '',
 }
+
+const commaList = (v: string): string[] => v.split(',').map((x) => x.trim()).filter(Boolean)
 
 function slugOf(name: string): string {
   return name
@@ -202,7 +216,7 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
       setTried(new Set())
     }
   }, [open])
-  const steps = [t('Tenant'), t('Sign-in'), t('Tenant Manager'), t('Summary')]
+  const steps = [t('Tenant'), t('Sign-in'), w.oidc ? t('Roles') : t('Tenant Manager'), t('Summary')]
   const required = t('This field is required')
   // what is missing or wrong, by field, and the step each field is in
   const errs: Record<string, string> = {}
@@ -213,14 +227,20 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
   if (w.oidc && !w.issuer.trim()) errs.issuer = required
   else if (w.oidc && !/^https?:\/\/\S+$/.test(w.issuer.trim())) errs.issuer = t('Enter a web address, starting with https://')
   if (w.oidc && !w.client_id.trim()) errs.client_id = required
-  if (!w.manager_username.trim()) errs.manager_username = required
-  if (!w.manager_email.trim()) errs.manager_email = required
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.manager_email.trim())) errs.manager_email = t('Enter a valid email address, like name@example.org')
-  if (!w.manager_password) errs.manager_password = required
-  else if (w.manager_password.length < pwMin) errs.manager_password = t('Use at least {n} characters', { n: pwMin })
-  if (!w.manager_password2) errs.manager_password2 = required
-  else if (w.manager_password2 !== w.manager_password) errs.manager_password2 = t('The two passwords are not the same')
-  const stepFields = [['name', 'slug', 'trial_until'], ['issuer', 'client_id'], ['manager_username', 'manager_email', 'manager_password', 'manager_password2'], []]
+  if (w.oidc) {
+    // a tenant with a provider has no local Tenant Manager: somebody must get the role at the first sign-in
+    if (w.roles_source === 'idp' && !commaList(w.idp_manager_groups).length) errs.idp_manager_groups = required
+    if (w.roles_source === 'mosaikit' && !commaList(w.first_manager_users).length && !commaList(w.first_manager_groups).length) errs.first_manager_users = required
+  } else {
+    if (!w.manager_username.trim()) errs.manager_username = required
+    if (!w.manager_email.trim()) errs.manager_email = required
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(w.manager_email.trim())) errs.manager_email = t('Enter a valid email address, like name@example.org')
+    if (!w.manager_password) errs.manager_password = required
+    else if (w.manager_password.length < pwMin) errs.manager_password = t('Use at least {n} characters', { n: pwMin })
+    if (!w.manager_password2) errs.manager_password2 = required
+    else if (w.manager_password2 !== w.manager_password) errs.manager_password2 = t('The two passwords are not the same')
+  }
+  const stepFields = [['name', 'slug', 'trial_until'], ['issuer', 'client_id'], w.oidc ? ['idp_manager_groups', 'first_manager_users'] : ['manager_username', 'manager_email', 'manager_password', 'manager_password2'], []]
   const valid = stepFields.map((f) => f.every((k) => !errs[k]))
   const touch = (k: string) => setTouched((s) => new Set(s).add(k))
   const err = (k: string) => (errs[k] && (touched.has(k) || tried.has(step)) ? errs[k] : undefined)
@@ -231,10 +251,14 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
       const tn = await api<TenantInfo>('POST', '/api/admin/tenants', {
         slug: w.slug,
         name: w.name.trim(),
-        manager_username: w.manager_username.trim(),
-        manager_display_name: w.manager_display_name.trim(),
-        manager_email: w.manager_email.trim(),
-        manager_password: w.manager_password,
+        ...(w.oidc
+          ? {}
+          : {
+              manager_username: w.manager_username.trim(),
+              manager_display_name: w.manager_display_name.trim(),
+              manager_email: w.manager_email.trim(),
+              manager_password: w.manager_password,
+            }),
         trial_until: w.trial ? new Date(`${w.trial_until}T23:59:59`).toISOString() : null,
       })
       if (w.oidc) {
@@ -244,13 +268,16 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
           client_id: w.client_id.trim(),
           client_secret: w.client_secret || undefined,
           roles_source: w.roles_source,
-          manager_groups: [],
-          user_groups: [],
+          claim_roles: w.roles_source === 'idp' ? w.claim_roles.trim() : '',
+          manager_groups: w.roles_source === 'idp' ? commaList(w.idp_manager_groups) : [],
+          user_groups: w.roles_source === 'idp' ? commaList(w.idp_user_groups) : [],
+          first_manager_users: w.roles_source === 'mosaikit' ? commaList(w.first_manager_users) : [],
+          first_manager_groups: w.roles_source === 'mosaikit' ? commaList(w.first_manager_groups) : [],
         })
       }
       await qc.invalidateQueries({ queryKey: ['admin-tenants'] })
       await qc.invalidateQueries({ queryKey: ['admin-overview'] })
-      toast.success(t('Tenant {name} created with its Tenant Manager', { name: tn.name }))
+      toast.success(w.oidc ? t('Tenant {name} created', { name: tn.name }) : t('Tenant {name} created with its Tenant Manager', { name: tn.name }))
       onOpenChange(false)
       go(to.adminTenant(tn.id))
     } catch (e) {
@@ -364,16 +391,62 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                       <Input id="nt-secret" type="password" autoComplete="new-password" value={w.client_secret} onChange={(e) => set({ client_secret: e.target.value })} />
                     </Field>
                   </div>
-                  <p className="text-xs text-muted-foreground">{t('Roles, groups and the check of the configuration are on the Sign-in tab of the tenant.')}</p>
+                  <p className="text-xs text-muted-foreground">{t('The check of the configuration and the claims of the token are on the Sign-in tab of the tenant.')}</p>
                 </>
               )}
             </>
           )}
-          {step === 2 && (
+          {step === 2 && w.oidc && (
             <>
-              <p className="text-sm text-muted-foreground">
-                {w.oidc ? t('The first Tenant Manager is a local account, to set the tenant up until the provider gives the roles.') : t('The first Tenant Manager invites the others and chooses the settings of the tenant.')}
-              </p>
+              <div className="grid gap-2" role="radiogroup" aria-label={t('Where roles come from')}>
+                {[
+                  ['mosaikit', t('Managed in Mosaikit'), t('The provider only says who the person is; the Tenant Manager gives roles.')],
+                  ['idp', t('Groups of the identity provider'), t('The role is read from the groups of the token at every sign-in.')],
+                ].map(([v, label, hint]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={w.roles_source === v}
+                    onClick={() => set({ roles_source: v as 'mosaikit' | 'idp' })}
+                    className={cn('rounded-md border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring', w.roles_source === v && 'border-primary ring-1 ring-primary')}
+                  >
+                    <b className="block text-sm">{label}</b>
+                    <span className="text-xs text-muted-foreground">{hint}</span>
+                  </button>
+                ))}
+              </div>
+              {w.roles_source === 'mosaikit' ? (
+                <>
+                  <p className="text-sm text-muted-foreground">{t('The tenant has no local account. Name who becomes Tenant Manager at the first sign-in: after that, the Tenant Managers give the roles.')}</p>
+                  <Field id="nt-fmu" label={t('Usernames of the first Tenant Managers')} required={!commaList(w.first_manager_groups).length} error={err('first_manager_users')} hint={t('As the provider says them (username claim), separated by commas.')}>
+                    <Input id="nt-fmu" name="first_manager_users" className="font-mono" aria-invalid={bad('first_manager_users')} onBlur={() => touch('first_manager_users')} value={w.first_manager_users} onChange={(e) => set({ first_manager_users: e.target.value })} />
+                  </Field>
+                  <Field id="nt-fmg" label={t('Groups of the first Tenant Managers')} hint={t('Whoever is in one of these groups of the provider. Separated by commas.')}>
+                    <Input id="nt-fmg" className="font-mono" value={w.first_manager_groups} onChange={(e) => set({ first_manager_groups: e.target.value })} />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <Field id="nt-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
+                    <Input id="nt-cr" className="font-mono" placeholder="groups" value={w.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
+                  </Field>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field id="nt-mg" label={t('Groups of the Tenant Managers')} required error={err('idp_manager_groups')} hint={t('Separated by commas.')}>
+                      <Input id="nt-mg" name="idp_manager_groups" className="font-mono" aria-required aria-invalid={bad('idp_manager_groups')} onBlur={() => touch('idp_manager_groups')} value={w.idp_manager_groups} onChange={(e) => set({ idp_manager_groups: e.target.value })} />
+                    </Field>
+                    <Field id="nt-ug" label={t('Groups of the Users')} hint={t('Empty: everybody the provider lets in is a User.')}>
+                      <Input id="nt-ug" className="font-mono" value={w.idp_user_groups} onChange={(e) => set({ idp_user_groups: e.target.value })} />
+                    </Field>
+                  </div>
+                </>
+              )}
+              <p className="text-xs text-muted-foreground">{t('Roles, groups and the check of the configuration are on the Sign-in tab of the tenant.')}</p>
+            </>
+          )}
+          {step === 2 && !w.oidc && (
+            <>
+              <p className="text-sm text-muted-foreground">{t('The first Tenant Manager invites the others and chooses the settings of the tenant.')}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field id="nt-user" label={t('Username of the Tenant Manager')} required error={err('manager_username')}>
                   <Input id="nt-user" name="manager_username" aria-required aria-invalid={bad('manager_username')} onBlur={() => touch('manager_username')} autoComplete="off" value={w.manager_username} onChange={(e) => set({ manager_username: e.target.value })} />
@@ -405,8 +478,14 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                 <dd>{w.trial ? t('until {date}', { date: fmtDay(w.trial_until) }) : t('No')}</dd>
                 <dt className="text-muted-foreground">{t('Sign-in')}</dt>
                 <dd>{w.oidc ? `${t('Identity provider (OIDC)')} · ${w.issuer}` : t('Local accounts')}</dd>
-                <dt className="text-muted-foreground">{t('Tenant Manager')}</dt>
-                <dd>{w.manager_display_name || w.manager_username}</dd>
+                <dt className="text-muted-foreground">{w.oidc ? t('Roles') : t('Tenant Manager')}</dt>
+                <dd>
+                  {!w.oidc
+                    ? w.manager_display_name || w.manager_username
+                    : w.roles_source === 'idp'
+                      ? t('Groups of the identity provider') + ` · ${commaList(w.idp_manager_groups).join(', ')}`
+                      : t('Managed in Mosaikit') + ` · ${[...commaList(w.first_manager_users), ...commaList(w.first_manager_groups)].join(', ')}`}
+                </dd>
               </dl>
               <div className="rounded-md border bg-muted/40 p-3">
                 <b className="mb-1 block">{t('The platform prepares by itself')}</b>

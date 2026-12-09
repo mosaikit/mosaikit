@@ -10,6 +10,8 @@ in step).
 ### Fixes and small additions
 
 - Sign-in honours a `return` parameter of the page address (`?return=%23%2Ft%2Falfa%2Fp%2Fx`, same origin only): after signing in the person lands on that page instead of the tenant home.
+- OIDC roles: a claim of its own for the roles (Sign-in › Claims of the token › Roles; empty: the claim of the groups), and a claim name with dots walks into nested objects (`resource_access.my-client.roles`).
+- New tenant with a provider (OIDC): no local Tenant Manager is asked. The third step chooses where the roles come from: the groups of the provider (at least the group of the Tenant Managers) or Mosaikit, naming the usernames or the groups that become Tenant Manager at their first sign-in; after that the Tenant Managers give the roles.
 - Plugin API: `ctx.resources().visibility(ids)` gives the platform's visibility (Private, Shared, Organization, Public) for items a plugin read itself, so its own lists show the same exact badge as the catalog. Additive.
 
 ## 1.5.0

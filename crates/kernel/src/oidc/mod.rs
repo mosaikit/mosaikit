@@ -214,6 +214,9 @@ pub struct OidcView {
     pub claim_groups: String,
     /// claim with the roles of the provider; empty: the one of the groups
     pub claim_roles: String,
+    /// roles managed in Mosaikit: who becomes Tenant Manager at the first sign-in (usernames, groups)
+    pub first_manager_users: Vec<String>,
+    pub first_manager_groups: Vec<String>,
     /// mirror the groups of the token as read-only groups of the tenant
     pub sync_groups: bool,
     /// only the groups whose name starts with this (empty: all of them)
@@ -259,6 +262,10 @@ pub struct OidcInput {
     #[serde(default)]
     pub claim_roles: Option<String>,
     #[serde(default)]
+    pub first_manager_users: Vec<String>,
+    #[serde(default)]
+    pub first_manager_groups: Vec<String>,
+    #[serde(default)]
     pub sync_groups: bool,
     #[serde(default)]
     pub group_prefix: Option<String>,
@@ -282,6 +289,8 @@ struct Settings {
     claim_email: String,
     claim_groups: String,
     claim_roles: String,
+    first_manager_users: Vec<String>,
+    first_manager_groups: Vec<String>,
     sync_groups: bool,
     group_prefix: String,
 }
@@ -296,7 +305,7 @@ async fn settings(k: &Kernel, tenant: Uuid) -> Result<Option<Settings>> {
     let row = mosaikit_db::query(
         "select enabled, issuer, client_id, client_secret, secret_hint, scopes, button_text, roles_source,
                 manager_groups, user_groups, claim_username, claim_name, claim_email, claim_groups,
-                sync_groups, group_prefix, claim_roles
+                sync_groups, group_prefix, claim_roles, first_manager_users, first_manager_groups
          from core.tenant_oidc where tenant_id = $1",
     )
     .bind(tenant)
@@ -320,6 +329,8 @@ async fn settings(k: &Kernel, tenant: Uuid) -> Result<Option<Settings>> {
         sync_groups: r.get(14),
         group_prefix: r.get(15),
         claim_roles: r.get(16),
+        first_manager_users: strings(r.get(17)),
+        first_manager_groups: strings(r.get(18)),
     }))
 }
 
@@ -408,6 +419,8 @@ pub async fn config(k: &Kernel, admin: &SessionUser, tenant: Uuid) -> Result<Oid
         claim_email: "email".into(),
         claim_groups: "groups".into(),
         claim_roles: String::new(),
+        first_manager_users: vec![],
+        first_manager_groups: vec![],
         sync_groups: false,
         group_prefix: String::new(),
     };
@@ -428,6 +441,8 @@ pub async fn config(k: &Kernel, admin: &SessionUser, tenant: Uuid) -> Result<Oid
         claim_email: s.claim_email,
         claim_groups: s.claim_groups,
         claim_roles: s.claim_roles,
+        first_manager_users: s.first_manager_users,
+        first_manager_groups: s.first_manager_groups,
         sync_groups: s.sync_groups,
         group_prefix: s.group_prefix,
         redirect_uri: redirect_uri(k, &slug),
@@ -513,8 +528,8 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
     mosaikit_db::query(
         "insert into core.tenant_oidc (tenant_id, enabled, issuer, client_id, client_secret, secret_hint, scopes,
              button_text, roles_source, manager_groups, user_groups, claim_username, claim_name, claim_email,
-             claim_groups, updated_by, sync_groups, group_prefix, claim_roles, updated_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
+             claim_groups, updated_by, sync_groups, group_prefix, claim_roles, first_manager_users, first_manager_groups, updated_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, now())
          on conflict (tenant_id) do update set enabled = excluded.enabled, issuer = excluded.issuer,
              client_id = excluded.client_id, client_secret = excluded.client_secret,
              secret_hint = excluded.secret_hint, scopes = excluded.scopes, button_text = excluded.button_text,
@@ -522,7 +537,9 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
              user_groups = excluded.user_groups, claim_username = excluded.claim_username,
              claim_name = excluded.claim_name, claim_email = excluded.claim_email,
              claim_groups = excluded.claim_groups, sync_groups = excluded.sync_groups,
-             group_prefix = excluded.group_prefix, claim_roles = excluded.claim_roles, updated_by = excluded.updated_by, updated_at = now()",
+             group_prefix = excluded.group_prefix, claim_roles = excluded.claim_roles,
+             first_manager_users = excluded.first_manager_users,
+             first_manager_groups = excluded.first_manager_groups, updated_by = excluded.updated_by, updated_at = now()",
     )
     .bind(tenant)
     .bind(i.enabled)
@@ -543,6 +560,8 @@ pub async fn set_config(k: &Kernel, admin: &SessionUser, tenant: Uuid, i: &OidcI
     .bind(i.sync_groups)
     .bind(&prefix)
     .bind(claim_name_or_empty(i.claim_roles.clone())?)
+    .bind(group_list(&i.first_manager_users)?)
+    .bind(group_list(&i.first_manager_groups)?)
     .execute(&k.db)
     .await?;
     // the cache of the provider is fetched again with the new configuration
@@ -1030,6 +1049,19 @@ fn username_from(claim: Option<&str>, subject: &str) -> String {
     }
 }
 
+/// The role of a new account when the roles are managed in Mosaikit: Tenant Manager for the people the
+/// Administrator named for the first sign-in (by username or by group), User for everybody else.
+fn first_role(claims: &Value, s: &Settings) -> &'static str {
+    let user = claim_str(claims, &s.claim_username).map(|u| u.to_lowercase());
+    let by_user = user.is_some_and(|u| s.first_manager_users.iter().any(|x| x.trim().to_lowercase() == u));
+    let groups = claim_groups(claims, &s.claim_groups);
+    if by_user || groups.iter().any(|g| s.first_manager_groups.contains(g)) {
+        "tenant_manager"
+    } else {
+        "user"
+    }
+}
+
 /// The person of the token: the account linked to (tenant, issuer, sub), or a new one.
 async fn person(k: &Kernel, tenant: Uuid, s: &Settings, id: &Identity) -> Result<Uuid> {
     let claims = &id.claims;
@@ -1093,7 +1125,10 @@ async fn person(k: &Kernel, tenant: Uuid, s: &Settings, id: &Identity) -> Result
             }
             user
         }
-        None => create_person(k, tenant, s, id, display, email, role.unwrap_or("user")).await?,
+        None => {
+            let role = role.unwrap_or_else(|| first_role(claims, s));
+            create_person(k, tenant, s, id, display, email, role).await?
+        }
     };
     if s.sync_groups {
         let groups = synced_groups(&claim_groups(claims, &s.claim_groups), &s.group_prefix);
@@ -1503,6 +1538,37 @@ mod tests {
         assert_eq!(role_from_groups(&g(&["staff"]), &managers, &users), None);
         // no user groups: everybody the provider lets in is a User
         assert_eq!(role_from_groups(&g(&[]), &managers, &[]), Some("user"));
+    }
+
+    #[test]
+    fn first_managers_by_username_or_group() {
+        let s = Settings {
+            enabled: true,
+            issuer: String::new(),
+            client_id: String::new(),
+            secret: None,
+            secret_hint: String::new(),
+            scopes: String::new(),
+            button_text: String::new(),
+            roles_source: "mosaikit".into(),
+            manager_groups: vec![],
+            user_groups: vec![],
+            claim_username: "preferred_username".into(),
+            claim_name: "name".into(),
+            claim_email: "email".into(),
+            claim_groups: "gisTenantId".into(),
+            claim_roles: String::new(),
+            first_manager_users: vec!["Boss".into()],
+            first_manager_groups: vec!["srpsrve".into()],
+            sync_groups: false,
+            group_prefix: String::new(),
+        };
+        let by_user = serde_json::json!({"preferred_username": "boss"});
+        let by_group = serde_json::json!({"preferred_username": "anna", "gisTenantId": "srpsrve"});
+        let nobody = serde_json::json!({"preferred_username": "anna", "gisTenantId": "other"});
+        assert_eq!(first_role(&by_user, &s), "tenant_manager");
+        assert_eq!(first_role(&by_group, &s), "tenant_manager");
+        assert_eq!(first_role(&nobody, &s), "user");
     }
 
     #[test]
