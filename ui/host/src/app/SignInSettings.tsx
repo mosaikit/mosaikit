@@ -322,11 +322,26 @@ export function SignInSettings({ id }: { id: string }) {
                   onPick={() => set({ roles_source: 'idp' })}
                 />
               </div>
-              <div className="grid gap-3 rounded-lg border p-3">
+              {cur.roles_source === 'idp' && (
+                <div className="grid gap-4 rounded-lg border p-3">
+                  <b className="text-sm">{t('Roles of the provider')}</b>
+                  <Field id="oi-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
+                    <Input id="oi-cr" className="font-mono" placeholder="groups" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
+                  </Field>
+                  <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Groups of the provider in Mosaikit')}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-3">
                 <div className="flex items-start justify-between gap-4">
                   <Label htmlFor="oi-sync" className="grid gap-1">
-                    <b>{t('Groups of the provider in Mosaikit')}</b>
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className="text-sm font-normal text-muted-foreground">
                       {t('The groups of the token become groups of the tenant at every sign-in, to share items with. Only the provider changes them; a group it no longer sends empties, it is never deleted.')}
                     </span>
                   </Label>
@@ -338,9 +353,15 @@ export function SignInSettings({ id }: { id: string }) {
                   </Field>
                 )}
               </div>
-              <details className="rounded-lg border p-3 text-sm">
-                <summary className="cursor-pointer font-medium">{t('Claims of the token')}</summary>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t('Claims of the token')}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="text-sm">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Field id="oi-cu" label={t('Username')}>
                     <Input id="oi-cu" className="font-mono" value={cur.claim_username} onChange={(e) => set({ claim_username: e.target.value })} />
                   </Field>
@@ -355,22 +376,9 @@ export function SignInSettings({ id }: { id: string }) {
                   </Field>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">{t('A person is recognized by the issuer and the subject (sub) of the token, never by the email.')}</p>
-              </details>
+              </div>
             </CardContent>
           </Card>
-          {cur.roles_source === 'idp' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('Roles of the provider')}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <Field id="oi-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
-                  <Input id="oi-cr" className="font-mono" placeholder="groups" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
-                </Field>
-                <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
-              </CardContent>
-            </Card>
-          )}
         </>
       )}
 
