@@ -12,6 +12,8 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - La scheda Accesso in sezioni: da dove arrivano i ruoli (con i ruoli del provider), gruppi del provider in Mosaikit (il claim dei gruppi sta sotto l'interruttore e accetta claim annidati come `resource_access.my-client.groups`) e claim del token.
 - Nuova organizzazione con provider (OIDC): il passo Ruoli chiede i ruoli del provider (almeno un valore che dà il ruolo di Tenant Manager) oppure, con i ruoli gestiti in Mosaikit, solo i nomi utente dei gestori iniziali. Nella procedura guidata il nome del passo è in evidenza.
 - Il log segnala quando il claim dei ruoli non è nell'ID token del provider (la causa più comune di un Tenant Manager che entra come Utente), con l'elenco dei nomi dei claim presenti e mai i loro valori.
+- Prova dell'accesso (scheda Accesso › **Prova l'accesso**): l'Amministratore accede al provider in una finestra a parte e Mosaikit mostra i claim dell'ID token, il nome utente, il ruolo e i gruppi che darebbe. Nessuno viene fatto accedere e non si salva nulla.
+- Organizzazioni con provider di identità: nella scheda Persone dell'Amministratore non ci sono «Nuovo Gestore» né il reset della password, e con i ruoli dal provider il ruolo è in sola lettura (anche per il Tenant Manager; il server rifiuta con `oidc_roles`). Sospendere una persona resta possibile.
 
 ## 1.5.1
 
