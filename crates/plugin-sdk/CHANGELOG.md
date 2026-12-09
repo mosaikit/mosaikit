@@ -5,6 +5,8 @@ version and is removed in the next.
 
 ## Unreleased
 
+- `Resources::visibility(&[ids])` (host operation `resource.visibility`): the platform's summary (`private`, `shared`, `organization`, `public`) for ids the plugin already read, so a list built by the plugin's own command shows the same badge as `resources.list`. Only items of the plugin (or of one in `resources_read`) that the caller can see are answered; up to 500 ids. Additive; no manifest key.
+
 - `Notice::to(&[user ids])`: limits the notification of an item (`resource`) to some of the people who see it, never more than without it. Additive.
 
 - Actions of a share: `[[resources]] actions = [...]` in the manifest; `Ctx::can_on(id, action)` (host operation `resource.can`), `Resources::list_with_action(...)`, `Resources::set_share(...)` / `remove_share(...)` (host operations `resource.share_set`, `resource.share_remove`), `Resources::shares` returns `actions` per share, `testing::MockHost::with_resource_actions`. A manifest that uses them needs `[requires] mosaikit = ">=1.1"`. Additive.

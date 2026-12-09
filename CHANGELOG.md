@@ -5,6 +5,13 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.1
+
+### Fixes and small additions
+
+- Sign-in honours a `return` parameter of the page address (`?return=%23%2Ft%2Falfa%2Fp%2Fx`, same origin only): after signing in the person lands on that page instead of the tenant home.
+- Plugin API: `ctx.resources().visibility(ids)` gives the platform's visibility (Private, Shared, Organization, Public) for items a plugin read itself, so its own lists show the same exact badge as the catalog. Additive.
+
 ## 1.5.0
 
 ### New plugins and apps
