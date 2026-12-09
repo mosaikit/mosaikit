@@ -1529,6 +1529,13 @@ The official layout `layout-studio` (mosaikit-plugins): indigo band, grey sideba
 | RT-01 | Open `<server>/?return=%23%2Ft%2F<tenant>%2Fp%2F<plugin id>#/login/<tenant>` signed out, sign in | After the sign-in the page of that app opens, not the tenant home; the address loses `?return=`. A `return` of another origin, `//host`, `javascript:` or a `#/login` route is ignored (the home opens) | vitest `returntarget.test.ts` |
 | RT-02 | In a plugin whose own list command calls `ctx.resources().visibility(ids)` (Geoportal), share one item with a person, with all members and by public link | The list shows the exact badge (Shared, Organization, Public) for items the person only reads too; an id of another plugin or one the person cannot see gets none | kernel `visibility.rs` |
 
+## Sharing page of Documents (1.5.1)
+
+| Id | Check | Expected | Twin |
+|---|---|---|---|
+| FSP-01 | In Documents select a folder and press Share | A page opens (not the dialog) with the title «Sharing of "<name>"», a table with a row for each person or group, «Add people or groups…» and the public link below; with no shares it says only you and who manages it can see it | e2e `48-files-share-page.spec.ts` |
+| FSP-02 | Share the folder with everybody, tick Edit and Download, then Remove | Each tick changes the share (level `write`, action `download`) as the server records it; the manage level shows Download on and fixed; Remove leaves the folder private again | e2e `48-files-share-page.spec.ts` + vitest `sharepage.test.ts` |
+
 ## Restricted access
 
 A person limited to one app, or to one item of an app, with no sidebar and no Home (docs/shell-scope-plan.md). Set by the Tenant Manager in Settings › Identity and appearance › Navigation › Restricted access.

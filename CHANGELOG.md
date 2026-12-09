@@ -11,6 +11,8 @@ in step).
 
 - Sign-in honours a `return` parameter of the page address (`?return=%23%2Ft%2Falfa%2Fp%2Fx`, same origin only): after signing in the person lands on that page instead of the tenant home.
 - Plugin API: `ctx.resources().visibility(ids)` gives the platform's visibility (Private, Shared, Organization, Public) for items a plugin read itself, so its own lists show the same exact badge as the catalog. Additive.
+- Bookmarks 0.7.0 (mosaikit-plugins): a public link on a bookmark opens a page with its title, picture, note and address, and a button that opens the site in a new tab.
+- Documents (mosaikit-plugins): the Share button of a file or a folder opens a page with a table of ticks for each person or group (Read, Edit, Manage, Download), the people picker and the public link, instead of the dialog.
 
 ## 1.5.0
 

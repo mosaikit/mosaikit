@@ -10,6 +10,8 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
 - L'accesso rispetta il parametro `return` dell'indirizzo della pagina (`?return=%23%2Ft%2Falfa%2Fp%2Fx`, solo della stessa origine): dopo l'accesso la persona arriva su quella pagina invece che sulla home dell'organizzazione.
 - API dei plugin: `ctx.resources().visibility(ids)` dà la visibilità della piattaforma (Privato, Condiviso, Organizzazione, Pubblico) per gli elementi che un plugin ha letto da sé, così le sue liste mostrano lo stesso badge esatto del catalogo. Additiva.
+- Segnalibri 0.7.0 (mosaikit-plugins): il link pubblico di un segnalibro apre una pagina con titolo, immagine, nota e indirizzo, e un bottone che apre il sito in una nuova scheda.
+- Documenti (mosaikit-plugins): il pulsante Condividi di un file o di una cartella apre una pagina con una tabella di spunte per ogni persona o gruppo (Lettura, Modifica, Gestione, Scarica), la scelta delle persone e il link pubblico, invece della finestra.
 
 ## 1.5.0
 
