@@ -148,6 +148,10 @@ For the identity provider:
 5. **Groups of the provider in Mosaikit** (optional, with **Only the groups starting with**): the groups of
    the token become read-only groups of the tenant, to share items with. A group the provider no longer
    sends empties, it is never deleted.
+
+   In a tenant with a provider the people come from it: in the people tab the Administrator cannot add a local
+   Tenant Manager or reset a password, and with the roles from the provider the role is read-only (also for the
+   Tenant Manager). Suspending a person still works.
 6. **Claims of the token**: which claims give username, full name, email and groups. A person is recognized
    by the issuer and the subject of the token, never by the email.
 7. **Save**. With the identity provider the local accounts of the tenant can no longer sign in (Mosaikit asks

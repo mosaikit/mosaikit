@@ -34,7 +34,7 @@ import { ConfigForm } from './plugins.tsx'
 import AppIcon from '../AppIcon.tsx'
 import { ImportDialog, InviteManyDialog } from '../BulkPeople.tsx'
 import { TenantTheme } from '../ThemeSettings.tsx'
-import { useTenantSignIn } from '../signin.ts'
+import { useIdpRoles, useTenantSignIn } from '../signin.ts'
 import { LinkDialog, ProfilesSection, RequestsTable } from './people.tsx'
 import { AppShortcuts, Hero, HeroLink, KpiCard, WeekStrip } from '../OverviewKit.tsx'
 import { greeting, perDay } from '../overviewdata.ts'
@@ -617,6 +617,8 @@ interface Shell {
 function People({ slug, profiles, groups, shell }: { slug: string; profiles: Profile[]; groups: Group[]; shell: Shell }) {
   const pwMin = passwordMin(useConfig(slug))
   const oidc = useTenantSignIn(slug) === 'oidc'
+  // the roles of the provider are not changed by hand
+  const idpRoles = useIdpRoles(slug)
   const base = `/api/t/${enc(slug)}/manage/members`
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [search, setSearch] = useState('')
@@ -704,14 +706,18 @@ function People({ slug, profiles, groups, shell }: { slug: string; profiles: Pro
               }}
             />
           )}
-          <Button variant="outline" size="sm" onClick={() => setRole.mutate({ ids, role: 'tenant_manager' })}>
-            <ShieldCheck />
-            {t('Make Tenant Manager')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setRole.mutate({ ids, role: 'user' })}>
-            <UserRound />
-            {t('Make User')}
-          </Button>
+          {!idpRoles && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setRole.mutate({ ids, role: 'tenant_manager' })}>
+                <ShieldCheck />
+                {t('Make Tenant Manager')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setRole.mutate({ ids, role: 'user' })}>
+                <UserRound />
+                {t('Make User')}
+              </Button>
+            </>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
@@ -844,17 +850,19 @@ function People({ slug, profiles, groups, shell }: { slug: string; profiles: Pro
               <UserRound />
               {t('Open')}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() =>
-                setRole.mutate({
-                  ids: [m.user_id],
-                  role: m.role === 'user' ? 'tenant_manager' : 'user',
-                })
-              }
-            >
-              <ShieldCheck />
-              {m.role === 'user' ? t('Make Tenant Manager') : t('Make User')}
-            </DropdownMenuItem>
+            {!idpRoles && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  setRole.mutate({
+                    ids: [m.user_id],
+                    role: m.role === 'user' ? 'tenant_manager' : 'user',
+                  })
+                }
+              >
+                <ShieldCheck />
+                {m.role === 'user' ? t('Make Tenant Manager') : t('Make User')}
+              </DropdownMenuItem>
+            )}
             {!m.is_guest && !oidc && (
               <DropdownMenuItem
                 onSelect={() =>

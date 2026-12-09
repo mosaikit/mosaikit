@@ -1536,6 +1536,7 @@ The official layout `layout-studio` (mosaikit-plugins): indigo band, grey sideba
 |---|---|---|---|
 | TK-01 | As Administrator: a tenant with the provider saved, tab Sign-in › **Test the sign-in** (disabled while there are unsaved changes), sign in as Anna Rossi in the window | The window says the test is done and closes; a dialog «ID token of the test» lists username, the role it would get (Tenant Manager for `mosaikit-managers`), the values found in the roles claim, the groups, and the JSON of the claims with Copy; nobody is signed in and no account of Anna exists in the tenant | crates/server/tests/oidc.rs `test_of_the_sign_in_shows_the_token_and_signs_nobody_in` |
 | TK-02 | Same test with a roles claim that the ID token does not carry | The role shows «Refused: no allowed value» (or User when no User value is set) and the values found are «None»: the claims listed show where the claim really is | by hand |
+| TK-03 | Administrator: the people tab of a tenant with the provider; then the people page of its Tenant Manager | No «New Tenant Manager» and no key (password) in the Administrator's tab; with the roles from the provider the role is plain text (no selector) and the Tenant Manager has no «Make Tenant Manager» / «Make User»; with the roles kept in Mosaikit the role changes; suspend still works; the API refuses with `oidc_tenant` / `oidc_roles` | crates/server/tests/oidc.rs `people_of_a_tenant_with_a_provider_are_not_managed_by_hand` (the screens by hand) |
 
 ## Sharing page of Documents (1.5.1)
 

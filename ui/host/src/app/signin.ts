@@ -8,3 +8,9 @@ export function useTenantSignIn(slug: string): 'local' | 'oidc' {
   const q = useApi<LoginTenant[]>(['login-tenants'], '/api/auth/tenants')
   return q.data?.find((x) => x.slug === slug)?.auth ?? 'local'
 }
+
+/** Whether the roles of the tenant come from its identity provider: they are read-only. */
+export function useIdpRoles(slug: string): boolean {
+  const q = useApi<LoginTenant[]>(['login-tenants'], '/api/auth/tenants')
+  return q.data?.find((x) => x.slug === slug)?.idp_roles ?? false
+}

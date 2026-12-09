@@ -887,6 +887,7 @@ pub async fn create_person(
 ) -> Result<(PersonRow, Option<ResetLink>)> {
     require_admin(admin)?;
     client_tenant(k, n.home_tenant).await?;
+    crate::oidc::refuse_local_password(k, n.home_tenant).await?;
     access::check_profile(k, n.home_tenant, n.profile).await?;
     for o in &n.others {
         client_tenant(k, o.tenant).await?;
