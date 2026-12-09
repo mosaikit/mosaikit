@@ -322,16 +322,6 @@ export function SignInSettings({ id }: { id: string }) {
                   onPick={() => set({ roles_source: 'idp' })}
                 />
               </div>
-              {cur.roles_source === 'idp' && (
-                <>
-                  <Field id="oi-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
-                    <Input id="oi-cr" className="font-mono" placeholder="groups" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
-                  </Field>
-                  <Field id="oi-map" label={t('Roles of the provider')}>
-                    <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
-                  </Field>
-                </>
-              )}
               <div className="grid gap-3 rounded-lg border p-3">
                 <div className="flex items-start justify-between gap-4">
                   <Label htmlFor="oi-sync" className="grid gap-1">
@@ -368,6 +358,19 @@ export function SignInSettings({ id }: { id: string }) {
               </details>
             </CardContent>
           </Card>
+          {cur.roles_source === 'idp' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('Roles of the provider')}</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <Field id="oi-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
+                  <Input id="oi-cr" className="font-mono" placeholder="groups" value={cur.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
+                </Field>
+                <RoleMap id="oi-map" rows={cur.role_rows} onChange={(role_rows) => set({ role_rows })} />
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
 

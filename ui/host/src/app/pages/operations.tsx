@@ -426,14 +426,13 @@ export function NewTenantWizard({ open, onOpenChange }: { open: boolean; onOpenC
                   </Field>
                 </>
               ) : (
-                <>
+                <div className="grid gap-4 rounded-lg border p-3">
+                  <b className="text-sm">{t('Roles of the provider')}</b>
                   <Field id="nt-cr" label={t('Claim of the roles')} hint={t('Empty: the claim of the groups. Dots walk into nested objects, as in resource_access.my-client.roles.')}>
                     <Input id="nt-cr" className="font-mono" placeholder="groups" value={w.claim_roles} onChange={(e) => set({ claim_roles: e.target.value })} />
                   </Field>
-                  <Field id="nt-map" label={t('Roles of the provider')} required>
-                    <RoleMap id="nt-map" rows={w.role_rows} onChange={(role_rows) => set({ role_rows })} error={err('role_map')} />
-                  </Field>
-                </>
+                  <RoleMap id="nt-map" rows={w.role_rows} onChange={(role_rows) => set({ role_rows })} error={err('role_map')} />
+                </div>
               )}
               <p className="text-xs text-muted-foreground">{t('Roles, groups and the check of the configuration are on the Sign-in tab of the tenant.')}</p>
             </>
