@@ -11,6 +11,7 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - Una distribuzione può nascondere un'app ufficiale dalla barra laterale: `[[plugin_labels]] hidden = true`. L'app resta attiva nel tenant e funziona come prima (l'assistente AI mantiene il suo pulsante nella barra in alto); un layout del tenant che la elenca non la fa ricomparire.
 - Una distribuzione può dare a un'app ufficiale una sezione nelle Impostazioni del gestore: `[[plugin_labels]] settings_page = "<posto>"`, come `share_page`.
 - Assistente AI 0.2.0: la chiave del tenant (provider, modello, chiave, «Usa la chiave della piattaforma») è una sezione «Assistente AI» delle Impostazioni del gestore, accanto a quella dell'Amministratore, visibile solo se l'Amministratore lo permette; non è più nella scheda Token e impostazioni del pannello.
+- Assistente AI, per i modelli locali piccoli: un argomento facoltativo inviato come `null` viene ignorato invece di dare errore («argument 'q' must be string»), e lo strumento di elenco di una risorsa accetta `fields` (un elenco, o un testo di nomi) per restituire solo quei campi di ogni elemento; senza, i campi nascosti e lunghi (la configurazione di una mappa, i messaggi di una chat) non vengono restituiti.
 
 ## 1.5.2
 
