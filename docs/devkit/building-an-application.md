@@ -223,6 +223,10 @@ label = "Files"             # every language; `mosaikit-product validate` checks
 label = "File"              # optional, for one language
 ```
 
+The same entry can leave the app out of the sidebar (`hidden = true`: it stays on in the tenant and other pages, such as a
+button of the top bar, can still open it; a layout that lists it does not bring it back) and can set `share_page` and
+`settings_page` (a `<place>` of the plugin shown as a section of the Tenant Manager's settings).
+
 The Administrator and each Tenant Manager can change these groups in the settings (Navigation); what they save replaces the
 ones of the file for their scope, and `[locked] keys = ["nav.layout"]` in the policy of the product forbids it.
 
