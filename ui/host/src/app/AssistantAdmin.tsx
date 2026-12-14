@@ -94,7 +94,7 @@ export function PlatformAssistantPanel() {
         hourly_limit: Number(x.hourly_limit) || 60,
         user_models: x.user_models,
       }),
-    { ok: t('Assistant settings saved'), invalidate: [['admin-assistant']] },
+    { ok: t('Assistant settings saved'), invalidate: [['admin-assistant'], ['assistant-status']] },
   )
   // the provider is saved: its models are asked at once, so the default is chosen from a list
   const ready = !!q.data?.configured
