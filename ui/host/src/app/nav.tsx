@@ -123,7 +123,7 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   const hidden = new Set(ctx.data?.prefs.hidden ?? [])
   const page = route.page
   const apps: NavItem[] = (ctx.data?.plugins ?? [])
-    .filter((p) => isApp(p) && !hidden.has(p.id))
+    .filter((p) => isApp(p) && !hidden.has(p.id) && !p.nav_hidden)
     .map((p) => {
       const children = appChildren(slug, p, route)
       return {

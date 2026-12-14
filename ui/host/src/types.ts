@@ -162,6 +162,8 @@ export interface PluginView {
   settings_page?: string
   /** the app has settings of the tenant (`[[config]] scope = "tenant"`) (recent servers) */
   tenant_settings?: boolean
+  /** the distribution hides the app from the sidebar (`[[plugin_labels]] hidden`); the app stays on (recent servers) */
+  nav_hidden?: boolean
   /** the kinds of resource of the app, with the actions a share can carry (recent servers) */
   resources?: { name: string; label?: string; actions?: string[] }[]
 }

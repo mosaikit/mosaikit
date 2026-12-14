@@ -4,6 +4,14 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.3
+
+### Funzionalità
+
+- Una distribuzione può nascondere un'app ufficiale dalla barra laterale: `[[plugin_labels]] hidden = true`. L'app resta attiva nel tenant e funziona come prima (l'assistente AI mantiene il suo pulsante nella barra in alto); un layout del tenant che la elenca non la fa ricomparire.
+- Una distribuzione può dare a un'app ufficiale una sezione nelle Impostazioni del gestore: `[[plugin_labels]] settings_page = "<posto>"`, come `share_page`.
+- Assistente AI 0.2.0: la chiave del tenant (provider, modello, chiave, «Usa la chiave della piattaforma») è una sezione «Assistente AI» delle Impostazioni del gestore, accanto a quella dell'Amministratore, visibile solo se l'Amministratore lo permette; non è più nella scheda Token e impostazioni del pannello.
+
 ## 1.5.2
 
 ### Funzionalità

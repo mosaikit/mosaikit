@@ -461,6 +461,10 @@ pub struct DisplayOverride {
     pub label: String,
     /// page that replaces the share dialog for the resources of the plugin (see `UiDecl::share_page`)
     pub share_page: Option<String>,
+    /// page shown as a section of the Tenant Manager's settings (see `UiDecl::settings_page`)
+    pub settings_page: Option<String>,
+    /// the app has no entry in the sidebar (it stays on in the tenant and reachable by other means, such as a button)
+    pub hidden: bool,
     /// language code (`it`) to label
     pub i18n: BTreeMap<String, String>,
 }

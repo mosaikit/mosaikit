@@ -5,6 +5,14 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.3
+
+### Features
+
+- A distribution can hide an official app from the sidebar: `[[plugin_labels]] hidden = true`. The app stays on in the tenant and works as before (the AI assistant keeps its button in the top bar); a layout of the tenant that lists it does not bring it back.
+- A distribution can give an official app a section in the Tenant Manager's settings: `[[plugin_labels]] settings_page = "<place>"`, like `share_page`.
+- AI Assistant 0.2.0: the key of the tenant (provider, model, key, «Use the platform key») is a section «AI Assistant» of the Tenant Manager's settings, next to the Administrator's one, shown only when the Administrator allows it; it is no longer in the Tokens and settings tab of the panel.
+
 ## 1.5.2
 
 ### Features

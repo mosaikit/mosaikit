@@ -113,7 +113,7 @@ impl Plugins {
                 p.manifest.name = d.label.clone();
                 p.manifest.contribution.label = d.label.clone();
             }
-            if let Some(sp) = &d.share_page {
+            if d.share_page.is_some() || d.settings_page.is_some() {
                 let ui = p.manifest.ui.get_or_insert_with(|| mosaikit_mskp::UiDecl {
                     entry: "index.html".into(),
                     public_view: None,
@@ -121,7 +121,12 @@ impl Plugins {
                     settings_page: None,
                     settings_edit: None,
                 });
-                ui.share_page = Some(sp.clone());
+                if let Some(sp) = &d.share_page {
+                    ui.share_page = Some(sp.clone());
+                }
+                if let Some(sp) = &d.settings_page {
+                    ui.settings_page = Some(sp.clone());
+                }
             }
             p.manifest.display = Some(d.clone());
         }
@@ -423,6 +428,9 @@ pub struct PluginView {
     /// the plugin has settings of the tenant (`[[config]] scope = "tenant"`): the shell draws a section for them
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub tenant_settings: bool,
+    /// the distribution hides the app from the sidebar (`[[plugin_labels]] hidden`): it stays on in the tenant
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub nav_hidden: bool,
 }
 
 impl PluginView {
@@ -456,6 +464,7 @@ impl PluginView {
             share_page: m.ui.as_ref().and_then(|u| u.share_page.clone()),
             settings_page: m.ui.as_ref().and_then(|u| u.settings_page.clone()),
             tenant_settings: m.config.iter().any(|d| d.scope == mosaikit_mskp::ConfigScope::Tenant),
+            nav_hidden: m.display.as_ref().is_some_and(|d| d.hidden),
         }
     }
 }

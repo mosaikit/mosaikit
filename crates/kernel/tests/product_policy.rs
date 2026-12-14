@@ -157,6 +157,22 @@ async fn a_base_outside_the_range_of_the_product_does_not_start() {
 }
 
 #[tokio::test]
+async fn a_product_hides_an_app_from_the_sidebar_and_adds_a_settings_page() {
+    let (_dir, file) = seed_file(
+        "[product]\nid = \"x\"\nname = \"X\"\nversion = \"1.0.0\"\nbase = \">=1.0, <2\"\n\
+         [[plugin_labels]]\nplugin = \"com.mosaikit.notes\"\nhidden = true\nsettings_page = \"keys\"\n",
+    );
+    let t = start_with(|c| c.plugin_settings_file = Some(file.clone())).await;
+    t.install("notes").await;
+    let p = t.plugins.get("com.mosaikit.notes").unwrap();
+    // the name stays the plugin's own; the view tells the shell to leave the app out of the sidebar
+    assert_eq!(p.manifest.name, "Notes");
+    let v = serde_json::to_value(mosaikit_kernel::plugins::PluginView::of(&t.cfg, &p)).unwrap();
+    assert_eq!(v["nav_hidden"], true);
+    assert_eq!(v["settings_page"], "keys");
+}
+
+#[tokio::test]
 async fn a_product_names_an_official_app_in_every_language() {
     let (_dir, file) = seed_file(
         "[product]\nid = \"x\"\nname = \"X\"\nversion = \"1.0.0\"\nbase = \">=1.0, <2\"\n\

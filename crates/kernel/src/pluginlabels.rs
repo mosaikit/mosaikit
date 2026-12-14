@@ -5,6 +5,8 @@
 //! [[plugin_labels]]
 //! plugin = "com.mosaikit.files"
 //! label = "Files"                     # sidebar, page title and search, in every language
+//! hidden = true                       # optional: no entry in the sidebar (the app stays on in the tenant)
+//! settings_page = "settings"          # optional: a section of the Tenant Manager's settings
 //! [plugin_labels.i18n.it]
 //! label = "File"                      # optional: another name for a language
 //! ```
@@ -28,6 +30,12 @@ pub struct PluginLabelDef {
     /// `<plugin id>/<place>` of another one
     #[serde(default)]
     pub share_page: Option<String>,
+    /// page shown as a section of the Tenant Manager's settings: `<place>` of the plugin
+    #[serde(default)]
+    pub settings_page: Option<String>,
+    /// no entry in the sidebar: the app stays on in the tenant and reachable by other means (a button, a link)
+    #[serde(default)]
+    pub hidden: bool,
     #[serde(default)]
     pub i18n: BTreeMap<String, PluginLabelText>,
 }
@@ -67,10 +75,15 @@ pub fn normalize(defs: &[PluginLabelDef], warn: &mut dyn FnMut(String)) -> BTree
             warn(format!("plugin_labels: the share_page of {id} is not valid, it is ignored"));
             continue;
         }
+        let settings_page = d.settings_page.as_deref().map(clean).filter(|s| !s.is_empty());
+        if settings_page.as_deref().is_some_and(|s| s.len() > 200 || s.chars().any(char::is_control)) {
+            warn(format!("plugin_labels: the settings_page of {id} is not valid, it is ignored"));
+            continue;
+        }
         let label = clean(&d.label);
-        if label.is_empty() && share_page.is_none() {
+        if label.is_empty() && share_page.is_none() && settings_page.is_none() && !d.hidden {
             warn(format!(
-                "plugin_labels: the plugin {id} has no label and no share_page, it keeps its own name"
+                "plugin_labels: the plugin {id} has no label, share_page, settings_page or hidden, it keeps its own name"
             ));
             continue;
         }
@@ -78,7 +91,7 @@ pub fn normalize(defs: &[PluginLabelDef], warn: &mut dyn FnMut(String)) -> BTree
             warn(format!("plugin_labels: a name of {id} is longer than 60 characters, it is ignored"));
             continue;
         }
-        out.insert(id, DisplayOverride { label, share_page, i18n });
+        out.insert(id, DisplayOverride { label, share_page, settings_page, hidden: d.hidden, i18n });
     }
     out
 }
@@ -117,6 +130,22 @@ share_page = \" com.geo/sharing \"
         assert!(w.is_empty(), "{w:?}");
         let d = &m["com.mosaikit.files"];
         assert_eq!((d.label.as_str(), d.share_page.as_deref()), ("", Some("com.geo/sharing")));
+    }
+
+    #[test]
+    fn hidden_and_a_settings_page_alone_are_enough() {
+        let (m, w) = run("[[plugin_labels]]
+plugin = \"com.mosaikit.ai-assistant\"
+hidden = true
+settings_page = \" settings \"
+[[plugin_labels]]
+plugin = \"b\"
+hidden = false
+");
+        assert_eq!(w.len(), 1, "{w:?}");
+        let d = &m["com.mosaikit.ai-assistant"];
+        assert_eq!((d.label.as_str(), d.hidden, d.settings_page.as_deref()), ("", true, Some("settings")));
+        assert!(!m.contains_key("b"));
     }
 
     #[test]
