@@ -12,6 +12,7 @@ in step).
 - A distribution can hide an official app from the sidebar: `[[plugin_labels]] hidden = true`. The app stays on in the tenant and works as before (the AI assistant keeps its button in the top bar); a layout of the tenant that lists it does not bring it back.
 - A distribution can give an official app a section in the Tenant Manager's settings: `[[plugin_labels]] settings_page = "<place>"`, like `share_page`.
 - AI Assistant 0.2.0: the key of the tenant (provider, model, key, «Use the platform key») is a section «AI Assistant» of the Tenant Manager's settings, next to the Administrator's one, shown only when the Administrator allows it; it is no longer in the Tokens and settings tab of the panel.
+- AI assistant, for small local models: an optional argument sent as `null` is left out instead of failing («argument 'q' must be string»), and the list tool of a resource takes `fields` (a list, or a text of names) to return only those fields of each item; without it the hidden long fields (a map's configuration, the messages of a chat) are left out.
 
 ## 1.5.2
 

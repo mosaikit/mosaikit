@@ -184,7 +184,9 @@ pub fn resource_schema(d: &ResourceDecl, action: AssistantAction) -> Value {
     if action == AssistantAction::List {
         return json!({ "type": "object", "properties": {
             "q": { "type": "string", "description": "words to look for (optional)" },
-            "limit": { "type": "integer", "description": "most items to return (default 20, at most 50)" } } });
+            "limit": { "type": "integer", "description": "most items to return (default 20, at most 50)" },
+            "fields": { "type": "array", "items": { "type": "string" },
+                        "description": "only these fields of each item (optional); without it the long hidden fields are left out" } } });
     }
     let mut props = serde_json::Map::new();
     let mut required: Vec<Value> = Vec::new();
@@ -289,13 +291,27 @@ pub fn check_args(schema: &Value, args: &Value) -> Result<()> {
 }
 
 /// Small models write `"20"` for a number and `"true"` for a boolean: when the schema says so, the value is read as such (an empty
-/// text for a number or a boolean is left out) instead of costing a round trip.
+/// text for a number or a boolean is left out) instead of costing a round trip. They also send `null` for an optional argument and a
+/// comma separated text for a list: a `null` of an argument that is not required is left out, the text becomes the list.
 pub fn coerce_args(schema: &Value, args: Value) -> Value {
     let Value::Object(mut obj) = args else { return args };
+    let required: Vec<&str> =
+        schema["required"].as_array().into_iter().flatten().filter_map(|r| r.as_str()).collect();
+    obj.retain(|k, v| !v.is_null() || required.contains(&k.as_str()));
     for (key, def) in schema["properties"].as_object().into_iter().flatten() {
         let Some(v) = obj.get(key).cloned() else { continue };
         let Some(text) = v.as_str().map(str::trim) else { continue };
         let fixed = match def["type"].as_str() {
+            Some("array") => {
+                let list: Vec<Value> =
+                    text.split(',').map(str::trim).filter(|w| !w.is_empty()).map(|w| json!(w)).collect();
+                if list.is_empty() {
+                    obj.remove(key);
+                } else {
+                    obj.insert(key.clone(), Value::Array(list));
+                }
+                continue;
+            }
             Some("integer") => text.parse::<i64>().ok().map(|n| json!(n)),
             Some("number") => text.parse::<f64>().ok().map(|n| json!(n)),
             Some("boolean") => match text.to_lowercase().as_str() {
@@ -355,7 +371,37 @@ async fn run_resource(
             let limit = obj.get("limit").and_then(Value::as_u64).unwrap_or(20).clamp(1, 50) as usize;
             let r = crate::crud::list(k, c, plugin, resource, q.as_deref(), None).await?;
             let v = serde_json::to_value(r)?;
-            let rows = v["rows"].as_array().cloned().unwrap_or_default();
+            let mut rows = v["rows"].as_array().cloned().unwrap_or_default();
+            // the fields asked for, else every field but the hidden ones (a map's configuration, the messages of a chat): they
+            // are long, and bury the question for a small model
+            let only: Vec<String> = obj
+                .get("fields")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|f| f.as_str().map(str::to_string))
+                .collect();
+            let hidden: Vec<String> = k
+                .plugins
+                .get(plugin)
+                .and_then(|p| {
+                    p.manifest
+                        .resources
+                        .iter()
+                        .find(|d| d.name == resource)
+                        .map(|d| d.fields.iter().filter(|f| f.hidden).map(|f| f.key.clone()).collect())
+                })
+                .unwrap_or_default();
+            // a row is `{ id, values: { field: value }, .. }`
+            for values in
+                rows.iter_mut().filter_map(|row| row.get_mut("values")).filter_map(Value::as_object_mut)
+            {
+                if only.is_empty() {
+                    values.retain(|key, _| !hidden.contains(key));
+                } else {
+                    values.retain(|key, _| only.contains(key));
+                }
+            }
             let total = rows.len();
             Ok(
                 json!({ "total": total, "shown": total.min(limit), "rows": rows.into_iter().take(limit).collect::<Vec<_>>() }),
@@ -421,6 +467,19 @@ mod tests {
         assert!(check_args(&s, &json!({ "n": 2 })).is_err());
         assert!(check_args(&s, &json!({ "q": 1 })).is_err());
         assert!(check_args(&s, &json!("x")).is_err());
+    }
+
+    #[test]
+    fn null_optional_arguments_are_left_out_and_a_list_may_be_text() {
+        let s = json!({ "type": "object", "properties": { "q": { "type": "string" }, "limit": { "type": "integer" },
+                        "fields": { "type": "array", "items": { "type": "string" } }, "id": { "type": "string" } },
+                        "required": ["id"] });
+        let a = coerce_args(&s, json!({ "limit": 1, "q": null, "fields": "title, status", "id": null }));
+        assert_eq!(a, json!({ "limit": 1, "fields": ["title", "status"], "id": null }));
+        assert!(check_args(&s, &a).is_err(), "a null required argument still fails");
+        let b = coerce_args(&s, json!({ "limit": 1, "q": null, "fields": "", "id": "x" }));
+        assert_eq!(b, json!({ "limit": 1, "id": "x" }));
+        assert!(check_args(&s, &b).is_ok());
     }
 
     #[test]

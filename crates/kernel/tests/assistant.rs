@@ -438,6 +438,19 @@ async fn a_tool_on_a_resource_needs_no_code_and_runs_as_the_person() {
             .unwrap();
     assert_eq!(seen["total"], 1);
     assert_eq!(seen["rows"][0]["values"]["title"], "wood");
+    // a small model sends null for what it leaves out, and may ask for some fields only (a list, or a text of names)
+    let small = assistant::invoke(
+        &w.t,
+        &w.anna,
+        "en",
+        "assist__items_list",
+        json!({"limit": 1, "q": null, "fields": "title"}),
+        false,
+        "mcp",
+    )
+    .await
+    .unwrap();
+    assert_eq!(small["rows"][0]["values"], json!({"title": "wood"}));
     // another tenant sees nothing of it
     let other =
         assistant::invoke(&w.t, &w.carl, "en", "assist__items_list", json!({}), false, "mcp").await.unwrap();
