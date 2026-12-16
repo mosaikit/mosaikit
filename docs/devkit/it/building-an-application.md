@@ -82,7 +82,7 @@ I nomi di `[colors]` sono `accent` (pulsanti, link, focus), `bg` (pagina), `pane
 non li porta. Il `.ico` deve essere un vero file icona, non un PNG rinominato: il kit non ha uno strumento per farlo (esportalo dal tuo programma
 di grafica o usa un convertitore che scriva un file a più dimensioni: 16, 32, 48 e 256 px). `validate` controlla solo che il file esista.
 Su **desktop** nome, versione e icona dell'eseguibile si scrivono con [`rcedit`](https://github.com/electron/rcedit) se è nel PATH (Windows);
-senza, la build lo dice e lascia l'eseguibile com'è. Dati **About** (`[about]`, prodotto, versione, base): nel log all'avvio e in `GET /api/brand` (`about`).
+senza, la build lo dice e lascia l'eseguibile com'è. Dati **About** (`[about]`, prodotto, versione, base): nel log all'avvio e in `GET /api/brand` (`about`). `changelog = "CHANGELOG.md"` e `changelog_it = "CHANGELOG.it.md"` indicano file del prodotto (percorsi nella sua cartella) con le note di versione, nel formato del changelog di Mosaikit (`## <versione>`, voci `- `, gruppi `### `): la finestra Informazioni mostra la sezione di `[product] version`; `build` copia i file e `validate` avvisa se la versione non ha una sezione.
 
 ## 5. Scegliere e scrivere i plugin
 

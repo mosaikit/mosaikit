@@ -40,6 +40,8 @@ trial_days = 30
 
 [about]
 licence = "Proprietary"
+changelog = "CHANGELOG.md"        # release notes for the About dialog (`## <version>`, `- ` items); optional
+changelog_it = "CHANGELOG.it.md"  # the same in Italian; optional
 ```
 
 ### Give it a face

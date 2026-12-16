@@ -2655,7 +2655,7 @@ one kind of target (the release of the other kind refuses it with a clear messag
   The developer profile ignores the tenant: it brings its own.
 - `[database] extensions`: PostgreSQL extensions that must be installed; the start stops with a message that names them (`product_extensions`).
   SQLite has none.
-- `[about]` (`licence`, `text`): with the product name and version and the base version, written to the log at start and returned as `about` by
+- `[about]` (`licence`, `text`, `changelog`, `changelog_it`: files of release notes of the product, read at start and returned in `about`): with the product name and version and the base version, written to the log at start and returned as `about` by
   `GET /api/brand`.
 
 `mosaikit-server check-distribution <file>` makes the same checks without starting the kernel. The tool `mosaikit-product`

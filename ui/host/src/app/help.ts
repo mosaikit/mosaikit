@@ -164,6 +164,28 @@ export function aboutSub(brand: ReturnType<typeof useBrand>): string {
   return t('Version {v}', { v: n.version })
 }
 
+/**
+ * The version of the notes shown in About: of the product when the distribution is one (the same as the title),
+ * otherwise of the shell.
+ */
+export function notesVersion(brand: ReturnType<typeof useBrand>): string {
+  const n = aboutName(brand)
+  return n.product ? n.version : brand.version
+}
+
+/**
+ * The changelog the notes come from: the one of the product when it brings its own (in the language of the person,
+ * else in English), otherwise the one built into the shell.
+ */
+export function notesSource(brand: ReturnType<typeof useBrand>, lang: string, shell: { en: string; it: string }): string {
+  const a = brand.about
+  if (a?.product) {
+    const own = (lang === 'it' ? a.changelog_it : null) || a.changelog || a.changelog_it
+    if (own) return own
+  }
+  return lang === 'it' ? shell.it : shell.en
+}
+
 function aboutLabel(brand: ReturnType<typeof useBrand>): string {
   const n = aboutName(brand)
   return t('About {name} {v}', { name: n.name, v: n.version }).trim()

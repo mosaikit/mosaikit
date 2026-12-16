@@ -4,6 +4,16 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.6
+
+### Funzionalità
+
+- Un prodotto porta le proprie note di versione per la sezione «Novità» della finestra Informazioni: `[about] changelog = "CHANGELOG.md"` (inglese) e `changelog_it = "CHANGELOG.it.md"` (italiano, facoltativo), file dentro la cartella di `distribution.toml` con lo stesso formato di questo file (titoli `## <versione>`, voci `- `, gruppi `### `). La finestra cerca la sezione per la versione del prodotto (`[product] version`), nella lingua della persona; senza i file non cambia nulla. `mosaikit-product build` li copia accanto a `distribution.toml` (desktop e Docker) e `validate` avvisa se il file non ha la sezione della versione attuale.
+
+### Correzioni e piccole aggiunte
+
+- Il titolo «Novità della versione ...» della finestra Informazioni e le note usano ora la versione del prodotto, la stessa della prima riga della finestra (prima il titolo poteva mostrare la versione del brand).
+
 ## 1.5.5
 
 ### Funzionalità

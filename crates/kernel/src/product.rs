@@ -32,6 +32,8 @@
 //! [about]                       # shown in the About dialog and in the log
 //! licence = "Proprietary"
 //! text = "Support: support@example.com"
+//! changelog = "CHANGELOG.md"    # release notes of the product (`## <version>`, `- ` items, `### ` groups);
+//! changelog_it = "CHANGELOG.it.md"  # optional, per language; paths inside the folder of this file
 //! ```
 //!
 //! The file is the one of `plugin_settings_file` (`MOSAIKIT_PLUGIN_SETTINGS_FILE`), the same that carries the
@@ -180,6 +182,42 @@ pub struct About {
     pub licence: Option<String>,
     #[serde(default)]
     pub text: Option<String>,
+    /// file of the product with its release notes, in English (a path inside the folder of the seed file)
+    #[serde(default)]
+    pub changelog: Option<String>,
+    /// the same notes in Italian
+    #[serde(default)]
+    pub changelog_it: Option<String>,
+}
+
+/// The release notes of the product, read from the files of `[about]`.
+#[derive(Debug, Default, Clone)]
+pub struct ProductNotes {
+    pub en: Option<String>,
+    pub it: Option<String>,
+}
+
+/// Most a file of release notes may hold.
+const NOTES_MAX: u64 = 256 * 1024;
+
+/// Reads the file `rel` of `[about]` (`key` names it in the message): a plain relative path inside `dir`.
+pub fn read_notes(dir: &std::path::Path, key: &str, rel: &str) -> Result<String> {
+    let p = std::path::Path::new(rel);
+    let plain = p.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    if rel.trim().is_empty() || p.is_absolute() || !plain {
+        return Err(Error::bad(format!("[about] {key} = \"{rel}\": a path inside the folder of the file")));
+    }
+    let f = dir.join(p);
+    let meta =
+        std::fs::metadata(&f).map_err(|e| Error::bad(format!("[about] {key}: {}: {e}", f.display())))?;
+    if meta.len() > NOTES_MAX {
+        return Err(Error::bad(format!(
+            "[about] {key}: {} is larger than {} KB",
+            f.display(),
+            NOTES_MAX / 1024
+        )));
+    }
+    std::fs::read_to_string(&f).map_err(|e| Error::bad(format!("[about] {key}: {}: {e}", f.display())))
 }
 
 /// The checked policy of the product, kept by the kernel.
@@ -198,6 +236,8 @@ pub struct ProductPolicy {
     /// PostgreSQL extensions that must be installed
     pub extensions: Vec<String>,
     pub about: About,
+    /// release notes of the product (files of `[about]`)
+    pub notes: ProductNotes,
 }
 
 impl ProductPolicy {
@@ -206,7 +246,15 @@ impl ProductPolicy {
     pub fn load(cfg: &Config) -> Result<ProductPolicy> {
         let Some(path) = &cfg.plugin_settings_file else { return Ok(ProductPolicy::default()) };
         let f = crate::seed::SeedFile::load(path)?;
-        Self::from_seed(&f, BASE_VERSION)
+        let mut p = Self::from_seed(&f, BASE_VERSION)?;
+        let dir = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
+        if let Some(rel) = &p.about.changelog {
+            p.notes.en = Some(read_notes(&dir, "changelog", rel)?);
+        }
+        if let Some(rel) = &p.about.changelog_it {
+            p.notes.it = Some(read_notes(&dir, "changelog_it", rel)?);
+        }
+        Ok(p)
     }
 
     /// Checks the entries of a seed file against the base `base_version`.
