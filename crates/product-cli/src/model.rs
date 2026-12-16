@@ -182,6 +182,15 @@ impl Distribution {
         self.docker.image.clone().unwrap_or_else(|| self.product.id.clone())
     }
 
+    /// The files of release notes named in `[about]` (`changelog`, `changelog_it`): key and path as written.
+    pub fn notes_files(&self) -> Vec<(&'static str, String)> {
+        let Some(about) = &self.about else { return Vec::new() };
+        ["changelog", "changelog_it"]
+            .into_iter()
+            .filter_map(|k| about.get(k).and_then(|v| v.as_str()).map(|v| (k, v.to_string())))
+            .collect()
+    }
+
     pub fn brand_dir(&self) -> Option<PathBuf> {
         self.brand.dir.as_ref().map(|d| self.dir.join(d)).filter(|d| d.is_dir())
     }

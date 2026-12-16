@@ -189,3 +189,29 @@ async fn a_product_names_an_official_app_in_every_language() {
     assert_eq!(m.localized("fr").name, "Memos");
     assert_eq!(m.localized("en").contribution.label, "Memos");
 }
+
+#[tokio::test]
+async fn a_product_brings_its_own_release_notes() {
+    let (dir, file) = seed_file(
+        "[product]\nid = \"x\"\nname = \"X\"\nversion = \"0.3.2\"\nbase = \">=1.0, <2\"\n\
+         [about]\nchangelog = \"CHANGELOG.md\"\nchangelog_it = \"notes/CHANGELOG.it.md\"\n",
+    );
+    std::fs::write(dir.path().join("CHANGELOG.md"), "## 0.3.2\n\n- a fix\n").unwrap();
+    std::fs::create_dir(dir.path().join("notes")).unwrap();
+    std::fs::write(dir.path().join("notes").join("CHANGELOG.it.md"), "## 0.3.2\n\n- una correzione\n")
+        .unwrap();
+    let t = start_with(|c| c.plugin_settings_file = Some(file.clone())).await;
+    assert_eq!(t.k.product.notes.en.as_deref(), Some("## 0.3.2\n\n- a fix\n"));
+    assert!(t.k.product.notes.it.as_deref().unwrap().contains("una correzione"));
+}
+
+#[test]
+fn the_files_of_the_release_notes_stay_inside_the_folder_of_the_product() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("CHANGELOG.md"), "## 1.0.0\n").unwrap();
+    assert!(mosaikit_kernel::product::read_notes(dir.path(), "changelog", "CHANGELOG.md").is_ok());
+    for bad in ["../CHANGELOG.md", "/etc/passwd", "", "a/../CHANGELOG.md", "missing.md"] {
+        let e = mosaikit_kernel::product::read_notes(dir.path(), "changelog", bad).unwrap_err();
+        assert!(e.to_string().contains("[about] changelog"), "{bad}: {e}");
+    }
+}

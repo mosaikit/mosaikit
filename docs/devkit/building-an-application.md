@@ -142,7 +142,7 @@ executable as it is. The Administrator and each tenant can still change name, lo
 them (section 6).
 
 The **About** data (`[about]`: licence and a text, plus the product, its version and the base it runs on) are written to the
-log at start and returned by `GET /api/brand` as `about`.
+log at start and returned by `GET /api/brand` as `about`. `changelog = "CHANGELOG.md"` and `changelog_it = "CHANGELOG.it.md"` name files of the product (paths inside its folder) with its release notes, in the format of the Mosaikit changelog (`## <version>`, `- ` items, `### ` groups): the About dialog shows the section of `[product] version`; `build` copies the files and `validate` warns if the version has no section.
 
 ## 5. Choosing and writing plugins
 

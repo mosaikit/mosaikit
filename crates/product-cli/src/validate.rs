@@ -85,6 +85,24 @@ pub fn validate(dir: &Path, o: &Options) -> Result<Report> {
             "no [product] base: the product says it works with any version of the base (e.g. \">=1.0, <2\")",
         ),
     }
+    // the release notes of the About dialog: the files exist and have a section of the version of the product
+    for (key, rel) in d.notes_files() {
+        if !crate::model::Docker::safe_path(&rel) {
+            r.add(Level::Error, format!("[about] {key} = \"{rel}\": a path inside the folder of the product (no `..`, not absolute)"));
+        } else {
+            match std::fs::read_to_string(d.dir.join(&rel)) {
+                Err(e) => r.add(Level::Error, format!("[about] {key} = \"{rel}\": {e}")),
+                Ok(text) if !has_section(&text, &d.product.version) => r.add(
+                    Level::Warning,
+                    format!(
+                        "[about] {key} = \"{rel}\": no section \"## {}\" for the version of the product",
+                        d.product.version
+                    ),
+                ),
+                Ok(_) => {}
+            }
+        }
+    }
     // the compose files and the files the Docker release takes from the folder of the product
     for (what, list) in [("compose_files", &d.docker.compose_files), ("copy", &d.docker.copy)] {
         for p in list {
@@ -192,6 +210,15 @@ pub fn validate(dir: &Path, o: &Options) -> Result<Report> {
 
 /// A group of the sidebar that lists a plugin the release does not carry: the server only warns at start and shows
 /// nothing, so say it here.
+/// Does the changelog have a `## <version>` heading (also `## [v<version>]`)?
+fn has_section(md: &str, version: &str) -> bool {
+    md.lines().any(|l| {
+        l.strip_prefix("##").filter(|r| r.starts_with(char::is_whitespace)).is_some_and(|r| {
+            r.trim().trim_start_matches('[').trim_start_matches('v').split([']', ' ']).next() == Some(version)
+        })
+    })
+}
+
 fn check_nav_groups(d: &Distribution, r: &mut Report) {
     let Some(groups) = d.nav_groups.as_ref().and_then(|v| v.as_array()) else { return };
     let own: Vec<String> = d.own_plugins().map(|o| o.into_iter().map(|p| p.id).collect()).unwrap_or_default();
@@ -470,5 +497,41 @@ label = \"\"
         let all = format!("{:?}", r.findings);
         assert!(!r.ok() && all.contains("`label` is empty"), "{all}");
         assert!(all.contains("com.mosaikit.notes") && !all.contains("com.mosaikit.files:"), "{all}");
+    }
+
+    #[test]
+    fn the_release_notes_of_the_product_are_checked() {
+        let t = tempfile::tempdir().unwrap();
+        let root = crate::scaffold::new_product("acme", t.path()).unwrap();
+        let version = Distribution::load(&root).unwrap().product.version;
+        let check = |about: &str| {
+            let mut text = std::fs::read_to_string(root.join("distribution.toml")).unwrap();
+            text.push_str(about);
+            std::fs::write(root.join("distribution.toml"), text).unwrap();
+            let r =
+                validate(&root, &Options { server: Some(t.path().join("no-server")), ..Options::default() })
+                    .unwrap();
+            let all = format!("{:?}", r.findings);
+            // back to the original file
+            let text = std::fs::read_to_string(root.join("distribution.toml")).unwrap();
+            std::fs::write(root.join("distribution.toml"), text.replace(about, "")).unwrap();
+            (r.errors(), r.warnings(), all)
+        };
+        // a file without the section of the version: a warning only
+        std::fs::write(root.join("CHANGELOG.md"), "## 0.0.1\n\n- old\n").unwrap();
+        let (e, _, all) = check("\n[about]\nchangelog = \"CHANGELOG.md\"\n");
+        assert_eq!(e, 0, "{all}");
+        assert!(all.contains("no section"), "{all}");
+        // with the section: nothing to say
+        std::fs::write(root.join("CHANGELOG.md"), format!("## {version}\n\n- new\n")).unwrap();
+        let (e, _, all) = check("\n[about]\nchangelog = \"CHANGELOG.md\"\n");
+        assert_eq!(e, 0, "{all}");
+        assert!(!all.contains("no section"), "{all}");
+        // a missing file and a path outside the folder are errors
+        let (e, _, all) = check("\n[about]\nchangelog_it = \"nothing.md\"\n");
+        assert_eq!(e, 1, "{all}");
+        let (e, _, all) = check("\n[about]\nchangelog = \"../x.md\"\n");
+        assert_eq!(e, 1, "{all}");
+        assert!(has_section("## [v1.2.3] - 2026\n", "1.2.3") && !has_section("## 1.2.30\n", "1.2.3"));
     }
 }

@@ -5,6 +5,16 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.6
+
+### Features
+
+- A product brings its own release notes for the "What is new" section of the About dialog: `[about] changelog = "CHANGELOG.md"` (English) and `changelog_it = "CHANGELOG.it.md"` (Italian, optional), files inside the folder of `distribution.toml` with the same format as this file (`## <version>` headings, `- ` items, `### ` groups). The dialog looks the section up by the version of the product (`[product] version`), in the language of the person; without the files nothing changes. `mosaikit-product build` copies them next to `distribution.toml` (desktop and Docker) and `validate` warns when the file has no section of the current version.
+
+### Fixes and small additions
+
+- The title "What is new in version ..." of the About dialog and the notes now use the version of the product, the same as the first line of the dialog (before, the title could show the version of the brand).
+
 ## 1.5.5
 
 ### Features

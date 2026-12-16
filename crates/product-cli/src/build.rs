@@ -324,6 +324,7 @@ pub fn desktop(d: &Distribution, base: &Path, o: &Options) -> Result<PathBuf> {
         copy_dir(b, &out.join("branding"))?;
     }
     std::fs::copy(d.file(), out.join("distribution.toml"))?;
+    copy_notes(d, &out)?;
     std::fs::write(out.join(config_name(d)), desktop_config(d, &keys, brand.is_some()))?;
     // the description of every property, under the name of the product
     if base_dir.join("mosaikit.example.toml").is_file() {
@@ -351,6 +352,25 @@ pub fn desktop(d: &Distribution, base: &Path, o: &Options) -> Result<PathBuf> {
 
 /// `[[sidecars]]`: the executables go to `sidecars/<name>/`, the overlay files to `sidecars/<name>/_files/` and
 /// `sidecars.toml` (next to the executable) tells the launcher what to start before the kernel.
+/// The files of release notes of `[about]` next to the copy of distribution.toml, at the same relative path
+/// (the kernel reads them from the folder of that file).
+fn copy_notes(d: &Distribution, out: &Path) -> Result<()> {
+    for (key, rel) in d.notes_files() {
+        if !crate::model::Docker::safe_path(&rel) {
+            bail!(
+                "[about] {key} = \"{rel}\": a path inside the folder of the product (no `..`, not absolute)"
+            );
+        }
+        let to = out.join(&rel);
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(d.dir.join(&rel), &to)
+            .with_context(|| format!("[about] {key}: {}", d.dir.join(&rel).display()))?;
+    }
+    Ok(())
+}
+
 fn bundle_sidecars(d: &Distribution, out: &Path) -> Result<()> {
     if d.sidecars.is_empty() {
         return Ok(());
@@ -432,6 +452,7 @@ pub fn docker(d: &Distribution, base: &Path, base_image: &str, build: bool, o: &
         std::fs::create_dir_all(out.join("branding"))?;
     }
     std::fs::copy(d.file(), out.join("distribution.toml"))?;
+    copy_notes(d, &out)?;
     if d.docker.keycloak {
         crate::keycloak::write(d, brand.as_deref(), &out)?;
         let mut text = std::fs::read_to_string(out.join("distribution.toml"))?;
@@ -447,9 +468,15 @@ pub fn docker(d: &Distribution, base: &Path, base_image: &str, build: bool, o: &
     std::fs::write(
         out.join("Dockerfile"),
         format!(
-            "# {name} {version}: the product on the base image.\nFROM {base_image}\nLABEL org.opencontainers.image.title=\"{name}\" org.opencontainers.image.version=\"{version}\"\nCOPY registry/ /app/registry/\nCOPY branding/ /app/branding/\nCOPY distribution.toml mosaikit.toml /app/\n",
+            "# {name} {version}: the product on the base image.\nFROM {base_image}\nLABEL org.opencontainers.image.title=\"{name}\" org.opencontainers.image.version=\"{version}\"\nCOPY registry/ /app/registry/\nCOPY branding/ /app/branding/\nCOPY distribution.toml mosaikit.toml /app/\n{notes}",
             name = d.product.name,
-            version = d.product.version
+            version = d.product.version,
+            // the release notes of `[about]` sit next to distribution.toml, at the same relative path
+            notes = d
+                .notes_files()
+                .iter()
+                .map(|(_, rel)| format!("COPY {rel} /app/{rel}\n"))
+                .collect::<String>()
         ),
     )?;
     let pg = d.docker.postgres_image.clone().unwrap_or_else(|| "postgres:17-alpine".into());

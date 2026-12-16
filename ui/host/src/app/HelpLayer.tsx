@@ -15,7 +15,7 @@ import { useBrand } from '../brand.ts'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { aboutName, aboutSub, openHelp, openSearch, releaseNotes, set, targetOf, TOURS, useHelpState, useTourDone } from './help.ts'
+import { aboutName, aboutSub, notesSource, notesVersion, openHelp, openSearch, releaseNotes, set, targetOf, TOURS, useHelpState, useTourDone } from './help.ts'
 import { t, useLang, type Lang } from './i18n.ts'
 import { useSession } from './core.ts'
 import { GuideText } from './GuideText.tsx'
@@ -166,9 +166,10 @@ function Guide({ start }: { start: GuideName }) {
 }
 
 function WhatsNew({ version }: { version: string }) {
-  // the notes in the language of the person (CHANGELOG.md in English, CHANGELOG.it.md in Italian)
+  // the notes in the language of the person (CHANGELOG.md in English, CHANGELOG.it.md in Italian); a product brings its own
   const lang = useLang()
-  const notes = releaseNotes(lang === 'it' ? changelogIt : changelog, version)
+  const brand = useBrand()
+  const notes = releaseNotes(notesSource(brand, lang, { en: changelog, it: changelogIt }), version)
   if (!notes.length) return <p className="text-sm text-muted-foreground">{t('No notes for this version.')}</p>
   return (
     <div className="grid gap-4">
@@ -216,6 +217,7 @@ function HelpDialog({ open, title, description, wide, children }: { open: boolea
 function AboutBody() {
   const brand = useBrand()
   const a = brand.about
+  const v = notesVersion(brand) || '1.0'
   return (
     <div className="grid gap-4">
       {a?.licence && (
@@ -224,10 +226,10 @@ function AboutBody() {
         </p>
       )}
       {a?.text && <p className="text-sm whitespace-pre-line">{a.text}</p>}
-      <section aria-label={t('What is new in version {v}', { v: brand.version || '1.0' })} className="grid gap-2">
-        <h3 className="text-sm font-semibold">{t('What is new in version {v}', { v: brand.version || '1.0' })}</h3>
+      <section aria-label={t('What is new in version {v}', { v })} className="grid gap-2">
+        <h3 className="text-sm font-semibold">{t('What is new in version {v}', { v })}</h3>
         <div className="max-h-64 overflow-y-auto rounded-md border bg-muted/30 p-3" tabIndex={0}>
-          <WhatsNew version={brand.version} />
+          <WhatsNew version={v} />
         </div>
       </section>
     </div>

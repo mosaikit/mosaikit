@@ -209,6 +209,8 @@ async fn brand(State(s): State<AppState>) -> ApiResult<Json<Value>> {
                 "version": s.k.product.version,
                 "licence": s.k.product.about.licence,
                 "text": s.k.product.about.text,
+                "changelog": s.k.product.notes.en,
+                "changelog_it": s.k.product.notes.it,
                 "base": mosaikit_kernel::product::BASE_VERSION,
                 "base_range": s.k.product.base,
             }),
