@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.5
+
+### Features
+
+- The desktop program can run without interface, for a Windows service, a container or a server session: `mosaikit --headless` (or `MOSAIKIT_HEADLESS=1`). No tray icon, no splash window, no message box and no browser: errors go to the log and to the exit code (1 after a failed start, 0 after a clean stop). Ctrl+C, Ctrl+Break, closing the console, logoff and shutdown (on Windows), `SIGTERM` and Ctrl+C (elsewhere) stop the kernel, the database and then the sidecars in the same orderly way as "Quit" in the tray menu. See "Running as a Windows service" in the Administrator guide.
+
 ## 1.5.4
 
 ### Fixes and small additions

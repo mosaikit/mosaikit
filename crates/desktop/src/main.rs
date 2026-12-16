@@ -19,6 +19,7 @@
 // no console in release; in debug it stays, to see the logs
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod headless;
 mod icon;
 #[cfg(windows)]
 mod notify;
@@ -47,6 +48,9 @@ struct Cli {
     config: Option<PathBuf>,
     #[command(subcommand)]
     cmd: Option<AdminCmd>,
+    /// no icon, no splash window, no message box: for a Windows service or a container (also MOSAIKIT_HEADLESS=1)
+    #[arg(long)]
+    headless: bool,
 }
 
 /// Administration command in the console of the terminal; returns the exit code.
@@ -232,9 +236,15 @@ fn serve_blocking(cfg: Config, stop: tokio::sync::oneshot::Receiver<()>, status:
 pub fn fatal(msg: &str) -> ! {
     tracing::error!("{msg}");
     #[cfg(windows)]
-    tray::message_box("Mosaikit", msg, true);
+    if !headless::is_active() {
+        tray::message_box("Mosaikit", msg, true);
+    }
     #[cfg(not(windows))]
     eprintln!("{msg}");
+    #[cfg(windows)]
+    if headless::is_active() {
+        eprintln!("{msg}");
+    }
     std::process::exit(1)
 }
 
@@ -245,6 +255,8 @@ fn main() {
         tray::attach_parent_console();
     }
     let cli = Cli::parse();
+    // before anything that may fail: a failure must not open a message box in a service
+    let headless = cli.cmd.is_none() && headless::init(cli.headless);
     let (path, base) = mosaikit_server::config_path(cli.config);
     if let Some(cmd) = cli.cmd {
         std::process::exit(run_admin(path, base, cmd));
@@ -260,6 +272,9 @@ fn main() {
     let log_file = init_log(&cfg.data_dir);
     tracing::info!("Mosaikit desktop {} — configuration {:?}", mosaikit_kernel::KERNEL_VERSION, path);
     if already_running(&cfg.bind) {
+        if headless {
+            fatal("the application is already running on this address");
+        }
         // second run: opening the app already active is enough
         mosaikit_server::open_browser(&cfg.app_url);
         return;
@@ -290,36 +305,23 @@ fn main() {
     let (status_tx, status_rx) = mpsc::channel();
     let server = spawn_server(cfg, stop_rx, status_tx, (sidecars, base));
 
+    if headless {
+        let code = headless::run(&app, stop_tx, status_rx);
+        let _ = server.join();
+        std::process::exit(code);
+    }
+
     #[cfg(windows)]
-    tray::run(&app, stop_tx, status_rx);
+    {
+        tray::run(&app, stop_tx, status_rx);
+        let _ = server.join();
+    }
 
     #[cfg(not(windows))]
     {
         // outside Windows: no icon, it stops with Ctrl+C
-        let _ = &app;
-        let stop = std::sync::Mutex::new(Some(stop_tx));
-        let _ = std::thread::spawn(move || {
-            if let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() {
-                rt.block_on(async {
-                    let _ = tokio::signal::ctrl_c().await;
-                });
-            }
-            if let Some(tx) = stop.lock().ok().and_then(|mut s| s.take()) {
-                let _ = tx.send(());
-            }
-        });
-        for s in status_rx {
-            match s {
-                Status::Progress(p) => tracing::info!("start: {p}"),
-                Status::Ready => {
-                    if app.open_browser {
-                        mosaikit_server::open_browser(&app.app_url);
-                    }
-                }
-                Status::Failed(e) => fatal(&e),
-                Status::Stopped(_) => break,
-            }
-        }
+        let code = headless::run(&app, stop_tx, status_rx);
+        let _ = server.join();
+        std::process::exit(code);
     }
-    let _ = server.join();
 }

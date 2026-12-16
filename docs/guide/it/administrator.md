@@ -344,6 +344,18 @@ Mosaikit funziona su un indirizzo servito senza TLS, per esempio `http://10.0.0.
 - l'accesso unico con un provider OpenID Connect richiede che il provider accetti un indirizzo di ritorno `http://`, cosa che la maggior parte rifiuta fuori da `localhost`.
 
 
+### Eseguire come servizio di Windows
+
+Il programma desktop (`<prodotto>.exe`) di norma mostra un'icona nell'area di notifica e si ferma dalla voce «Esci». Come servizio (sessione 0, senza desktop, nessun utente connesso) avvialo con `--headless` (o `MOSAIKIT_HEADLESS=1`):
+
+- niente icona, finestra iniziale, finestra di messaggio o browser; gli errori vanno nel registro (`<cartella dati>\logs\mosaikit.log`) e nel codice di uscita: 1 dopo un avvio fallito o un errore all'arresto, 0 dopo un arresto pulito;
+- i sidecar di `sidecars.toml` partono prima del server, come sempre;
+- Ctrl+C, Ctrl+Break, chiusura della console, chiusura della sessione e spegnimento fermano il server, poi il database e i sidecar in ordine inverso, come «Esci»; il processo termina a lavoro finito (al massimo 30 secondi);
+- il programma apre una console nascosta propria per ricevere questi eventi, quindi un gestore di servizi che ferma un programma a console con Ctrl+C o Ctrl+Break funziona (dagli un tempo di arresto di almeno 30 secondi); un gestore che si limita a terminare il processo lascia il database a recuperare al prossimo avvio;
+- una seconda copia sullo stesso indirizzo termina con codice 1 invece di aprire il browser.
+
+L'account del servizio deve poter scrivere nella cartella dati; PostgreSQL avviato come sidecar rifiuta di girare da amministratore, quindi usa un account limitato come `NetworkService`.
+
 ## Monitoraggio
 
 **Monitoraggio**, sezioni:

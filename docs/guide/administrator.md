@@ -322,6 +322,18 @@ Mosaikit works on an address served without TLS, for example `http://10.0.0.5:49
 - single sign-in through an OpenID Connect provider needs the provider to accept an `http://` redirect address, which most providers refuse outside `localhost`.
 
 
+### Running as a Windows service
+
+The desktop program (`<product>.exe`) normally shows an icon in the notification area and stops from its "Quit" item. As a service (session 0, no desktop, nobody signed in) start it with `--headless` (or `MOSAIKIT_HEADLESS=1`):
+
+- no icon, splash window, message box or browser; errors go to the log (`<data folder>\logs\mosaikit.log`) and to the exit code: 1 after a failed start or an error at the stop, 0 after a clean stop;
+- the sidecars of `sidecars.toml` start before the server, as usual;
+- Ctrl+C, Ctrl+Break, closing the console, logoff and shutdown stop the server, then the database and the sidecars in reverse order, as "Quit" does; the process leaves when it is done (30 seconds at most);
+- the program opens a hidden console of its own to receive these events, so a service manager that stops a console program with Ctrl+C or Ctrl+Break works (give it a stop timeout of at least 30 seconds); a manager that only kills the process leaves the database to recover at the next start;
+- a second copy on the same address ends with exit code 1 instead of opening the browser.
+
+The account of the service must be able to write the data folder; PostgreSQL started as a sidecar refuses to run as an administrator, so use a limited account such as `NetworkService`.
+
 ## Monitoring
 
 **Monitoring**, sections:

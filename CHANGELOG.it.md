@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.5
+
+### Funzionalità
+
+- Il programma desktop può girare senza interfaccia, per un servizio di Windows, un container o una sessione di server: `mosaikit --headless` (o `MOSAIKIT_HEADLESS=1`). Niente icona nell'area di notifica, finestra iniziale, finestre di messaggio né browser: gli errori vanno nel registro e nel codice di uscita (1 dopo un avvio fallito, 0 dopo un arresto pulito). Ctrl+C, Ctrl+Break, chiusura della console, chiusura della sessione e spegnimento (su Windows), `SIGTERM` e Ctrl+C (altrove) fermano il kernel, il database e poi i sidecar con lo stesso ordine di «Esci» nel menu dell'icona. Vedi «Eseguire come servizio di Windows» nella guida dell'amministratore.
+
 ## 1.5.4
 
 ### Correzioni e piccole aggiunte
