@@ -5,6 +5,7 @@ import { api, errText } from '../api.ts'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { t } from './i18n.ts'
+import { copyText } from '../clipboard.ts'
 
 /** What the server keeps of a test: the claims of the ID token and what Mosaikit would do with them. */
 interface TestReport {
@@ -143,7 +144,7 @@ export function TokenTest({ id, returnAddress, disabled }: { id: string; returnA
               <div className="grid gap-1">
                 <div className="flex items-center justify-between">
                   <b>{t('Claims of the token')}</b>
-                  <Button variant="ghost" size="sm" onClick={() => void navigator.clipboard?.writeText(json).then(() => toast.success(t('Copied')))}>
+                  <Button variant="ghost" size="sm" onClick={() => void copyText(json).then(() => toast.success(t('Copied')))}>
                     <Copy /> {t('Copy the claims')}
                   </Button>
                 </div>

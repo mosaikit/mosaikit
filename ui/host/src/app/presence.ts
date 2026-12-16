@@ -5,6 +5,7 @@
 // Plugins read the list through `msk.presence` (see ui/plugin-api, `PresenceApi`).
 
 import { api, appUrl } from '../api.ts'
+import { newUuid } from '../uuid.ts'
 
 export type PresenceStatus = 'available' | 'away'
 
@@ -109,7 +110,7 @@ export function pluginInput() {
 /** Opens the presence of the tenant; the returned function closes it (the person leaves the tenant or the shell). */
 export function startPresence(tenant: string): () => void {
   if (typeof EventSource === 'undefined') return () => undefined
-  const tab = crypto.randomUUID()
+  const tab = newUuid()
   const c = new ActivityClock(Date.now(), document.visibilityState === 'hidden')
   clock = c
   let sent: PresenceStatus = c.status(Date.now())

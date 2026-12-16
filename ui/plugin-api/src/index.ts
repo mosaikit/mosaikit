@@ -5,6 +5,8 @@ export { API_VERSION, checkHostApi, INCOMPATIBLE_API, isIncompatible } from './v
 export { BridgeError } from './bridge.ts'
 export type { Bridge } from './bridge.ts'
 export { makePresence, forwardActivity, type PresenceApi } from './presence.ts'
+export { newUuid } from './uuid.ts'
+export { copyText } from './clipboard.ts'
 export { Msk, connect, type RealtimeApi, type RealtimeChannel, type RealtimeOptions, type CrudClient, type ExtensionsClient, type TabClient } from './client.ts'
 export { fill as fillText, type Vars as TextVars } from './text.ts'
 export { mountCrud, errText, type CrudHandle, type CrudOptions, type CrudView, type CustomViewApi, type EditorCtx, type ItemCtx } from './crud-view.ts'

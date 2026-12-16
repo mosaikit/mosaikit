@@ -3,6 +3,7 @@
 // every right.
 import { h } from './dom.ts'
 import { avatarStack } from './kit.ts'
+import { copyText } from './clipboard.ts'
 
 export interface ShareChipOptions {
   /** the names of the people and groups with access, as you want them shown */
@@ -44,7 +45,7 @@ export function shareChip(opts: ShareChipOptions): ShareChip {
     const live = h('span', { class: 'msk-sr', role: 'status' })
     copy.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(await opts.copyLink!())
+        await copyText(await opts.copyLink!())
         live.textContent = labels.copied
         copy.classList.add('done')
         setTimeout(() => {

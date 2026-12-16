@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useApi } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty } from './kit.tsx'
+import { newUuid } from '../uuid.ts'
 
 const enc = encodeURIComponent
 
@@ -73,7 +74,7 @@ export default function ScopesEditor({ slug, value, apps, onChange }: { slug: st
   const add = () => {
     if (!free || !apps.length) return
     const [kind, id] = free[0].split(':') as ['user' | 'group', string]
-    onChange([...value, { id: `a${crypto.randomUUID().slice(0, 8)}`, subject: { kind, id }, app: apps[0].id }])
+    onChange([...value, { id: `a${newUuid().slice(0, 8)}`, subject: { kind, id }, app: apps[0].id }])
   }
   const patch = (id: string, p: Partial<ScopeAssignment>) => onChange(value.map((a) => (a.id === id ? { ...a, ...p } : a)))
   const addButton = (

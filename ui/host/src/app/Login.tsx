@@ -25,6 +25,7 @@ import { registerThemes, setDefaultMode, setPreset, setTheme, useTheme, type Cus
 import { MaintenanceNotice } from './pages/operations.tsx'
 import { applyStyle, styleOf, TEAMS, useBandImage } from './layouts.ts'
 import { bandStyle } from './nav.tsx'
+import { copyText } from '../clipboard.ts'
 
 const LAST = 'msk_last_login_tenant'
 
@@ -616,7 +617,7 @@ function AdminDoor({ platformTheme, onEnter }: { platformTheme?: string; onEnter
             <li key={c}>{c}</li>
           ))}
         </ul>
-        <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(step.codes.join('\n'))}>
+        <Button variant="outline" size="sm" onClick={() => void copyText(step.codes.join('\n')).catch(() => {})}>
           {t('Copy the codes')}
         </Button>
         <Button size="lg" onClick={() => onEnter(step.session)}>

@@ -20,6 +20,7 @@ import { ErrorBox, Loading, SaveBar } from './kit.tsx'
 import { RoleMap } from './RoleMap.tsx'
 import { TokenTest } from './TokenTest.tsx'
 import { listsOf, rowsOf, type RoleRow } from './roleMapLists.ts'
+import { copyText } from '../clipboard.ts'
 
 /** The configuration as the server shows it (never the client secret). */
 export interface OidcView {
@@ -118,7 +119,7 @@ function Address({ label, value }: { label: string; value: string }) {
           variant="ghost"
           size="icon"
           aria-label={t('Copy {what}', { what: label })}
-          onClick={() => void navigator.clipboard?.writeText(value).then(() => toast.success(t('Copied')))}
+          onClick={() => void copyText(value).then(() => toast.success(t('Copied')))}
         >
           <Copy />
         </Button>

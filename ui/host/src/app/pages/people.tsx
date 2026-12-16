@@ -48,6 +48,7 @@ import AppIcon from '../AppIcon.tsx'
 import { AppMark } from '../Shell.tsx'
 import { IdpBadge, RemoveDialog } from './tenant.tsx'
 import { ActivityLog } from './history.tsx'
+import { copyText } from '../../clipboard.ts'
 
 const enc = encodeURIComponent
 
@@ -101,7 +102,7 @@ export function LinkDialog({ link, name, onClose }: { link: ResetLink | null; na
               <Button
                 variant="outline"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(link.url)
+                  void copyText(link.url).catch(() => {})
                   toast.success(t('Link copied'))
                 }}
               >
@@ -1748,7 +1749,7 @@ function LinksDialog({ links, onClose }: { links: { name: string; link: ResetLin
           <Button
             variant="outline"
             onClick={() => {
-              void navigator.clipboard?.writeText(links.map((l) => `${l.name}: ${l.link.url}`).join('\n'))
+              void copyText(links.map((l) => `${l.name}: ${l.link.url}`).join('\n')).catch(() => {})
               toast.success(t('Links copied'))
             }}
           >
