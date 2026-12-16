@@ -334,6 +334,16 @@ private di ciascuna persona.
 - **Manutenzione programmata**: un **Inizio** e un **Avviso in anticipo**, mostrato a tutti prima; all'ora
   stabilita la modalità manutenzione si accende da sola. **Annulla la manutenzione programmata** la toglie.
 
+### Servire in HTTP semplice
+
+Mosaikit funziona su un indirizzo servito senza TLS, per esempio `http://10.0.0.5:49080` in una LAN, ma i browser tengono alcune funzioni per le pagine sicure (HTTPS, oppure `localhost`). Usa HTTPS per ogni installazione raggiunta da altre macchine. In HTTP semplice:
+
+- accesso, shell, app, copia di un link o di un testo funzionano (la shell ripiega su un campo nascosto quando il browser non ha l'API degli appunti);
+- l'app **Mappe** non può localizzare la persona (`geolocation`);
+- il flag `Secure` del cookie di sessione è spento, perché il cookie segue lo schema di `public_url`; imposta `public_url` all'indirizzo vero, `http://...` o `https://...`;
+- l'accesso unico con un provider OpenID Connect richiede che il provider accetti un indirizzo di ritorno `http://`, cosa che la maggior parte rifiuta fuori da `localhost`.
+
+
 ## Monitoraggio
 
 **Monitoraggio**, sezioni:

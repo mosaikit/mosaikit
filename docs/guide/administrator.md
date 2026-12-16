@@ -312,6 +312,16 @@ person who made it, writes are only proposed and confirmed by the person, and th
 - **Planned maintenance**: a **Start** and a **Notice in advance**, shown to everybody beforehand; at the time
   the maintenance mode turns on by itself. **Cancel the planned maintenance** removes it.
 
+### Serving over plain HTTP
+
+Mosaikit works on an address served without TLS, for example `http://10.0.0.5:49080` on a LAN, but browsers keep a few functions for secure pages (HTTPS, or `localhost`). Use HTTPS for any installation reached from other machines. Over plain HTTP:
+
+- sign-in, the shell, the apps, copying a link or a text work (the shell falls back to a hidden field when the browser has no clipboard API);
+- the **Maps** app cannot locate the person (`geolocation`);
+- the `Secure` flag of the session cookie is off, because the cookie follows the scheme of `public_url`; set `public_url` to the real address, `http://...` or `https://...`;
+- single sign-in through an OpenID Connect provider needs the provider to accept an `http://` redirect address, which most providers refuse outside `localhost`.
+
+
 ## Monitoring
 
 **Monitoring**, sections:

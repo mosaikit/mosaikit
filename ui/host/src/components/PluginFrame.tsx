@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { ASSISTANT_PLUGIN, channelName, checkPluginApi, errorReply, execute, OpError, routeOp, safePage, SHELL_API, themeVars, toolName, uuid } from '../bridge.ts'
+import { newUuid } from '../uuid.ts'
 import type { PluginView, Session, TenantContext } from '../types.ts'
 import { apiStream, appUrl, enc } from '../api.ts'
 import { useUi } from '../ui-context.ts'
@@ -83,7 +84,7 @@ export default function PluginFrame({ plugin, session, ctx, reloadKey, ui: shell
 
   // the contextual top band belongs to this frame: it goes when the frame goes (the page closes, another plugin
   // opens) and when a new document of the plugin starts (its `hello`)
-  const [owner] = useState(() => crypto.randomUUID())
+  const [owner] = useState(() => newUuid())
   useEffect(() => () => resetBand(owner), [src, owner])
 
   /** An event for the page of the plugin (from a tab of an extension: its height, changed values). */
@@ -336,7 +337,7 @@ export default function PluginFrame({ plugin, session, ctx, reloadKey, ui: shell
             if (!decl) throw new OpError('this tab is not available')
             const row = (await execute(routeOp(tenant, plugin.id, 'crud.get', { resource, id: item }))) as { my_level?: TabState['level'] }
             const tab: TabState = {
-              handle: crypto.randomUUID(),
+              handle: newUuid(),
               ext,
               key,
               label: decl.label,

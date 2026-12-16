@@ -4,6 +4,8 @@ Versions follow the plugin API: see `docs/architecture.md` §8.11 of Mosaikit. A
 version and is removed in the next.
 
 ## Unreleased
+
+- `newUuid()` (a UUID v4 that works where `crypto.randomUUID` is missing, a page over plain HTTP) and `copyText(text)` (the clipboard with a fallback where `navigator.clipboard` is missing). Additive. Do not call `crypto.randomUUID` or `navigator.clipboard` directly in a plugin: they exist only in secure contexts.
 n- Plugins bring their own translations: `lang/<code>.json` (the texts of the page, read through `msk.t`) and `lang/<code>.toml` (the manifest) in the package. They win over what a language plugin says about the plugin; the shell serves the merged texts. Additive.
 n- Plugin manifest `icon_image` (an image of `media/`): an illustrated icon that a layout may draw in place of the line icon. The shell marks the app item with `data-image` and sets `--msk-icon-image: url(...)`. Additive; a host older than 1.5 rejects the field, so a plugin that uses it requires `mosaikit = ">=1.5, <2"`.
 

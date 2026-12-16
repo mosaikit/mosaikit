@@ -5,6 +5,13 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.4
+
+### Fixes and small additions
+
+- The shell and the plugin API work on a page served over plain HTTP from an address that is not `localhost` (for example `http://10.0.0.5:49080` on a LAN). Before, the page stayed blank after signing in, because browsers define `crypto.randomUUID` only in secure contexts. A UUID is now made with `crypto.getRandomValues` where `randomUUID` is missing, and copying a link or a text falls back to a hidden field where `navigator.clipboard` is missing.
+- Administrator guide: new section "Serving over plain HTTP" with what stays out of reach without HTTPS.
+
 ## 1.5.3
 
 ### Features

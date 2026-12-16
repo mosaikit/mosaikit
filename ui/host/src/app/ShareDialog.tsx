@@ -20,6 +20,7 @@ import { levelHint, levelName } from './levels.ts'
 import { shown, useDirectory } from './directory.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { copyText } from '../clipboard.ts'
 
 const enc = encodeURIComponent
 
@@ -289,7 +290,7 @@ export default function ShareDialog({ ctx, resourceId, onClose, preselect }: { c
                     <div className="grid gap-1.5">
                       <div className="flex gap-2">
                         <Input readOnly value={created} aria-label={t('Public link')} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
-                        <Button variant="outline" onClick={() => void navigator.clipboard?.writeText(created).then(() => toast.success(t('Link copied')))}>
+                        <Button variant="outline" onClick={() => void copyText(created).then(() => toast.success(t('Link copied')))}>
                           <Copy />
                           {t('Copy')}
                         </Button>

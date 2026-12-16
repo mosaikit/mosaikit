@@ -4,6 +4,13 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.4
+
+### Correzioni e piccole aggiunte
+
+- La shell e l'API dei plugin funzionano su una pagina servita in HTTP semplice da un indirizzo che non è `localhost` (per esempio `http://10.0.0.5:49080` in una LAN). Prima la pagina restava bianca dopo l'accesso, perché i browser definiscono `crypto.randomUUID` solo nei contesti sicuri. Ora l'UUID si crea con `crypto.getRandomValues` dove manca `randomUUID`, e la copia di un link o di un testo ripiega su un campo nascosto dove manca `navigator.clipboard`.
+- Guida dell'amministratore: nuova sezione «Servire in HTTP semplice» con ciò che resta fuori portata senza HTTPS.
+
 ## 1.5.3
 
 ### Funzionalità
