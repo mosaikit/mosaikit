@@ -3206,3 +3206,36 @@ async fn platform_presence_over_http() {
     read_until(&mut abody, &mut seen, "event: leave").await;
     assert!(seen.contains("bruno"), "{seen}");
 }
+
+/// The graceful stop waits for the open connections, but not for ever: a signed-in page keeps an event stream open,
+/// and that must not keep the program from closing the database and the sidecars.
+#[tokio::test]
+async fn the_stop_does_not_wait_for_ever_for_an_open_event_stream() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let a = App::new().await;
+    let g = a.t.tenant("alfa").await;
+    a.t.member(&g, "anna").await;
+    let anna = a.login("alfa", "anna", PASSWORD).await;
+    let l = mosaikit_server::bind(&a.t.k).await.unwrap();
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let served = tokio::spawn(mosaikit_server::serve_until(a.t.k.clone(), l, async {
+        let _ = stopped.await;
+    }));
+    // the event stream of the page, open and never ended
+    let mut s = tokio::net::TcpStream::connect(a.t.k.cfg.bind.clone()).await.unwrap();
+    let req = format!(
+        "GET /api/me/stream HTTP/1.1\r\nHost: x\r\nCookie: {}\r\nAccept: text/event-stream\r\n\r\n",
+        anna.cookie
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut buf = [0u8; 512];
+    let n = tokio::time::timeout(std::time::Duration::from_secs(5), s.read(&mut buf)).await.unwrap().unwrap();
+    assert!(String::from_utf8_lossy(&buf[..n]).contains("text/event-stream"), "no stream");
+    let at = std::time::Instant::now();
+    stop.send(()).unwrap();
+    let grace = mosaikit_server::SHUTDOWN_GRACE;
+    let r = tokio::time::timeout(grace + std::time::Duration::from_secs(5), served).await;
+    assert!(r.is_ok(), "the stop is still waiting for the stream");
+    assert!(at.elapsed() >= grace, "the stream was closed at once: this test no longer checks the deadline");
+    drop(s);
+}

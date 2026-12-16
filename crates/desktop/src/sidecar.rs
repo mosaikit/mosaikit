@@ -158,6 +158,8 @@ pub fn start_order(defs: &[Def]) -> Result<Vec<usize>, String> {
 
 struct Entry {
     name: String,
+    /// key of its job object: the log file (one per sidecar of one data folder)
+    job: String,
     child: Arc<Mutex<Option<Child>>>,
     monitor: Option<JoinHandle<()>>,
 }
@@ -234,7 +236,10 @@ fn spawn(d: &Def, exe: &Path, log: &Path) -> Result<Child, String> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    cmd.spawn().map_err(|e| format!("sidecar \"{}\": cannot start {}: {e}", d.name, exe.display()))
+    let child =
+        cmd.spawn().map_err(|e| format!("sidecar \"{}\": cannot start {}: {e}", d.name, exe.display()))?;
+    crate::job::assign(&log.to_string_lossy(), &child);
+    Ok(child)
 }
 
 /// One health probe: "tcp" connects, "/path" expects a 2xx answer.
@@ -463,8 +468,9 @@ pub fn start_all(
             return Err(e);
         }
         let slot = Arc::new(Mutex::new(Some(child)));
+        let job = log.to_string_lossy().to_string();
         let monitor = monitor(d.clone(), exes[&i].clone(), log, slot.clone(), stopping.clone());
-        run.entries.push(Entry { name: d.name.clone(), child: slot, monitor: Some(monitor) });
+        run.entries.push(Entry { name: d.name.clone(), job, child: slot, monitor: Some(monitor) });
     }
     Ok(run)
 }
@@ -539,8 +545,9 @@ impl Running {
     /// Stops the sidecars in reverse start order (the dependents first).
     pub fn stop_all(&mut self, report: &dyn Fn(&str)) {
         self.stopping.store(true, Ordering::SeqCst);
+        let total = self.entries.len();
         while let Some(mut e) = self.entries.pop() {
-            report(&format!("Stopping {}", e.name));
+            report(&format!("Stopping {} ({}/{})", e.name, total - self.entries.len(), total));
             if let Some(h) = e.monitor.take() {
                 let _ = h.join();
             }
@@ -549,6 +556,8 @@ impl Running {
                 let _ = c.kill();
                 let _ = c.wait();
             }
+            // what the process started (a launcher script, a JVM, a proxy) goes with it
+            crate::job::terminate(&e.job);
         }
     }
 }
@@ -704,7 +713,7 @@ mod tests {
         let m = msgs.lock().unwrap().clone();
         let pos = |s: &str| m.iter().position(|x| x == s).unwrap_or_else(|| panic!("{s} in {m:?}"));
         assert!(pos("Starting alpha (1/2)") < pos("Starting beta (2/2)"));
-        assert!(pos("Stopping beta") < pos("Stopping alpha"), "stop in reverse order: {m:?}");
+        assert!(pos("Stopping beta (1/2)") < pos("Stopping alpha (2/2)"), "stop in reverse order: {m:?}");
         assert!(d.join("logs").join("sidecar-alpha.log").is_file());
         let _ = std::fs::remove_dir_all(&d);
     }

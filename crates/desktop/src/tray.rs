@@ -127,7 +127,7 @@ pub fn run(app: &App, stop: tokio::sync::oneshot::Sender<()>, status: Receiver<S
         }
         match status.try_recv() {
             Ok(Status::Progress(p)) => {
-                tracing::info!("start: {p}");
+                tracing::info!("{p}");
                 crate::splash::set_phase(&p);
             }
             Ok(Status::Ready) => {
@@ -142,6 +142,7 @@ pub fn run(app: &App, stop: tokio::sync::oneshot::Sender<()>, status: Receiver<S
                 crate::fatal(&format!("{e}\n\nDetails in the log: {}", app.log_file.display()));
             }
             Ok(Status::Stopped(err)) => {
+                crate::splash::close();
                 if let Some(e) = err {
                     message_box(&app.name, &format!("The server stopped: {e}"), true);
                 }
@@ -187,6 +188,7 @@ pub fn run(app: &App, stop: tokio::sync::oneshot::Sender<()>, status: Receiver<S
                 open_file(&app.log_file);
             } else if ev.id == *quit.id() {
                 let _ = tray.set_tooltip(Some(format!("{} — shutting down…", app.name)));
+                crate::splash::begin_closing(app);
                 if let Some(tx) = stop.take() {
                     let _ = tx.send(());
                 }

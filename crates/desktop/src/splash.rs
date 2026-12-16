@@ -57,6 +57,8 @@ thread_local! {
     static SPLASH: RefCell<Option<Splash>> = const { RefCell::new(None) };
     /// last phase received (even before the window appears)
     static PHASE: RefCell<String> = RefCell::new(String::from("Starting"));
+    /// when the stop began: the same window then says "Shutting down" and counts the seconds
+    static CLOSING: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -166,20 +168,16 @@ fn paint(s: &Splash, hdc: HDC) {
             SelectObject(mem, o);
             DeleteObject(b);
         }
-        text(
-            mem,
-            s.text_font,
-            c.fg,
-            &format!("{}…", s.phase),
-            RECT { left: 92, top: 118, right: W - 24, bottom: 142 },
-        );
-        text(
-            mem,
-            s.small_font,
-            c.dim,
-            "The first start may take a few seconds",
-            RECT { left: 92, top: 146, right: W - 24, bottom: 166 },
-        );
+        let closing = CLOSING.with(|c| c.get());
+        let (line, hint) = match closing {
+            Some(since) => (
+                format!("{}… {} s", s.phase, since.elapsed().as_secs()),
+                "Shutting down: wait for this window to close".to_string(),
+            ),
+            None => (format!("{}…", s.phase), "The first start may take a few seconds".to_string()),
+        };
+        text(mem, s.text_font, c.fg, &line, RECT { left: 92, top: 118, right: W - 24, bottom: 142 });
+        text(mem, s.small_font, c.dim, &hint, RECT { left: 92, top: 146, right: W - 24, bottom: 166 });
         BitBlt(hdc, 0, 0, W, H, mem, 0, 0, SRCCOPY);
         SelectObject(mem, old);
         DeleteObject(bmp);
@@ -303,6 +301,15 @@ pub fn set_phase(phase: &str) {
             }
         }
     });
+}
+
+/// The window of the stop: the same window, now saying that the program is shutting down, with the steps and the
+/// seconds, until the process ends (it is the sign that the computer can be turned off).
+pub fn begin_closing(app: &App) {
+    close();
+    CLOSING.with(|c| c.set(Some(std::time::Instant::now())));
+    set_phase("Closing connections");
+    show(app);
 }
 
 /// Closes the window and frees the resources.

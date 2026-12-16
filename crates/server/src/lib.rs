@@ -277,6 +277,7 @@ pub async fn serve_until(
     let Listeners { app, untrusted } = l;
     let (tx, rx) = tokio::sync::watch::channel(false);
     let mut rx2 = rx.clone();
+    let mut rx3 = rx.clone();
     let mut rx1 = rx;
     let a =
         axum::serve(app, app_router(k.clone()).into_make_service_with_connect_info::<std::net::SocketAddr>())
@@ -295,11 +296,29 @@ pub async fn serve_until(
         tracing::info!("shutting down...");
         let _ = tx.send(true);
     };
-    let (ra, ru, _) = tokio::join!(a, u, stopper);
-    ra?;
-    ru?;
-    Ok(())
+    let run = async move {
+        let (ra, ru, _) = tokio::join!(a, u, stopper);
+        ra?;
+        ru?;
+        Ok(())
+    };
+    // The graceful stop waits for the open connections (a signed-in page keeps an event stream or a
+    // websocket open for good): after the grace period the rest is closed and the caller goes on.
+    let deadline = async move {
+        let _ = rx3.changed().await;
+        tokio::time::sleep(SHUTDOWN_GRACE).await;
+    };
+    tokio::select! {
+        r = run => r,
+        () = deadline => {
+            tracing::warn!("connections still open {} s after the stop: closed", SHUTDOWN_GRACE.as_secs());
+            Ok(())
+        }
+    }
 }
+
+/// How long the servers wait for the open connections to end once they are asked to stop.
+pub const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(8);
 
 /// Names of the configuration file for an executable: `<name>.toml` (a product renames the executable of the
 /// base: `acme.exe` reads `acme.toml`) and, for the installations made before, `mosaikit.toml`.
