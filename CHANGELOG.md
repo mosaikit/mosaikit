@@ -5,6 +5,14 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.7
+
+### Fixes and small additions
+
+- Stopping the desktop program (tray "Quit", Ctrl+C or Ctrl+Break in headless mode, a service stop) no longer waits for ever for the connections of an open browser page: the servers wait 8 seconds for them, close what is left, and go on with the database and the sidecars (before, a signed-in page kept the stop waiting for as long as the page stayed open).
+- A window tells the person that the program is shutting down: the current step (closing connections, closing the database, stopping each sidecar, with n/N) and the seconds that went by, until the program has stopped and the computer can be turned off. In headless mode the same steps are log lines.
+- A sidecar is always stopped with everything it started (a launcher script, a JVM, a proxy), and if the program ends in any other way (killed from the task manager, a crash) Windows ends the sidecars with it: none stays behind as an orphan. The PostgreSQL of the embedded database is not one of them: it keeps running and the next start finds it.
+
 ## 1.5.6
 
 ### Features

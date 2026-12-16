@@ -46,7 +46,7 @@ fn request_stop() {
 pub fn drive(status: Receiver<Status>, mut on_ready: impl FnMut()) -> i32 {
     for s in status {
         match s {
-            Status::Progress(p) => tracing::info!("start: {p}"),
+            Status::Progress(p) => tracing::info!("{p}"),
             Status::Ready => {
                 tracing::info!("ready");
                 on_ready();

@@ -4,6 +4,14 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.7
+
+### Correzioni e piccole aggiunte
+
+- L'arresto del programma desktop (voce «Esci» dell'icona, Ctrl+C o Ctrl+Break in modalità headless, arresto del servizio) non aspetta più all'infinito le connessioni di una pagina aperta nel browser: i server le aspettano 8 secondi, chiudono ciò che resta e proseguono con il database e i sidecar (prima una pagina con l'accesso fatto teneva l'arresto in attesa finché restava aperta).
+- Una finestra dice alla persona che il programma si sta spegnendo: il passo in corso (chiusura delle connessioni, chiusura del database, arresto di ogni sidecar, con n/N) e i secondi trascorsi, finché il programma non si è fermato e si può spegnere il computer. In modalità headless gli stessi passi sono righe del registro.
+- Un sidecar si ferma sempre con tutto ciò che ha avviato (uno script di avvio, una JVM, un proxy) e, se il programma termina in un altro modo (chiuso dal task manager, un arresto anomalo), Windows termina i sidecar con lui: nessuno resta orfano. Il PostgreSQL del database incorporato non è uno di questi: resta attivo e l'avvio successivo lo ritrova.
+
 ## 1.5.6
 
 ### Funzionalità

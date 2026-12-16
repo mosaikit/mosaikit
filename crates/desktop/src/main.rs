@@ -21,6 +21,7 @@
 
 mod headless;
 mod icon;
+mod job;
 #[cfg(windows)]
 mod notify;
 mod sidecar;
@@ -176,7 +177,12 @@ fn spawn_server(
                     if matches!(s, Status::Failed(_) | Status::Stopped(_)) {
                         let mut g = running.lock().unwrap_or_else(|e| e.into_inner());
                         if let Some(r) = g.as_mut() {
-                            r.stop_all(&|m| tracing::info!("{m}"));
+                            // the steps of the stop reach the window of the icon (and the log)
+                            let step = status.clone();
+                            r.stop_all(&move |m| {
+                                tracing::info!("{m}");
+                                let _ = step.send(Status::Progress(m.to_string()));
+                            });
                         }
                         *g = None;
                     }
@@ -222,11 +228,14 @@ fn serve_blocking(cfg: Config, stop: tokio::sync::oneshot::Receiver<()>, status:
                 }
             };
             let _ = status.send(Status::Ready);
-            let r = mosaikit_server::serve_until(k.clone(), listeners, async {
+            let closing = status.clone();
+            let r = mosaikit_server::serve_until(k.clone(), listeners, async move {
                 let _ = stop.await;
+                let _ = closing.send(Status::Progress("Closing connections".into()));
             })
             .await;
             tracing::info!("shutdown: closing the database");
+            let _ = status.send(Status::Progress("Closing the database".into()));
             k.shutdown().await;
             let _ = status.send(Status::Stopped(r.err().map(|e| e.to_string())));
         });

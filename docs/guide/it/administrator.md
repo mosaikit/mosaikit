@@ -350,7 +350,7 @@ Il programma desktop (`<prodotto>.exe`) di norma mostra un'icona nell'area di no
 
 - niente icona, finestra iniziale, finestra di messaggio o browser; gli errori vanno nel registro (`<cartella dati>\logs\mosaikit.log`) e nel codice di uscita: 1 dopo un avvio fallito o un errore all'arresto, 0 dopo un arresto pulito;
 - i sidecar di `sidecars.toml` partono prima del server, come sempre;
-- Ctrl+C, Ctrl+Break, chiusura della console, chiusura della sessione e spegnimento fermano il server, poi il database e i sidecar in ordine inverso, come «Esci»; il processo termina a lavoro finito (al massimo 30 secondi);
+- Ctrl+C, Ctrl+Break, chiusura della console, chiusura della sessione e spegnimento fermano il server, poi il database e i sidecar in ordine inverso, come «Esci»; le connessioni dei browser ancora aperte 8 secondi dopo l'arresto vengono chiuse e ogni passo è una riga del registro; il processo termina a lavoro finito (al massimo 30 secondi);
 - il programma apre una console nascosta propria per ricevere questi eventi, quindi un gestore di servizi che ferma un programma a console con Ctrl+C o Ctrl+Break funziona (dagli un tempo di arresto di almeno 30 secondi); un gestore che si limita a terminare il processo lascia il database a recuperare al prossimo avvio;
 - una seconda copia sullo stesso indirizzo termina con codice 1 invece di aprire il browser.
 

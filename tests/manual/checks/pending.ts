@@ -14,6 +14,7 @@ const REASON: Record<string, string> = {
   "SH18-06": "automated at the unit level: ui/host/src/uuid.test.ts, clipboard.test.ts, secure-context.test.ts (no direct call of the secure-context APIs); the real LAN server is checked by hand",
   "SH18-07": "unit level: crates/desktop/src/headless.rs (exit codes); the stop with Ctrl+Break checked by script on a console; the real service in session 0 by hand",
   "SH18-08": "unit level: crates/kernel/tests/product_policy.rs, crates/product-cli validate test, ui/host/src/app/notes-source.test.ts; the dialog of a built product by hand",
+  "SH18-09": "the deadline of the stop is automated: crates/server/tests/http.rs (the_stop_does_not_wait_for_ever_for_an_open_event_stream); the window and the sidecar tree by hand",
   "RT-01": "automated twin: ui/host/src/app/returntarget.test.ts (the rules); the sign-in itself by hand",
   "RT-02": "automated at the kernel: crates/kernel/tests/visibility.rs (resource.visibility); the badge in a plugin list is checked in the distribution that uses it",
   "RA-01": "automated twin: tests/e2e/specs/47-restricted-access.spec.ts (the card and the assignment)",
