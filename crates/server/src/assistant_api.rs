@@ -24,7 +24,7 @@ const CHAT_LIMIT: usize = 32 << 20;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/admin/assistant", get(a_settings).put(a_set_settings))
-        .route("/api/admin/assistant/models", get(a_models))
+        .route("/api/admin/assistant/models", get(a_models).post(a_probe_models))
         .route("/api/t/{t}/assistant/models", get(models))
         .route("/api/t/{t}/manage/assistant", get(m_settings).put(m_set_settings).delete(m_clear_settings))
         .route("/api/t/{t}/assistant/status", get(status))
@@ -57,6 +57,15 @@ async fn a_set_settings(
 
 async fn a_models(State(s): State<AppState>, Auth(u): Auth) -> ApiResult<Json<Value>> {
     Ok(Json(json!(assistant::platform_models(&s.k, &u).await?)))
+}
+
+/// The models of a provider typed in the settings page and not saved yet.
+async fn a_probe_models(
+    State(s): State<AppState>,
+    Auth(u): Auth,
+    Json(q): Json<assistant::ModelsQuery>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(assistant::probe_models(&s.k, &u, &q).await?)))
 }
 
 async fn models(State(s): State<AppState>, Tenant(c): Tenant) -> ApiResult<Json<Value>> {

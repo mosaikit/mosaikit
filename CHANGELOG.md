@@ -5,6 +5,15 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.5.8
+
+### System › AI assistant
+
+- The models of a provider can be loaded before saving: with the address (and the key) typed, the list comes at once when the field is left, or with the button next to the address. The saved key is used only for the saved address, never sent to another one.
+- The separate "Default model" field is gone. In "Models people may choose" each row has a "Default" radio and an "Allowed" box: exactly one model is the default and it is always allowed. When the provider cannot be asked, the default is written by hand in the same box.
+- The failure of the models (for example "the provider is not reachable: error sending request for url ...") is shown next to the address, with the hint that an OpenAI-compatible server such as Ollama usually has an address ending in /v1.
+- The settings page says how many tenants have the plugin "AI assistant" on (or that it is not installed, or off everywhere), and the Plugins page of a Tenant Manager says when the assistant is set up but its plugin is missing or off for the tenant: the assistant icon is in the top bar only when both are true.
+
 ## 1.5.7
 
 ### Fixes and small additions

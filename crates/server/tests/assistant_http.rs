@@ -146,6 +146,24 @@ async fn settings_chat_confirmation_tokens_and_mcp_over_http() {
         app.call(Some(&mgr), None, Method::GET, "/api/admin/assistant/models", None).await.status,
         StatusCode::FORBIDDEN
     );
+    // the models of values not saved yet: the Administrator only; an address nobody listens on is an error that says so
+    let probe =
+        |who, body| app.call(Some(who), None, Method::POST, "/api/admin/assistant/models", Some(body));
+    let r = probe(&admin, json!({ "provider": "fake" })).await;
+    assert_eq!((r.status, r.json().as_array().map(Vec::len)), (StatusCode::OK, Some(2)));
+    assert_eq!(probe(&mgr, json!({ "provider": "fake" })).await.status, StatusCode::FORBIDDEN);
+    assert_eq!(
+        probe(&admin, json!({ "provider": "openai_compatible" })).await.status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(probe(&admin, json!({ "provider": "nope" })).await.status, StatusCode::BAD_REQUEST);
+    let r =
+        probe(&admin, json!({ "provider": "openai_compatible", "base_url": "http://127.0.0.1:9/v1" })).await;
+    assert!(
+        String::from_utf8_lossy(&r.body).contains("assistant_unreachable"),
+        "{}",
+        String::from_utf8_lossy(&r.body)
+    );
     let r = app
         .call(
             Some(&mgr),
