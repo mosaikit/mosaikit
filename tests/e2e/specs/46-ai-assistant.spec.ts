@@ -47,6 +47,26 @@ test.describe.serial('AI assistant', () => {
     await logout(page)
   })
 
+  test('AIA-20: the models of an address typed and not saved; the error is next to the address', async ({ page }) => {
+    await adminLogin(page)
+    await page.goto('./#/admin/system/assistant')
+    await expect(page.getByTestId('assistant-admin')).toBeVisible()
+    await page.getByLabel('Provider', { exact: true }).click()
+    await page.getByRole('option', { name: /OpenAI-compatible/ }).click()
+    // an address nobody listens on, without /v1: leaving the field asks the server, nothing is saved
+    const url = page.getByLabel('Address of the server')
+    await url.fill('http://127.0.0.1:9')
+    await url.blur()
+    const error = page.getByTestId('assistant-models-error')
+    await expect(error).toContainText('not reachable')
+    await expect(error).toContainText('/v1')
+    // one place for the models: no separate "Default model" field while the list is empty, a box to write the name instead
+    await expect(page.getByTestId('assistant-models')).toBeVisible()
+    await expect(page.getByTestId('assistant-default-model')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Load the models' })).toBeEnabled()
+    await logout(page)
+  })
+
   test('AIA-02: the icon opens the panel; a read tool runs as the person', async ({ page }) => {
     await login(page, 'Alfa', 'manager', PASSWORD)
     const icon = page.getByTestId('assistant-button')

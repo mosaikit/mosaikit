@@ -242,6 +242,65 @@ pub async fn platform_models(k: &Kernel, admin: &crate::SessionUser) -> Result<V
     models::list(k, &cfg).await
 }
 
+/// The provider the Administrator is typing, not yet saved: the page asks for its models as soon as the address is there.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ModelsQuery {
+    pub provider: String,
+    #[serde(default)]
+    pub base_url: Option<String>,
+    /// absent: the saved key, but only when the provider and the address are the saved ones (a saved key is never sent to
+    /// another address); empty: no key; otherwise the key just typed
+    #[serde(default)]
+    pub api_key: Option<String>,
+}
+
+/// The models of a provider given by the Administrator with values that are not saved.
+pub async fn probe_models(
+    k: &Kernel,
+    admin: &crate::SessionUser,
+    q: &ModelsQuery,
+) -> Result<Vec<models::ModelInfo>> {
+    crate::tenancy::require_admin(admin)?;
+    if !settings::PROVIDERS.contains(&q.provider.as_str()) || (q.provider == "fake" && !fake_allowed(k)) {
+        return Err(Error::bad("provider: choose one of the list"));
+    }
+    let base = q
+        .base_url
+        .as_deref()
+        .map(|b| b.trim().trim_end_matches('/'))
+        .filter(|b| !b.is_empty())
+        .map(str::to_string);
+    if let Some(b) = &base {
+        if !(b.starts_with("http://") || b.starts_with("https://"))
+            || b.len() > 500
+            || b.chars().any(char::is_whitespace)
+        {
+            return Err(Error::bad("base_url: an http or https address"));
+        }
+    } else if q.provider == "openai_compatible" {
+        return Err(Error::bad("write the address of the server first"));
+    }
+    let key = match q.api_key.as_deref().map(str::trim) {
+        Some("") => None,
+        Some(v) if v.len() <= 4096 && !v.chars().any(char::is_control) => Some(v.to_string()),
+        Some(_) => return Err(Error::bad("invalid key").with_code("key_invalid")),
+        None => match settings::resolve_platform(k).await? {
+            Some(s) if s.provider == q.provider && s.base_url == base => s.key,
+            _ => None,
+        },
+    };
+    let cfg = settings::Resolved {
+        provider: q.provider.clone(),
+        base_url: base,
+        model: String::new(),
+        key,
+        hourly_limit: 1,
+        user_models: Vec::new(),
+        source: "platform",
+    };
+    models::list(k, &cfg).await
+}
+
 /// The tools the person can use now (for the UI and the MCP `tools/list`).
 pub async fn list_tools(k: &Kernel, c: &Caller, lang: &str) -> Result<Vec<ToolSpec>> {
     Ok(tools::registry(k, c, lang).await?.into_iter().map(|t| t.spec).collect())

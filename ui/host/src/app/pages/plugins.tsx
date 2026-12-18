@@ -6,6 +6,7 @@
 import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpCircle, ExternalLink, KeySquare, MessageSquarePlus, Power, Puzzle, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { api, fmtDate } from '../../api.ts'
+import { ASSISTANT_PLUGIN } from '../../bridge.ts'
 import type { AdminPlugin, CatalogItem, ConfigDecl, PluginConfig, PluginKind, PluginTenant, TenantPlugin, UninstallImpact } from '../../types.ts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -1047,9 +1048,17 @@ export function TenantPlugins({ slug }: { slug: string }) {
     ok: ({ on }) => (on ? t('Turned on for the tenant') : t('Turned off for the tenant')),
     invalidate: [['tenant-plugins', slug], ['ctx', slug]],
   })
+  // the platform has a provider, but the assistant has no icon here when its plugin is missing or off in the tenant
+  const assistant = useApi<{ available: boolean }>(['assistant-status', slug], `/api/t/${enc(slug)}/assistant/status`)
   if (q.isLoading) return <Loading />
   if (q.error) return <ErrorBox error={q.error} />
   const all = q.data ?? []
+  const assistantPlugin = all.find((p) => p.id === ASSISTANT_PLUGIN)
+  const assistantHint = !assistant.data?.available || assistantPlugin?.on
+    ? ''
+    : assistantPlugin
+      ? t('The AI assistant is set up by the Administrator, but its plugin is off for the tenant: turn it on to show the assistant icon in the top bar.')
+      : t('The AI assistant is set up by the Administrator, but its plugin is not available to the tenant: ask the Administrator for it to show the assistant icon in the top bar.')
   const label = (id: string) => all.find((p) => p.id === id)?.label ?? all.find((p) => p.extends === id)?.extends_label ?? id
   const rows = all.filter((p) => (kind === 'all' || p.kind === kind) && (state === 'all' || (state === 'on') === p.on))
   async function toggle(p: TenantPlugin, on: boolean) {
@@ -1081,6 +1090,11 @@ export function TenantPlugins({ slug }: { slug: string }) {
         onSubmit={(v) => ask.mutateAsync(v)}
       />
       <FillBody className="flex flex-col gap-3 overflow-hidden p-6 max-[620px]:p-4">
+        {assistantHint && (
+          <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm" data-testid="assistant-plugin-hint">
+            {assistantHint}
+          </p>
+        )}
         <p className="text-sm text-muted-foreground">
           {t('The Administrator makes them available; here you turn them on for the people of the tenant and decide their permissions. Apps appear in the sidebar, services work behind the scenes, extensions add to another plugin.')}
         </p>

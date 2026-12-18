@@ -4,6 +4,15 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.5.8
+
+### Sistema › Assistente AI
+
+- I modelli di un provider si caricano prima di salvare: scritto l'indirizzo (e la chiave), l'elenco arriva subito all'uscita dal campo, o con il pulsante accanto all'indirizzo. La chiave salvata si usa solo per l'indirizzo salvato, mai inviata a un altro.
+- Il campo separato "Modello predefinito" non c'è più. In "Modelli che le persone possono scegliere" ogni riga ha un'opzione "Predefinito" e una casella "Consentito": un solo modello è il predefinito ed è sempre consentito. Se il provider non si può interrogare, il predefinito si scrive a mano nello stesso riquadro.
+- L'errore dei modelli (per esempio "the provider is not reachable: error sending request for url ...") si vede accanto all'indirizzo, con il suggerimento che un server compatibile con OpenAI come Ollama ha di solito un indirizzo che finisce con /v1.
+- La pagina delle impostazioni dice in quanti tenant il plugin "Assistente AI" è acceso (o che non è installato, o spento ovunque), e la pagina Plugin del Gestore del tenant avvisa quando l'assistente è configurato ma il suo plugin manca o è spento per il tenant: l'icona dell'assistente è nella barra in alto solo quando valgono entrambe le cose.
+
 ## 1.5.7
 
 ### Correzioni e piccole aggiunte
