@@ -427,7 +427,7 @@ async fn ticket_file(
         return user_content(data, &t.title, false, download, &ancestors(&s));
     }
     if t.kind == "folder" {
-        let ctx = mosaikit_db::Ctx::user(t.user, t.tenant);
+        let ctx = t.ctx();
         return serve_tree(&s, &t.plugin_id, &ctx, t.tenant, t.resource, &path, &ancestors(&s), &headers)
             .await;
     }

@@ -89,21 +89,33 @@ pub async fn ticket(k: &Kernel, c: &Caller, plugin_id: &str, rid: Uuid, download
     let kind: String = row.get(0);
     let title: String = row.get(1);
     let meta: serde_json::Value = row.get(2);
-    let token = random_token(24);
-    mosaikit_db::query(
-        "insert into core.tickets (token_hash, resource_id, user_id, tenant_id, session_hash, download, expires_at)
-         values ($1, $2, $3, $4, $5, $6, now() + make_interval(hours => $7))",
-    )
-    .bind(sha256(token.as_bytes()))
-    .bind(rid)
-    .bind(c.user.user_id)
-    .bind(c.tenant.tenant_id)
-    .bind(&c.user.token_hash)
-    .bind(download)
-    .bind(TICKET_HOURS)
-    .execute(&k.db)
-    .await?;
-    let _ = mosaikit_db::query("delete from core.tickets where expires_at < now()").execute(&k.db).await;
+    let token = if c.anon {
+        // nobody is signed in: a ticket that carries its own proof (nothing to keep, no session to bind it to)
+        anon_ticket(
+            k,
+            c.tenant.tenant_id,
+            rid,
+            download,
+            chrono::Utc::now().timestamp() + TICKET_HOURS as i64 * 3600,
+        )
+    } else {
+        let token = random_token(24);
+        mosaikit_db::query(
+            "insert into core.tickets (token_hash, resource_id, user_id, tenant_id, session_hash, download, expires_at)
+             values ($1, $2, $3, $4, $5, $6, now() + make_interval(hours => $7))",
+        )
+        .bind(sha256(token.as_bytes()))
+        .bind(rid)
+        .bind(c.user.user_id)
+        .bind(c.tenant.tenant_id)
+        .bind(&c.user.token_hash)
+        .bind(download)
+        .bind(TICKET_HOURS)
+        .execute(&k.db)
+        .await?;
+        let _ = mosaikit_db::query("delete from core.tickets where expires_at < now()").execute(&k.db).await;
+        token
+    };
     let tail = if kind == "file" {
         urlencode_path(&title)
     } else {
@@ -113,6 +125,18 @@ pub async fn ticket(k: &Kernel, c: &Caller, plugin_id: &str, rid: Uuid, download
         url: format!("{}/c/{token}/{tail}", k.cfg.public_url),
         expires_in: TICKET_HOURS as i64 * 3600,
     })
+}
+
+/// Ticket of a visitor: `a~<tenant>~<resource>~<download>~<expiry>~<mac>`. The mac is made with the secret of the server, so
+/// nobody can make one; what it opens is checked again when it is used (the item must still be public).
+fn anon_ticket(k: &Kernel, tenant: Uuid, rid: Uuid, download: bool, expiry: i64) -> String {
+    format!("a~{tenant}~{rid}~{}~{expiry}~{}", u8::from(download), anon_mac(k, tenant, rid, download, expiry))
+}
+
+fn anon_mac(k: &Kernel, tenant: Uuid, rid: Uuid, download: bool, expiry: i64) -> String {
+    let mut data = k.cookie_secret.clone();
+    data.extend_from_slice(format!(":anon-ticket:{tenant}:{rid}:{}:{expiry}", u8::from(download)).as_bytes());
+    hex::encode(sha256(&data))[..32].to_string()
 }
 
 fn urlencode_path(p: &str) -> String {
@@ -145,6 +169,9 @@ pub struct Target {
 
 /// Checks a ticket: not expired, session still valid, read permission still there.
 pub async fn resolve_ticket(k: &Kernel, token: &str) -> Result<Target> {
+    if token.starts_with("a~") {
+        return resolve_anon_ticket(k, token).await;
+    }
     let row = mosaikit_db::query(
         "select t.resource_id, t.user_id, t.tenant_id, t.download from core.tickets t
          join core.sessions s on s.token_hash = t.session_hash and s.expires_at > now()
@@ -178,4 +205,48 @@ pub async fn resolve_ticket(k: &Kernel, token: &str) -> Result<Target> {
         plugin_id: r.get(3),
         download: row.get(3),
     })
+}
+
+async fn resolve_anon_ticket(k: &Kernel, token: &str) -> Result<Target> {
+    let bad = || Error::forbidden("invalid or expired ticket: open the content again");
+    let p: Vec<&str> = token.split('~').collect();
+    let [_, tenant, rid, dl, exp, mac] = p[..] else { return Err(bad()) };
+    let (tenant, rid): (Uuid, Uuid) = (tenant.parse().map_err(|_| bad())?, rid.parse().map_err(|_| bad())?);
+    let (download, exp) = (dl == "1", exp.parse::<i64>().map_err(|_| bad())?);
+    if exp <= chrono::Utc::now().timestamp() || anon_mac(k, tenant, rid, download, exp) != mac {
+        return Err(bad());
+    }
+    // still public now: the tenant may have turned public access off, or the item been withdrawn
+    let mut tx = k.db.begin(&mosaikit_db::Ctx { tenant: Some(tenant), ..Default::default() }).await?;
+    let r = mosaikit_db::query(
+        "select kind, title, core.level_of(id), plugin_id from core.resources where id = $1",
+    )
+    .bind(rid)
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    let r = r.ok_or_else(|| Error::not_found("resource not found"))?;
+    if r.get::<i32, _>(2) < 1 {
+        return Err(Error::forbidden("access revoked"));
+    }
+    Ok(Target {
+        tenant,
+        resource: rid,
+        user: Uuid::nil(),
+        kind: r.get(0),
+        title: r.get(1),
+        plugin_id: r.get(3),
+        download,
+    })
+}
+
+impl Target {
+    /// The database context of whoever holds the ticket: the person, or nobody for the ticket of a visitor.
+    pub fn ctx(&self) -> mosaikit_db::Ctx {
+        if self.user.is_nil() {
+            mosaikit_db::Ctx { tenant: Some(self.tenant), ..Default::default() }
+        } else {
+            mosaikit_db::Ctx::user(self.user, self.tenant)
+        }
+    }
 }

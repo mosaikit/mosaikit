@@ -49,6 +49,8 @@ pub struct LoginTenant {
     pub button: String,
     /// the roles come from the identity provider: they are not changed by hand
     pub idp_roles: bool,
+    /// the tenant lets people in who are not signed in (public access): the shell opens its Home without a session
+    pub public: bool,
     /// theme in use: the one the Tenant Manager chose, otherwise the one of the platform (the
     /// sign-in page switches to it as soon as the tenant is known)
     pub theme: String,
@@ -95,6 +97,10 @@ pub async fn login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
                 auth: if button.is_some() { "oidc" } else { "local" },
                 button: button.cloned().unwrap_or_default(),
                 idp_roles: idp_roles.contains(&r.get::<Uuid, _>(3)),
+                public: own
+                    .get("public_access_enabled")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false),
                 theme: text("theme"),
                 logo_light: v.get("identity.logo_light").is_some_and(|x| !x.is_null()),
                 logo_dark: v.get("identity.logo_dark").is_some_and(|x| !x.is_null()),

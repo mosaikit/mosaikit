@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use axum::extract::{ConnectInfo, FromRef, FromRequestParts, Path};
 use axum::http::request::Parts;
 use axum::http::{header, HeaderValue, Method};
-use mosaikit_kernel::{identity, tenancy, Caller, Error, SessionUser};
+use mosaikit_kernel::{identity, tenancy, Caller, Error, Kind, SessionUser};
 
 use crate::{ApiError, AppState};
 
@@ -106,6 +106,39 @@ impl FromRequestParts<AppState> for Tenant {
             Path::from_request_parts(parts, state).await.map_err(|e| crate::bad(e.to_string()))?;
         let slug = params.get("t").ok_or_else(|| crate::bad("missing tenant"))?;
         Ok(Tenant(tenancy::caller(&state.k, &user, slug).await?))
+    }
+}
+
+/// The tenant for requests that may come from somebody who is not signed in: a member is a member; everybody else
+/// (no session, an expired one, a person of another tenant) is the anonymous caller of the tenant when it allows
+/// public access, and a request for sign-in otherwise. Only the routes that read what is published use it: every
+/// other route keeps `Tenant` and so stays closed.
+pub struct MaybeTenant(pub Caller);
+
+impl FromRequestParts<AppState> for MaybeTenant {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+        let Path(params): Path<std::collections::HashMap<String, String>> =
+            Path::from_request_parts(parts, state).await.map_err(|e| crate::bad(e.to_string()))?;
+        let slug = params.get("t").ok_or_else(|| crate::bad("missing tenant"))?.clone();
+        if cookie(parts, SESSION_COOKIE).is_some() {
+            match Auth::from_request_parts(parts, state).await {
+                Ok(Auth(user)) => match tenancy::caller(&state.k, &user, &slug).await {
+                    Ok(c) => return Ok(MaybeTenant(c)),
+                    Err(e) if matches!(e.kind, Kind::Forbidden) => {}
+                    Err(e) => return Err(e.into()),
+                },
+                // an expired session is not an error here: the visitor sees what is public
+                Err(e) if matches!(e.0.kind, Kind::Unauthorized) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        // a visitor never changes anything; the ticket of a content is a POST that only reads
+        if mutating(&parts.method) && !parts.uri.path().contains("/ticket/") {
+            return Err(ApiError(Error::unauthorized("sign-in required")));
+        }
+        Ok(MaybeTenant(tenancy::anonymous(&state.k, &slug).await?))
     }
 }
 
