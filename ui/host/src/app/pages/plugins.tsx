@@ -975,10 +975,10 @@ export function TenantPluginsOfAdmin({ id }: { id: string }) {
   if (q.isLoading) return <Loading />
   if (q.error) return <ErrorBox error={q.error} />
   return (
-    <div className="grid gap-3">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ListTable
         label={t('Plugins')}
-        fit="inline"
+        fit="fill"
         searchLabel={t('Filter the plugins')}
         rows={q.data ?? []}
         rowKey={(p) => p.id}
