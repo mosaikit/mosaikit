@@ -721,9 +721,11 @@ html[data-style-buttons='soft'] [data-slot='button'][data-variant='default']:hov
   }
 }
 /* in a page that does not scroll the header needs no sticky offset (it would be pushed down by it) */
-.msk-fill > .msk-page-header {
+.msk-fill > .msk-page-header,
+.msk-fill > .msk-tabs {
   position: relative;
   top: 0;
+  flex-shrink: 0;
 }
 
 /* what is scrolled into view (a focused field, a target of a link) stops below the pinned band and header */
