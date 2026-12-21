@@ -2400,4 +2400,5 @@ export const IT: Record<string, string> = {
   'What you create in the apps. Only you see it until you share it.': 'Ciò che crei nelle app. Lo vedi solo tu finché non lo condividi.',
   'What other people of this workspace shared with you.': 'Ciò che altre persone di questa organizzazione hanno condiviso con te.',
   'What is published for everybody, also without signing in.': 'Ciò che è pubblicato per tutti, anche senza accedere.',
+  'Browse the public items without signing in': 'Sfoglia gli elementi pubblici senza accedere',
 }

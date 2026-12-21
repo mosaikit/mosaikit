@@ -484,7 +484,13 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
           <p className="-mt-2 text-xs text-muted-foreground">{t('Invited to other tenants? Sign in to your own, then switch from the top bar.')}</p>
         </form>
       )}
-      <div className="mt-6 border-t pt-4 text-center">
+      <div className="mt-6 grid justify-items-center gap-2 border-t pt-4 text-center">
+        {picked?.public && (
+          <a href={to.tenant(picked.slug)} data-testid="login-public-link" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
+            <Globe className="size-3.5" />
+            {t('Browse the public items without signing in')}
+          </a>
+        )}
         <a href="#/admin" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
           <KeyRound className="size-3.5" />
           {t('Administrator access')}
