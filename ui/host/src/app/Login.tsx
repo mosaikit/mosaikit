@@ -316,6 +316,7 @@ function Title({ icon, title, sub }: { icon?: ReactNode; title: string; sub: Rea
 }
 
 function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: string; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void }) {
+  const qc = useQueryClient()
   const [tenants, setTenants] = useState<LoginTenant[] | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [tenant, setTenant] = useState('')
@@ -486,7 +487,11 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
       )}
       <div className="mt-6 grid justify-items-center gap-2 border-t pt-4 text-center">
         {picked?.public && (
-          <a href={to.tenant(picked.slug)} data-testid="login-public-link" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
+          <a
+            href={to.tenant(picked.slug)}
+            data-testid="login-public-link"
+            // after signing out the session is known to be empty: ask again, now as a visitor of this tenant
+            onClick={() => window.setTimeout(() => void qc.invalidateQueries({ queryKey: ['session'] }), 0)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
             <Globe className="size-3.5" />
             {t('Browse the public items without signing in')}
           </a>
