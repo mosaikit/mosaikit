@@ -62,8 +62,13 @@ function facetTitle(key: HomeCatalogFacet['key']): string {
 function valueLabel(key: HomeCatalogFacet['key'], v: { value: string; label: string }): string {
   if (key === 'source') return { mine: t('Mine'), shared: t('Shared with me'), public: t('Public') }[v.value] ?? v.label
   if (key === 'visibility') return { public: t('Public'), shared: t('Shared by me'), private: t('Only me') }[v.value] ?? v.label
+  // the kind comes from the plugin as an identifier (`notes`): shown as a word
+  if (key === 'kind') return v.label.charAt(0).toUpperCase() + v.label.slice(1)
   return v.label
 }
+
+/** «1 item» / «N items». */
+const count = (n: number): string => (n === 1 ? t('1 item') : t('{n} items', { n }))
 
 function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filters; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
   const [open, setOpen] = useState(true)
@@ -113,8 +118,12 @@ function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void
         )}
       </div>
       <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
-      <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {t('Sort')}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+        <Input className="pl-8" value={f.q} placeholder={t('Title, owner, app…')} aria-label={t('Search in the Home')} data-testid="catalog-q" onChange={(e) => set({ ...f, q: e.target.value })} />
+      </div>
+      <label className="grid gap-1">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Sort')}</span>
         <Select value={f.sort} onValueChange={(v) => set({ ...f, sort: v })}>
           <SelectTrigger aria-label={t('Sort')}>
             <SelectValue />
@@ -127,10 +136,6 @@ function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void
           </SelectContent>
         </Select>
       </label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input className="pl-8" value={f.q} placeholder={t('Title, owner, app…')} aria-label={t('Search in the Home')} data-testid="catalog-q" onChange={(e) => set({ ...f, q: e.target.value })} />
-      </div>
       {facets.map((x) => (
         <FacetGroup key={x.key} facet={x} f={f} onToggle={toggle} />
       ))}
@@ -182,19 +187,33 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
   return (
     <li
-      className={view === 'cards' ? 'relative grid content-start gap-1 rounded-lg border bg-card p-3 shadow-sm transition hover:border-primary/50' : 'relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap'}
+      className={view === 'cards' ? 'group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 pt-5 shadow-sm transition duration-150 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-primary before:to-primary/20 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md' : 'relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap'}
       data-testid="catalog-tile"
       data-title={item.title}
     >
-      <a href={to.item(slug, item.id)} className={view === 'cards' ? "grid gap-1 after:absolute after:inset-0 after:content-['']" : "flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']"} aria-label={item.title || t('(untitled)')}>
-        <span className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary-strong">
-          <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
+      <a href={to.item(slug, item.id)} className={view === 'cards' ? "grid gap-3 after:absolute after:inset-0 after:content-['']" : "flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']"} aria-label={item.title || t('(untitled)')}>
+        <span className={view === 'cards' ? 'flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary-strong ring-1 ring-primary/15 transition group-hover:from-primary/30' : 'flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong'}>
+          <AppIcon id={item.plugin_id} name={item.icon} className={view === 'cards' ? 'size-6' : 'size-5'} />
         </span>
-        <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
+        <b className={view === 'cards' ? 'line-clamp-2 text-[15px] leading-snug font-semibold' : 'truncate text-sm'}>{item.title || t('(untitled)')}</b>
       </a>
-      <span className={view === 'cards' ? 'truncate text-xs text-muted-foreground' : 'w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden'}>
-        {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
-      </span>
+      {view === 'cards' ? (
+        <span className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary-strong">
+            {(item.owner || '?').charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1 truncate">
+            {item.owner} · {fmtDate(item.updated_at)}
+          </span>
+          <Badge variant="outline" className="shrink-0 font-normal">
+            {item.plugin}
+          </Badge>
+        </span>
+      ) : (
+        <span className="w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden">
+          {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
+        </span>
+      )}
       {!anonymous && item.mine && (
         <span className={view === 'cards' ? 'mt-1 flex flex-wrap gap-1' : 'flex flex-wrap gap-1'}>
           {item.public && (
@@ -240,11 +259,11 @@ function Section({ title, sub, items, slug, anonymous, publishing, view, id }: {
   if (items.length === 0) return null
   return (
     <section aria-labelledby={id} data-section={id} className="grid gap-2">
-      <div className="flex items-baseline gap-2">
+      <div className={anonymous ? 'sr-only' : 'flex items-baseline gap-2'}>
         <h2 id={id} className="text-base font-semibold">
           {title}
         </h2>
-        <span className="text-xs text-muted-foreground">{[t('{n} items', { n: items.length }), sub].filter(Boolean).join(' · ')}</span>
+        <span className="text-xs text-muted-foreground">{[count(items.length), sub].filter(Boolean).join(' · ')}</span>
       </div>
       <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
@@ -262,7 +281,7 @@ function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: stri
       <h1 className="sr-only">{t('Overview')}</h1>
       <Hero
         id="catalog-hero-title"
-        eyebrow={name}
+        eyebrow={anonymous ? undefined : name}
         title={anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}
         sub={
           <>
@@ -346,7 +365,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
       <FillPage>
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
         <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-        <div className="flex min-h-0 flex-1 max-[820px]:flex-col">
+        <div className="flex min-h-0 flex-1 border-t max-[820px]:flex-col">
           <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
@@ -355,7 +374,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
                 {!open && active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
               </Button>
               <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="catalog-summary">
-                <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
+                <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : count(total)}</b> · {what}
                 {active(f) > 0 && <> · {t('filtered')}</>}
               </p>
               <span className="flex-1" />
