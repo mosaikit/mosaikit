@@ -41,6 +41,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/brand", get(brand))
         .route("/api/auth/login", post(login))
         .route("/api/auth/tenants", get(login_tenants))
+        .route("/api/auth/public-session/{slug}", get(public_session))
         // public: the languages the language plugins add, and the texts of one of them
         .route("/api/languages", get(languages))
         .route("/api/languages/{code}", get(language_texts))
@@ -494,6 +495,35 @@ async fn logout(State(s): State<AppState>, Auth(u): Auth) -> ApiResult<Response>
     Ok(res)
 }
 
+/// The session of a visitor of a tenant that allows public access: the same shape as `/api/session`, with nobody in it
+/// (`anonymous`), so the shell starts the same way. 401 when the tenant does not let visitors in.
+async fn public_session(State(s): State<AppState>, Path(slug): Path<String>) -> ApiResult<Json<Value>> {
+    let c = tenancy::anonymous(&s.k, &slug).await?;
+    Ok(Json(json!({
+        "anonymous": true,
+        "user": c.user,
+        "csrf": "",
+        "external": false,
+        "picture": null,
+        "memberships": [{
+            "tenant_id": c.tenant.tenant_id, "slug": c.tenant.slug, "name": c.tenant.name,
+            "role": c.tenant.role, "is_home": true, "is_system": false
+        }],
+        "invitations": 0,
+        "plugin_origin": s.k.cfg.plugin_origin(),
+        "plugin_url": s.k.cfg.plugin_url,
+        "public_origin": s.k.cfg.public_origin(),
+        "dev": s.k.cfg.dev.enabled,
+        "developer": false,
+        "band": tenancy::shell_band(&s.k).await?,
+        "theme": tenancy::platform_theme(&s.k).await?,
+        "themes": tenancy::themes::platform_themes(&s.k).await?,
+        "themes_allowed": tenancy::themes::allowed(&s.k).await?,
+        "me": {},
+        "config": levels::effective(&s.k, Some(c.tenant.tenant_id)).await?,
+    })))
+}
+
 async fn session(State(s): State<AppState>, Auth(u): Auth) -> ApiResult<Json<Value>> {
     Ok(Json(session_body(&s, &u).await?))
 }
@@ -892,6 +922,8 @@ async fn resource_public(
     let st = &c.tenant.settings;
     Ok(Json(json!({
         "published": mosaikit_kernel::public_home::is_published(&s.k, &c, rid).await?,
+        // items below it (a folder, a project): they are public too, and so are the ones added later
+        "inside": mosaikit_kernel::public_home::inside(&s.k, rid).await?,
         "enabled": st.public_access_enabled,
         "can_publish": st.public_access_enabled && m.level >= acl::Level::Manage
             && (!st.public_publish_managers_only || c.is_manager()),

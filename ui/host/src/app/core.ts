@@ -4,8 +4,28 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey 
 import { toast } from 'sonner'
 import { api, ApiError, errText, isUnavailable, setCsrf } from '../api.ts'
 import { reloadBrand, retryDelay } from '../brand.ts'
-import type { Config, PluginView, Session, TenantContext } from '../types.ts'
+import type { Config, LoginTenant, PluginView, Session, TenantContext } from '../types.ts'
 export { useConfirm } from './confirm.ts'
+
+/** Nobody is signed in: the session of a visitor, when the tenant of the address (or the only tenant) lets visitors in. */
+async function anonymousSession(): Promise<Session | null> {
+  const m = /^#\/t\/([^/]+)/.exec(window.location.hash)
+  let slug = m ? decodeURIComponent(m[1]) : ''
+  if (!slug && !/^#\/(login|admin|reset)/.test(window.location.hash)) {
+    try {
+      const all = await api<LoginTenant[]>('GET', '/api/auth/tenants')
+      if (all.length === 1 && all[0].public) slug = all[0].slug
+    } catch {
+      /* no tenant to offer: the sign-in page */
+    }
+  }
+  if (!slug) return null
+  try {
+    return await api<Session>('GET', `/api/auth/public-session/${encodeURIComponent(slug)}`)
+  } catch {
+    return null
+  }
+}
 
 /** The session: `null` if nobody signed in. */
 export function useSession() {
@@ -22,7 +42,7 @@ export function useSession() {
           reloadBrand()
           return null
         }
-        if (e instanceof ApiError && e.status === 401) return null
+        if (e instanceof ApiError && e.status === 401) return anonymousSession()
         throw e
       }
     },

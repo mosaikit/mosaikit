@@ -25,6 +25,8 @@ export interface Membership {
 export interface Session {
   user: User
   csrf: string
+  /** nobody is signed in: a visitor of a tenant that allows public access (read only, what is published) */
+  anonymous?: boolean
   /** signs in through the identity provider of the home tenant: no local password (recent servers) */
   external?: boolean
   /** version of the picture of Account › Profile (null: the initials) */
@@ -118,6 +120,10 @@ export interface TenantSettings {
   public_link_max_days: number
   managers_see_titles: boolean
   public_commands_enabled: boolean
+  /** people who are not signed in may open the Home and what is published on it (read only) */
+  public_access_enabled: boolean
+  /** only the Tenant Managers publish on the Home */
+  public_publish_managers_only: boolean
 }
 
 export type PluginKind = 'app' | 'service' | 'extension' | 'layout' | 'language'
@@ -228,6 +234,8 @@ export interface TenantScope {
 }
 
 export interface TenantContext {
+  /** the caller is a visitor (not signed in) */
+  anonymous?: boolean
   /** set when the person is limited to one app or one resource */
   scope?: TenantScope | null
   tenant: { id: string; slug: string; name: string; role: Role; settings: TenantSettings }
@@ -828,6 +836,8 @@ export interface LoginTenant {
   button?: string
   /** the roles come from the identity provider: not changed by hand (recent servers) */
   idp_roles?: boolean
+  /** the tenant lets people in without signing in (public access) */
+  public?: boolean
   /** theme in use for the tenant: its own or the one of the platform (recent servers) */
   theme?: string
   /** identity of the tenant on its sign-in page (recent servers) */
@@ -1026,4 +1036,52 @@ export interface SearchGroupResult {
   icon?: string | null
   count: number
   items: { id: string; kind: string; title: string; snippet: string; owner_name: string; updated_at: string }[]
+}
+
+/** An item of the Home catalog (what the caller sees: own, shared with them, published). */
+export interface HomeCatalogItem {
+  id: string
+  plugin_id: string
+  plugin: string
+  icon: string
+  kind: string
+  title: string
+  owner_id: string
+  owner: string
+  size_bytes: number
+  created_at: string
+  updated_at: string
+  level: 'read' | 'write' | 'manage'
+  mine: boolean
+  shared_with_me: boolean
+  shared_by_me: boolean
+  /** visible to everybody (it, or a folder above it, is published) */
+  public: boolean
+  /** published itself */
+  published: boolean
+}
+
+export interface HomeCatalogFacet {
+  key: 'source' | 'plugin' | 'kind' | 'owner' | 'visibility'
+  values: { value: string; label: string; count: number }[]
+}
+
+export interface HomeCatalog {
+  total: number
+  all: number
+  items: HomeCatalogItem[]
+  facets: HomeCatalogFacet[]
+}
+
+/** An item published on the Home, for the Tenant Manager. */
+export interface PublishedItem {
+  resource_id: string
+  plugin_id: string
+  plugin: string
+  kind: string
+  title: string
+  owner: string
+  published_by: string | null
+  published_at: string
+  inside: number
 }

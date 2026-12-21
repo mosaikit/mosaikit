@@ -10,8 +10,9 @@ import PluginFrame from '../../components/PluginFrame.tsx'
 import { UiContext, useUi, type PickedPrincipal, type PickOptions, type SharePre, type Ui } from '../../ui-context.ts'
 import ShareDialog from '../ShareDialog.tsx'
 import PrincipalPicker from '../PrincipalPicker.tsx'
+import CatalogHome from '../Catalog.tsx'
 import { SharedByMeSection } from './history.tsx'
-import type { AccessRequest, Group, HomeItem, ResourceStat, Invitation, LinkInfo, Member, Overview, Profile, ResetLink, ResourceRow, Revoked, Session, TenantContext, TenantKpi, TenantSettings } from '../../types.ts'
+import type { AccessRequest, Group, HomeItem, ResourceStat, Invitation, LinkInfo, Member, Overview, Profile, ResetLink, ResourceRow, Revoked, Session, PublishedItem, TenantContext, TenantKpi, TenantSettings } from '../../types.ts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -121,7 +122,33 @@ function HomeLists({ slug, pickUp, due, notifications = true }: { slug: string; 
   )
 }
 
+/** The Home: the catalog for everybody (a visitor sees the public items only); a member can switch to the dashboard. */
 export function TenantHome({ session, slug }: { session: Session; slug: string }) {
+  const [view, setView] = useState<'catalog' | 'dashboard'>(() => (localStorage.getItem('msk_home_view') === 'dashboard' ? 'dashboard' : 'catalog'))
+  if (session.anonymous) return <CatalogHome session={session} slug={slug} />
+  const pick = (v: 'catalog' | 'dashboard') => {
+    localStorage.setItem('msk_home_view', v)
+    setView(v)
+  }
+  const switcher = (
+    <div role="tablist" aria-label={t('Home view')} className="flex gap-1 px-6 pt-4 max-[620px]:px-4" data-testid="home-view">
+      {(['catalog', 'dashboard'] as const).map((v) => (
+        <Button key={v} role="tab" aria-selected={view === v} data-testid={`home-view-${v}`} size="sm" variant={view === v ? 'secondary' : 'ghost'} onClick={() => pick(v)}>
+          {v === 'catalog' ? t('Catalog') : t('Dashboard')}
+        </Button>
+      ))}
+    </div>
+  )
+  if (view === 'catalog') return <CatalogHome session={session} slug={slug} head={switcher} />
+  return (
+    <>
+      {switcher}
+      <TenantDashboard session={session} slug={slug} />
+    </>
+  )
+}
+
+function TenantDashboard({ session, slug }: { session: Session; slug: string }) {
   const ctx = useTenantCtx(slug)
   const o = useApi<Overview>(['overview', slug], `/api/t/${enc(slug)}/overview`)
   const unread = useUnread().data ?? 0
@@ -1779,6 +1806,123 @@ export function TenantSettingsPage({ session, slug, section }: { session: Sessio
   )
 }
 
+/** The items published on the Home: search, app filter, pager, and the exception of removing one (with a reason). */
+function PublishedItems({ slug }: { slug: string }) {
+  const [q, setQ] = useState('')
+  const dq = useDeferredValue(q)
+  const [plugin, setPlugin] = useState('')
+  const [page, setPage] = useState(0)
+  const [target, setTarget] = useState<PublishedItem | null>(null)
+  const [reason, setReason] = useState('')
+  const limit = 10
+  const qs = new URLSearchParams({ q: dq, plugin, offset: String(page * limit), limit: String(limit) }).toString()
+  const list = useApi<{ total: number; items: PublishedItem[] }>(['public-items', slug, dq, plugin, page], `/api/t/${enc(slug)}/manage/public?${qs}`)
+  const ctx = useTenantCtx(slug)
+  const apps = (ctx.data?.plugins ?? []).filter(isApp)
+  const drop = useAction((x: PublishedItem) => api('DELETE', `/api/t/${enc(slug)}/resources/${x.resource_id}/public`, { reason: reason.trim() }), {
+    ok: t('Removed from the Home. The owner is notified.'),
+    invalidate: [['public-items', slug], ['catalog', slug]],
+  })
+  const total = list.data?.total ?? 0
+  return (
+    <Card className="mt-6" data-testid="published-items">
+      <CardHeader>
+        <CardTitle>{t('Published items')}</CardTitle>
+        <CardDescription>{t('Owners withdraw their own items. Remove one here only as an exception: the item is not deleted and its owner is told why.')}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <div className="flex flex-wrap gap-2">
+          <Input className="max-w-64" placeholder={t('Search title or owner')} aria-label={t('Search title or owner')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+          <Select value={plugin || 'all'} onValueChange={(x) => { setPlugin(x === 'all' ? '' : x); setPage(0) }}>
+            <SelectTrigger className="w-48" aria-label={t('App')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('All apps')}</SelectItem>
+              {apps.map((a) => (
+                <SelectItem key={a.id} value={a.id}>
+                  {a.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {list.error && <ErrorBox error={list.error} />}
+        {!list.isLoading && !total ? (
+          <Empty compact art="shares" title={t('Nothing is published')}>
+            {t('Items published on the Home appear here.')}
+          </Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="py-1 pr-3">{t('Title')}</th>
+                  <th className="pr-3">{t('App')}</th>
+                  <th className="pr-3">{t('Owner')}</th>
+                  <th className="pr-3">{t('Published')}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {(list.data?.items ?? []).map((x) => (
+                  <tr key={x.resource_id} className="border-t" data-testid="published-row">
+                    <td className="py-1.5 pr-3">
+                      {x.title || t('Untitled')}
+                      {x.inside > 0 && <span className="ml-2 text-xs text-muted-foreground">{t('{count} inside', { count: x.inside })}</span>}
+                    </td>
+                    <td className="pr-3">{x.plugin}</td>
+                    <td className="pr-3">{x.owner}</td>
+                    <td className="pr-3">{fmtDate(x.published_at)}</td>
+                    <td className="text-right">
+                      <Button size="sm" variant="ghost" data-testid="published-remove" onClick={() => { setReason(''); setTarget(x) }}>
+                        {t('Unpublish…')}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {total > limit && (
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{t('{from}–{to} of {total}', { from: page * limit + 1, to: Math.min(total, (page + 1) * limit), total })}</span>
+            <span className="flex gap-1">
+              <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                {t('Previous')}
+              </Button>
+              <Button size="sm" variant="outline" disabled={(page + 1) * limit >= total} onClick={() => setPage(page + 1)}>
+                {t('Next')}
+              </Button>
+            </span>
+          </div>
+        )}
+      </CardContent>
+      <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('Unpublish “{title}”?', { title: target?.title ?? '' })}</DialogTitle>
+            <DialogDescription>{t('The item stays with its owner and is not deleted. The owner is notified with your reason, and the removal is logged.')}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-1.5">
+            <Label htmlFor="pub-reason">{t('Reason')}</Label>
+            <Input id="pub-reason" data-testid="published-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setTarget(null)}>
+              {t('Cancel')}
+            </Button>
+            <Button variant="destructive" data-testid="published-confirm" disabled={!reason.trim() || drop.isPending} onClick={() => target && drop.mutate(target, { onSuccess: () => setTarget(null) })}>
+              {t('Unpublish')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  )
+}
+
 function Policy({ slug }: { slug: string }) {
   const path = `/api/t/${enc(slug)}/manage/settings`
   const q = useApi<TenantSettings>(['settings', slug], path)
@@ -1845,6 +1989,29 @@ function Policy({ slug }: { slug: string }) {
           </label>
         </CardContent>
       </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>{t('Public access')}</CardTitle>
+          <CardDescription>{t('Let visitors who are not signed in see the items published on the Home.')}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          <label className="flex items-center justify-between gap-4">
+            <span>
+              <b className="block text-sm">{t('Allow public access')}</b>
+              <span className="text-xs text-muted-foreground">{t('Visitors see the same Home, with only the published items, and can search them. Turn it off and every published item is hidden again at once; nothing is deleted.')}</span>
+            </span>
+            <Switch data-testid="public-access-switch" checked={s.public_access_enabled} onCheckedChange={(x) => setV({ ...s, public_access_enabled: x })} aria-label={t('Allow public access')} />
+          </label>
+          <label className="flex items-center justify-between gap-4">
+            <span>
+              <b className="block text-sm">{t('Only Tenant Managers publish')}</b>
+              <span className="text-xs text-muted-foreground">{t('Otherwise anyone with the manage permission on an item can publish it.')}</span>
+            </span>
+            <Switch checked={s.public_publish_managers_only} onCheckedChange={(x) => setV({ ...s, public_publish_managers_only: x })} aria-label={t('Only Tenant Managers publish')} />
+          </label>
+        </CardContent>
+      </Card>
+      {!dirty && s.public_access_enabled && <PublishedItems slug={slug} />}
       <SaveBar dirty={dirty} busy={save.isPending} onSave={() => v && save.mutate(v, { onSuccess: () => setV(null) })} onCancel={() => setV(null)} />
     </div>
   )

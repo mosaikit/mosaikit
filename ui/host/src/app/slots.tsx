@@ -8,6 +8,7 @@ import { useHoverMenu, type HoverMenu } from './hoverMenu.ts'
 import { backFromActiveEntry } from './contextband.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Bell, Check, ChevronDown, ChevronRight, CircleHelp, Contrast, KeyRound, LogOut, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { api } from '../api.ts'
 import { useBrand } from '../brand.ts'
@@ -600,6 +601,18 @@ export function UserMenu({ session, route, band, restricted }: { session: Sessio
 
 /** Language, mode, help, bell and the menu of the person, at the right of the band. */
 export function BandActions({ session, route, band }: { session: Session; route: Route; band: ShellBand }) {
+  // a visitor: language, mode, help and the way in; no assistant, bell or person menu
+  if (session.anonymous)
+    return (
+      <div className="msk-actions flex shrink-0 items-center gap-1">
+        {band.lang && <LanguageMenu />}
+        {band.mode && <ModeMenu route={route} />}
+        {band.help && <HelpMenu session={session} route={route} />}
+        <Button size="sm" variant="secondary" data-testid="visitor-sign-in" onClick={() => go(`#/login/${encodeURIComponent(session.memberships[0]?.slug ?? '')}`)}>
+          {t('Sign in')}
+        </Button>
+      </div>
+    )
   return (
     <div className="msk-actions flex shrink-0 items-center gap-1">
       {band.lang && <LanguageMenu />}

@@ -21,6 +21,7 @@ import { shown, useDirectory } from './directory.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { copyText } from '../clipboard.ts'
+import PublicHomeSection from './PublicHome.tsx'
 
 const enc = encodeURIComponent
 
@@ -236,6 +237,8 @@ export default function ShareDialog({ ctx, resourceId, onClose, preselect }: { c
                 ))}
               </ul>
             </section>
+
+            {resourceId && <PublicHomeSection ctx={ctx} resourceId={resourceId} />}
 
             <section className="grid gap-3">
               <h3 className="flex items-center gap-2 text-sm font-semibold">
