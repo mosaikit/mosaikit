@@ -19,7 +19,7 @@ import AppIcon from './AppIcon.tsx'
 import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, Loading } from './kit.tsx'
-import { usePublicRefresh } from './PublicHome.tsx'
+import { usePublicRefresh } from './publicrefresh.ts'
 import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
