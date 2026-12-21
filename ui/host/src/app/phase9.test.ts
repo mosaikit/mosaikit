@@ -64,7 +64,8 @@ describe('keyboard shortcuts', () => {
 
 describe('help', () => {
   it('a tour for Home, Manage, Plugins and System', () => {
-    expect(tourOf({ area: 'tenant', tenant: 'x', page: 'home' })).toBe('home')
+    expect(tourOf({ area: 'tenant', tenant: 'x', page: 'overview' })).toBe('home')
+    expect(tourOf({ area: 'tenant', tenant: 'x', page: 'home' })).toBeNull()
     expect(tourOf({ area: 'tenant', tenant: 'x', page: 'manage' })).toBe('manage')
     expect(tourOf({ area: 'tenant', tenant: 'x', page: 'plugins' })).toBe('plugins')
     expect(tourOf({ area: 'admin', page: 'system' })).toBe('system')
