@@ -83,12 +83,16 @@ test.describe.serial('Public access', () => {
     expect(open).toContain('com.mosaikit.notes')
     const allowed = ['notes', 'bookmarks', 'snippets', 'tasks', 'maps', 'whiteboard', 'static-site', 'files', 'announcements'].map((x) => `com.mosaikit.${x}`)
     expect(open.every((id: string) => allowed.includes(id))).toBe(true)
+    const offering: string[] = []
     for (const id of open) {
       await v.goto(`./#/t/alfa/p/${id}`)
       await expect(v.locator('iframe.plugin-frame')).toBeVisible()
       await expect(v.getByTestId('visitor-sign-in')).toBeVisible()
-      await expect(v.locator('iframe.plugin-frame').contentFrame().getByRole('button', { name: /^New\b/ })).toHaveCount(0)
+      await v.waitForTimeout(1500)
+      const names = await v.locator('iframe.plugin-frame').contentFrame().getByRole('button', { name: /^New\b/ }).allInnerTexts()
+      if (names.length) offering.push(`${id}: ${names.join(' | ')}`)
     }
+    expect(offering).toEqual([])
     await v.goto('./#/t/alfa')
 
     // PA-05: the Tenant Manager lists the published items and removes one with a reason; the owner keeps the note
