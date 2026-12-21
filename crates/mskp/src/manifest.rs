@@ -97,6 +97,12 @@ pub struct Manifest {
     /// logic reads them in `ctx.config`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub config: Vec<ConfigDecl>,
+    /// The pages of the plugin work for people who are not signed in, read only (`public_read = true`): the
+    /// platform opens to a visitor the reads of the plugin on what is published on the Home, and nothing else
+    /// (no create, change, delete, share, command or schedule). The plugin must hide what it cannot do for a reader.
+    /// Needs `[requires] mosaikit = ">=1.6"`: older hosts do not know the field and refuse the package.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub public_read: bool,
     /// Commands the page of a public link may call (`[[public_commands]]`): read only, on the
     /// resource of the link, with no user. The Administrator sees them when the plugin is installed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

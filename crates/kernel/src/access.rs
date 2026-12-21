@@ -172,6 +172,14 @@ pub async fn effective_all(
     let on = crate::plugins::tenants::on_in(k, tenant).await?;
     let plugins: Vec<Arc<LoadedPlugin>> =
         k.plugins.list().into_iter().filter(|p| p.is_active() && on.contains(&p.id)).collect();
+    // nobody signed in (the nil id): only the plugins that declare `public_read` and only to use them (read)
+    if user.is_nil() {
+        return Ok(plugins
+            .iter()
+            .filter(|p| p.manifest.public_read)
+            .map(|p| (p.id.clone(), BTreeSet::from([USE.to_string()])))
+            .collect());
+    }
     if role == Role::TenantManager {
         return Ok(plugins.iter().map(|p| (p.id.clone(), all_keys(p))).collect());
     }
@@ -269,10 +277,6 @@ pub async fn holders(
 
 /// What the caller may do in a plugin.
 pub async fn effective(k: &Kernel, c: &Caller, plugin: &str) -> Result<BTreeSet<String>> {
-    // somebody who is not signed in only uses a plugin (to read what is published); nothing else, whatever the plugin declares
-    if c.anon {
-        return Ok(BTreeSet::from([USE.to_string()]));
-    }
     Ok(effective_all(k, c.tenant.tenant_id, c.user.user_id, c.tenant.role)
         .await?
         .remove(plugin)

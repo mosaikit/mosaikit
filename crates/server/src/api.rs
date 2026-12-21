@@ -20,7 +20,7 @@ use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use uuid::Uuid;
 
-use crate::auth::{session_cookie, Auth, ClientIp, Pending, Tenant};
+use crate::auth::{session_cookie, Auth, ClientIp, MaybeTenant, Pending, Tenant};
 use crate::{bad, ApiResult, AppState};
 
 const UPLOAD_LIMIT: usize = 512 << 20;
@@ -88,6 +88,12 @@ pub fn router() -> Router<AppState> {
         .route("/api/t/{t}/resources/{rid}", get(resource_meta))
         .route("/api/t/{t}/resources/{rid}/grants", get(resource_grants).put(resource_set_grant))
         .route("/api/t/{t}/resources/{rid}/owner", post(resource_owner))
+        .route(
+            "/api/t/{t}/resources/{rid}/public",
+            get(resource_public).put(resource_publish).delete(resource_unpublish),
+        )
+        .route("/api/t/{t}/catalog", get(catalog))
+        .route("/api/t/{t}/manage/public", get(m_public))
         .route(
             "/api/t/{t}/resources/{rid}/links",
             get(resource_links).post(resource_link_create).delete(resource_links_revoke),
@@ -686,7 +692,7 @@ async fn plugin_notify_done(
 /// `msk.settings.get`: the settings of the tenant that the caller may change (`[[config]] scope = "tenant"`).
 async fn plugin_settings(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
     h: HeaderMap,
 ) -> ApiResult<Json<Value>> {
@@ -798,7 +804,11 @@ pub(crate) fn request_lang(h: &HeaderMap) -> String {
 
 // ------------------------------------------------------------------ tenant
 
-async fn context(State(s): State<AppState>, Tenant(c): Tenant, h: HeaderMap) -> ApiResult<Json<Value>> {
+async fn context(
+    State(s): State<AppState>,
+    MaybeTenant(c): MaybeTenant,
+    h: HeaderMap,
+) -> ApiResult<Json<Value>> {
     // the plugins the person may use, with what they may do in each
     let perms =
         mosaikit_kernel::access::effective_all(&s.k, c.tenant.tenant_id, c.user.user_id, c.tenant.role)
@@ -825,6 +835,8 @@ async fn context(State(s): State<AppState>, Tenant(c): Tenant, h: HeaderMap) -> 
     Ok(Json(json!({
         "tenant": { "id": c.tenant.tenant_id, "slug": c.tenant.slug, "name": c.tenant.name,
                     "role": c.tenant.role, "settings": c.tenant.settings },
+        // somebody who is not signed in: the shell hides what needs a person (bell, account, Manage)
+        "anonymous": c.anon,
         "plugins": views,
         "scope": c.tenant.scope,
         "perms": perms,
@@ -863,10 +875,97 @@ struct RidPath {
 
 async fn resource_meta(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<RidPath>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(json!(acl::meta(&s.k, &c, uuid(&p.rid)?).await?)))
+}
+
+/// Is the item published on the Home, and may this person (de)publish it?
+async fn resource_public(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path(p): Path<RidPath>,
+) -> ApiResult<Json<Value>> {
+    let rid = uuid(&p.rid)?;
+    let m = acl::meta(&s.k, &c, rid).await?;
+    let st = &c.tenant.settings;
+    Ok(Json(json!({
+        "published": mosaikit_kernel::public_home::is_published(&s.k, &c, rid).await?,
+        "enabled": st.public_access_enabled,
+        "can_publish": st.public_access_enabled && m.level >= acl::Level::Manage
+            && (!st.public_publish_managers_only || c.is_manager()),
+    })))
+}
+
+async fn resource_publish(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path(p): Path<RidPath>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(mosaikit_kernel::public_home::publish(&s.k, &c, uuid(&p.rid)?).await?)))
+}
+
+#[derive(Deserialize, Default)]
+struct UnpublishReq {
+    reason: Option<String>,
+}
+
+async fn resource_unpublish(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path(p): Path<RidPath>,
+    body: Option<Json<UnpublishReq>>,
+) -> ApiResult<Json<Value>> {
+    let reason = body.and_then(|b| b.0.reason);
+    mosaikit_kernel::public_home::unpublish(&s.k, &c, uuid(&p.rid)?, reason.as_deref()).await?;
+    Ok(ok())
+}
+
+/// Every item published in the tenant (Tenant Manager), with search and paging.
+async fn m_public(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Query(q): Query<HashMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let f = mosaikit_kernel::public_home::PublishedFilter {
+        q: q.get("q").cloned().unwrap_or_default(),
+        plugin: q.get("plugin").cloned().unwrap_or_default(),
+        offset: q.get("offset").and_then(|v| v.parse().ok()).unwrap_or(0),
+        limit: q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(0),
+    };
+    Ok(Json(json!(mosaikit_kernel::public_home::published(&s.k, &c, &f).await?)))
+}
+
+/// The Home as a catalog: what the caller sees, with filters and the count of every value. The same call serves a
+/// visitor (only what is published) and a person. Lists are comma separated (`plugin=a,b`).
+async fn catalog(
+    State(s): State<AppState>,
+    MaybeTenant(c): MaybeTenant,
+    Query(q): Query<HashMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let list = |k: &str| -> Vec<String> {
+        q.get(k)
+            .map(|v| v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(String::from).collect())
+            .unwrap_or_default()
+    };
+    let owner = list("owner").iter().map(|x| uuid(x)).collect::<Result<Vec<_>, _>>()?;
+    let num = |k: &str| q.get(k).and_then(|v| v.parse::<i64>().ok());
+    let query = mosaikit_kernel::catalog::CatalogQuery {
+        q: q.get("q").cloned().unwrap_or_default(),
+        plugin: list("plugin"),
+        kind: list("kind"),
+        owner,
+        source: list("source"),
+        visibility: list("visibility"),
+        updated_days: num("updated_days"),
+        size: q.get("size").cloned().unwrap_or_default(),
+        sort: q.get("sort").cloned().unwrap_or_default(),
+        deep: q.get("deep").is_some_and(|v| v == "1" || v == "true"),
+        offset: num("offset").unwrap_or(0),
+        limit: num("limit").unwrap_or(0),
+    };
+    Ok(Json(json!(mosaikit_kernel::catalog::catalog(&s.k, &c, &query).await?)))
 }
 
 async fn resource_grants(
@@ -991,7 +1090,7 @@ struct RowReq {
 
 async fn crud_list(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<ResPath>,
     Query(q): Query<HashMap<String, String>>,
     h: HeaderMap,
@@ -1026,7 +1125,7 @@ async fn crud_list(
 
 async fn crud_get(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<ResPath>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(crud::get(&s.k, &c, &p.plugin, &p.res, uuid(p.id.as_deref().unwrap_or_default())?).await?))
@@ -1126,7 +1225,7 @@ fn files_target(s: &AppState, own: &str, q: &HashMap<String, String>, write: boo
 
 async fn files_list(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
@@ -1290,7 +1389,7 @@ fn attachment(name: &str, data: Vec<u8>) -> Response {
 
 async fn files_content(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Response> {
@@ -1359,7 +1458,7 @@ async fn files_delete(
 
 async fn files_info(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
@@ -1384,7 +1483,7 @@ struct TicketReq {
 
 async fn ticket(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
     Query(q): Query<HashMap<String, String>>,
     body: Option<Json<TicketReq>>,
