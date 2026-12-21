@@ -66,6 +66,8 @@ export async function fresh(page: Page, hash = '') {
   await page.evaluate(() => {
     localStorage.clear()
     localStorage.setItem('msk_lang', 'en')
+    // the Home is the catalog by default; the older checks expect the dashboard
+    localStorage.setItem('msk_home_view', 'dashboard')
   })
   await page.goto('./' + hash)
 }

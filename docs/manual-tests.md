@@ -1563,3 +1563,17 @@ A person limited to one app, or to one item of an app, with no sidebar and no Ho
 | RA-02 | Sign in as that person | The app opens full window under a slim bar with only the person menu (Account, Notifications, Sign out); no sidebar, no Home, no search; `#/t/<tenant>`, another app, Manage and Trash lead back to the app | e2e `47-restricted-access.spec.ts` |
 | RA-03 | As that person ask the server for another app (`/api/t/<tenant>/p/<other>/r/<kind>`) and for the context | The other app is refused; the context lists only the app and carries `scope` | e2e `47-restricted-access.spec.ts` + kernel `shell_scope.rs` |
 | RA-04 | In Maps make two maps A1 and A2; limit user 1 to Maps › A1 (read) and user 2 to Maps › A2 (read and edit); sign in as each | User 1 lands on the detail of A1 and cannot open A2 or list the maps; user 2 lands on A2 and can edit it; the Tenant Manager sees both | Manual + kernel `shell_scope.rs` |
+
+## Public access
+
+One Home for visitors and people (docs/architecture.md, «Public access»; mockup in docs/mockup/public-access.html). The Tenant Manager turns it on in Tenant settings › Sharing › Public access.
+
+| Id | Check | Expected | Twin |
+|---|---|---|---|
+| PA-01 | With public access off, open `#/t/<tenant>` without signing in | The sign-in page; `GET /api/t/<tenant>/context` answers 401 | e2e 49 |
+| PA-02 | As the owner open the Home, the menu of a tile, Publish on the home | The tile gets the pill «Public»; items nobody published have no pill | e2e 49 |
+| PA-03 | Open the tenant without signing in (another browser) | Same Home: the published item only, a «Sign in» button and the banner, no person menu; reads work, writes and management answer 401/403 | e2e 49 |
+| PA-04 | As the visitor type in the search box, hide and show the filter panel, choose a filter | Only published items match; the panel keeps its state; chips show the active filters | e2e 49 |
+| PA-05 | As Tenant Manager open Published items, Unpublish… and give a reason | The visitor no longer sees it; the owner still has the item and is notified; the removal is in the log | e2e 49 |
+| PA-06 | Publish a folder with 3 notes inside; add a 4th afterwards | The Share dialog warns «The 3 items…»; the visitor sees all four | |
+| PA-07 | Turn public access off | Visitors are refused at once; the published items stay marked for their owners and are public again when it is turned on | |

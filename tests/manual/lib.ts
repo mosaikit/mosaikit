@@ -177,6 +177,7 @@ export async function fresh(p: Page, hash = '', lang = 'en') {
   await p.evaluate((l) => {
     localStorage.clear()
     localStorage.setItem('msk_lang', l)
+    localStorage.setItem('msk_home_view', 'dashboard') // the Home is the catalog by default
   }, lang)
   await p.goto(BASE + hash)
   await p.reload()

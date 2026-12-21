@@ -4,6 +4,16 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.6.0
+
+### Accesso pubblico
+
+- Un tenant può aprire la stessa Home a chi non ha effettuato l’accesso (Impostazioni del tenant › Condivisione › Accesso pubblico, disattivato di default). Il visitatore vede la stessa barra laterale, la stessa ricerca e la stessa Home di un membro, con i soli elementi pubblicati e un pulsante «Accedi»; il membro vede i propri elementi, quelli condivisi con lui e quelli pubblicati.
+- La Home diventa un catalogo di tessere (Miei, Condivisi con me, Pubblici) con un pannello di filtri richiudibile: origine, app, tipo, proprietario, visibilità, data di aggiornamento e dimensione, con conteggi, etichette e ordinamento. I membri possono tornare alla dashboard.
+- Si pubblica un elemento dal suo menu nella Home o dalla finestra Condividi («Pubblico sulla home»). Pubblicare una cartella pubblica ciò che contiene, anche quanto verrà aggiunto dopo; la finestra dice quanti elementi diventano pubblici. Pubblica e ritira il proprietario o chi ha il livello di gestione.
+- Il Tenant Manager vede gli elementi pubblicati (ricerca, filtro per app, paginazione) e può rimuoverne uno come eccezione, indicando un motivo: il proprietario riceve una notifica, la rimozione è registrata, l’elemento non viene eliminato. Il tenant può consentire la pubblicazione ai soli Tenant Manager.
+- Un plugin è aperto ai visitatori solo se il suo manifesto dice `public_read = true`; Notes lo fa. Tutti gli altri plugin e ogni pagina di gestione restano chiusi ai visitatori.
+
 ## 1.5.8
 
 ### Sistema › Assistente AI

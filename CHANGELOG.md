@@ -5,6 +5,16 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.6.0
+
+### Public access
+
+- A tenant can open the same Home to people who are not signed in (Tenant settings › Sharing › Public access, off by default). A visitor sees the same sidebar, search and Home as a member, with only the published items and a «Sign in» button; a member sees their own items, the ones shared with them and the published ones.
+- The Home is now a catalog of tiles (Mine, Shared with me, Public) with a collapsible filter panel: source, app, kind, owner, visibility, update date and size, with counts, chips and sorting. Members can switch back to the dashboard.
+- Publish an item from its menu on the Home or from the Share dialog («Public on the home»). Publishing a folder publishes what is inside it, also what is added later; the dialog says how many items become public. The owner or whoever has the manage level publishes and withdraws.
+- A Tenant Manager sees the published items (search, app filter, pager) and may remove one as an exception, giving a reason: the owner is notified, the removal is logged, the item is not deleted. The tenant can allow only Tenant Managers to publish.
+- A plugin is open to visitors only when its manifest says `public_read = true`; Notes does. All other plugins and every management page stay closed to visitors.
+
 ## 1.5.8
 
 ### System › AI assistant
