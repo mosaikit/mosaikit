@@ -78,14 +78,14 @@ test.describe.serial('45-layout-studio', () => {
     expect(rgb(c.main)).toEqual([255, 255, 255])
     expect(ratio(rgb(c.band), rgb(c.bandText))).toBeGreaterThanOrEqual(4.5)
     // the sprite is the icon of the apps that the shell marks; an app with no rule keeps its line icon
-    expect(c.icon).toContain('images/icons2.png')
+    expect(c.icon).toContain('images/icons.webp')
     const sprite = await page.evaluate(async () => {
       const u = /url\("?([^")]+)"?\)/.exec(getComputedStyle(document.querySelector('.msk-nav-item[data-icon] > svg:first-child')!).backgroundImage)![1]
       const r = await fetch(u)
       return { status: r.status, type: r.headers.get('content-type') }
     })
     expect(sprite.status).toBe(200)
-    expect(sprite.type).toContain('image/png')
+    expect(sprite.type).toContain('image/webp')
     await page.evaluate(() => document.querySelector('.msk-nav-item[data-icon] > svg:first-child')!.closest('.msk-nav-item')!.setAttribute('data-icon', 'no-such-icon'))
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.msk-nav-item[data-icon="no-such-icon"] > svg:first-child')!).backgroundImage)).toBe('none')
     await page.reload()
@@ -94,7 +94,7 @@ test.describe.serial('45-layout-studio', () => {
     await shot('light')
     if (out) {
       await page.locator('.msk-nav').getByRole('link', { name: 'Notes', exact: true }).click()
-      await expect(page.frameLocator('iframe.plugin-frame').locator('body')).toBeVisible()
+      await expect(page.frameLocator('#main iframe.plugin-frame').locator('body')).toBeVisible()
       await page.waitForTimeout(2500)
       await shot('page')
     }

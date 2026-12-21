@@ -50,7 +50,7 @@ test.describe.serial('19-nav-groups', () => {
     await expect(head).toHaveAttribute('aria-expanded', 'false')
     await expect(sidebar(page).getByRole('link', { name: 'Notes', exact: true })).toHaveCount(0)
     await page.reload()
-    await page.getByRole('button', { name: 'Open or close the sidebar' }).first().click()
+    // the sidebar itself stays open: its state is kept too
     await expect(sidebar(page).getByRole('button', { name: 'Work', exact: true })).toHaveAttribute('aria-expanded', 'false')
   })
 

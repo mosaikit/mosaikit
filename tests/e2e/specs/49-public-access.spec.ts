@@ -19,7 +19,7 @@ test.describe.serial('Public access', () => {
 
     // two notes: one to publish, one that stays private
     await m.goto('./#/t/alfa/p/com.mosaikit.notes')
-    const frame = m.frameLocator('iframe.plugin-frame')
+    const frame = m.frameLocator('#main iframe.plugin-frame')
     for (const title of ['Public sample note', 'Private sample note']) {
       await frame.getByRole('button', { name: /New/ }).first().click()
       await frame.locator('[data-key="title"]').fill(title)
@@ -88,10 +88,10 @@ test.describe.serial('Public access', () => {
     const offering: string[] = []
     for (const id of open) {
       await v.goto(`./#/t/alfa/p/${id}`)
-      await expect(v.locator('iframe.plugin-frame')).toBeVisible()
+      await expect(v.locator('#main iframe.plugin-frame')).toBeVisible()
       await expect(v.getByTestId('visitor-sign-in')).toBeVisible()
       await v.waitForTimeout(1500)
-      const names = await v.locator('iframe.plugin-frame').contentFrame().getByRole('button', { name: /^New\b/ }).allInnerTexts()
+      const names = await v.locator('#main iframe.plugin-frame').contentFrame().getByRole('button', { name: /^New\b/ }).allInnerTexts()
       if (names.length) offering.push(`${id}: ${names.join(' | ')}`)
     }
     expect(offering).toEqual([])

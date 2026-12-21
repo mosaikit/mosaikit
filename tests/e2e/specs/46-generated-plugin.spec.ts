@@ -93,7 +93,7 @@ test.describe.serial('46-generated-plugin', () => {
       // the Tenant Manager of Alfa: the app is in the navigation with one page per entity
       await login(page, 'Alfa', 'manager', PASSWORD)
       await page.goto(`./#/t/alfa/p/${ID}/project`)
-      const frame = page.frameLocator('iframe.plugin-frame')
+      const frame = page.frameLocator('#main iframe.plugin-frame')
       await expect(frame.getByRole('heading', { name: 'Project' }).first()).toBeVisible({ timeout: 30_000 })
       const seen = (msg: string) => expect(frame.getByText(msg).first()).toBeVisible()
       const add = async (v: Record<string, string>) => {

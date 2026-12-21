@@ -10,7 +10,7 @@ test.describe.serial('Share actions', () => {
     const page = await ctx.newPage()
     await login(page, 'Alfa', 'manager', PASSWORD)
     await nav(page, 'Notes').click()
-    const frame = page.frameLocator('iframe.plugin-frame')
+    const frame = page.frameLocator('#main iframe.plugin-frame')
     await frame.getByRole('button', { name: /New/ }).first().click()
     await frame.locator('[data-key="title"]').fill('Share actions')
     await frame.getByRole('button', { name: 'Save' }).click()
