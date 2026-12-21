@@ -43,6 +43,7 @@ function landing(s: Session, r: Route, hash: string): string | null {
     const slug = s.memberships[0]?.slug
     if (!slug) return null
     if (r.area === 'login') return hash.replace(/^#\/?/, '') === '' ? to.tenant(slug) : null
+    if (r.area === 'admin') return null
     if (r.area !== 'tenant' || r.tenant !== slug) return to.tenant(slug)
     return ['home', 'plugin', 'item'].includes(r.page) ? null : to.tenant(slug)
   }
@@ -213,7 +214,7 @@ export default function App() {
         {route.area === 'reset' ? (
           // the page of a link to choose a new password works with or without a session
           <ResetPage token={route.token} />
-        ) : !s || (s.anonymous && route.area === 'login') ? (
+        ) : !s || (s.anonymous && (route.area === 'login' || route.area === 'admin')) ? (
           <Login door={route.area === 'login' ? route.door : route.area === 'admin' ? 'admin' : 'tenant'} tenant={route.area === 'login' ? route.tenant : undefined} />
         ) : !s.user.is_system_admin && s.memberships.length === 0 ? (
           <NoTenant />
