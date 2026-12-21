@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, PanelLeftClose, PanelLeftOpen, Search, User, Users, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, PanelRightClose, PanelRightOpen, Search, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
@@ -102,7 +102,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
     return (
       <aside className="flex flex-col items-center gap-3 rounded-lg border bg-card p-2" data-testid="catalog-filters-closed">
         <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => onOpen(true)}>
-          <PanelLeftOpen />
+          <PanelRightOpen />
         </Button>
         {n > 0 && <Badge>{n}</Badge>}
         <span className="text-xs text-muted-foreground [writing-mode:vertical-rl]">{t('Filters')}</span>
@@ -120,9 +120,23 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
         )}
         <span className="flex-1" />
         <Button variant="outline" size="icon" aria-label={t('Hide the filters')} onClick={() => onOpen(false)}>
-          <PanelLeftClose />
+          <PanelRightClose />
         </Button>
       </div>
+      <label className="grid gap-1 text-sm font-semibold">
+        {t('Sort')}
+        <Select value={f.sort} onValueChange={(v) => set({ ...f, sort: v })}>
+          <SelectTrigger aria-label={t('Sort')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="updated">{t('Recently updated')}</SelectItem>
+            <SelectItem value="created">{t('Newest')}</SelectItem>
+            <SelectItem value="title">{t('Title')}</SelectItem>
+            <SelectItem value="owner">{t('Owner')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
         <Input className="pl-8" value={f.q} placeholder={t('Title, owner, app…')} aria-label={t('Search in the Home')} data-testid="catalog-q" onChange={(e) => set({ ...f, q: e.target.value })} />
@@ -159,33 +173,6 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
         </Select>
       </div>
     </aside>
-  )
-}
-
-function Chips({ f, set, facets }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[] }) {
-  const chips: { key: string; text: string; off: () => void }[] = []
-  if (f.q.trim()) chips.push({ key: 'q', text: `“${f.q.trim()}”`, off: () => set({ ...f, q: '' }) })
-  for (const k of LISTS) {
-    const fa = facets.find((x) => x.key === k)
-    for (const v of f[k]) {
-      const found = fa?.values.find((x) => x.value === v)
-      chips.push({ key: `${k}:${v}`, text: `${facetTitle(k)}: ${found ? valueLabel(k, found) : v}`, off: () => set({ ...f, [k]: f[k].filter((x) => x !== v) }) })
-    }
-  }
-  if (f.updated_days) chips.push({ key: 'u', text: t('Updated: last {n} days', { n: f.updated_days }), off: () => set({ ...f, updated_days: '' }) })
-  if (f.size) chips.push({ key: 's', text: t('Size: {size}', { size: { s: '< 1 MB', m: '1–10 MB', l: '> 10 MB' }[f.size] ?? f.size }), off: () => set({ ...f, size: '' }) })
-  if (chips.length === 0) return <span className="text-xs text-muted-foreground">{t('No filters. Narrow the list by any field with the panel on the left.')}</span>
-  return (
-    <ul className="flex flex-wrap items-center gap-1.5" aria-label={t('Active filters')}>
-      {chips.map((c) => (
-        <li key={c.key} className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-2.5 pr-1 text-xs text-primary-strong">
-          {c.text}
-          <button type="button" aria-label={t('Remove the filter {name}', { name: c.text })} className="rounded-full p-0.5 hover:bg-primary/20" onClick={c.off}>
-            <X className="size-3" />
-          </button>
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -273,39 +260,21 @@ function Section({ title, sub, items, slug, anonymous, publishing, id }: { title
   )
 }
 
-/** The Home with nothing in it yet: what the page is for and what the person can do, instead of a bare empty box. */
+/** The top of the Home: what the page shows and what the person can do with it. */
 function Hero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
-  const cards = [
-    { icon: <User className="size-5" />, title: t('Mine'), text: t('What you create in the apps. Only you see it until you share it.') },
-    { icon: <Users className="size-5" />, title: t('Shared with me'), text: t('What other people of this workspace shared with you.') },
-    { icon: <Globe className="size-5" />, title: t('Public'), text: t('What is published for everybody, also without signing in.') },
-  ]
   return (
-    <section data-testid="catalog-hero" className="overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-accent/10">
-      <div className="mx-auto grid max-w-3xl justify-items-center gap-4 px-6 py-14 text-center max-[620px]:py-10">
-        <span className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-          <Globe className="size-7" />
-        </span>
-        <h1 className="text-3xl font-semibold tracking-tight max-[620px]:text-2xl">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
-        <p className="max-w-xl text-base text-muted-foreground">
+    <section data-testid="catalog-hero" className="bg-gradient-to-br from-primary/15 via-card to-accent/10 px-6 py-8 max-[620px]:px-4 max-[620px]:py-6">
+      <div className="grid max-w-3xl gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
+        <p className="text-sm text-muted-foreground">
           {anonymous
             ? t('Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.')
             : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
         </p>
-        {anonymous ? (
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+        {anonymous && (
+          <div role="note" className="mt-2 flex flex-wrap items-center gap-3" data-testid="visitor-banner">
             <Button onClick={() => go(`#/login/${enc(slug)}`)}>{t('Sign in')}</Button>
-            <span className="text-sm text-muted-foreground">{t('Items published by the people of this workspace show up here.')}</span>
-          </div>
-        ) : (
-          <div className="mt-4 grid w-full gap-3 text-left sm:grid-cols-3">
-            {cards.map((c) => (
-              <div key={c.title} className="rounded-xl border bg-card/80 p-4">
-                <span className="mb-2 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">{c.icon}</span>
-                <b className="block text-sm">{c.title}</b>
-                <span className="text-xs text-muted-foreground">{c.text}</span>
-              </div>
-            ))}
+            <span className="text-sm text-muted-foreground">{t('Sign in to see your own items and what was shared with you.')}</span>
           </div>
         )}
       </div>
@@ -352,47 +321,18 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
   const sec = { slug, anonymous, publishing }
-  if (items.length === 0 && active(f) === 0 && !cat.isError)
-    return (
-      <div className="p-6 max-[620px]:p-4" data-testid="catalog-home">
-        {head}
-        <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-      </div>
-    )
+  const total = c?.total ?? items.length
+  const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')
   return (
-    <div className="p-6 max-[620px]:p-4" data-testid="catalog-home">
-      {head}
-      <div className={open ? 'grid grid-cols-[280px_minmax(0,1fr)] items-start gap-5 max-[820px]:grid-cols-1' : 'grid grid-cols-[48px_minmax(0,1fr)] items-start gap-5 max-[820px]:grid-cols-1'}>
-        <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
+    <div data-testid="catalog-home">
+      {head && <div className="px-6 pt-4 max-[620px]:px-4">{head}</div>}
+      <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
+      <div className={open ? 'grid grid-cols-[minmax(0,1fr)_280px] items-start gap-5 p-6 max-[820px]:grid-cols-1 max-[620px]:p-4' : 'grid grid-cols-[minmax(0,1fr)_48px] items-start gap-5 p-6 max-[820px]:grid-cols-1 max-[620px]:p-4'}>
         <div className="grid min-w-0 content-start gap-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <Chips f={f} set={setF} facets={c?.facets ?? []} />
-            <span className="flex-1" />
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              {t('Sort')}
-              <Select value={f.sort} onValueChange={(v) => setF({ ...f, sort: v })}>
-                <SelectTrigger size="sm" className="w-44" aria-label={t('Sort')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="updated">{t('Recently updated')}</SelectItem>
-                  <SelectItem value="created">{t('Newest')}</SelectItem>
-                  <SelectItem value="title">{t('Title')}</SelectItem>
-                  <SelectItem value="owner">{t('Owner')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-          </div>
-          {anonymous && (
-            <div role="note" className="flex flex-wrap items-center gap-3 rounded-lg border bg-primary/5 p-3 text-sm" data-testid="visitor-banner">
-              <span className="min-w-0 flex-1">
-                <b>{t('Have an account?')}</b> {t('Sign in to see your own items and what was shared with you.')}
-              </span>
-              <Button size="sm" onClick={() => go(`#/login/${enc(slug)}`)}>
-                {t('Sign in')}
-              </Button>
-            </div>
-          )}
+          <p className="text-sm text-muted-foreground" data-testid="catalog-summary">
+            <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
+            {active(f) > 0 && <> · {t('filtered')}</>}
+          </p>
           {items.length === 0 ? (
             active(f) > 0 ? (
               <Empty filtered title={t('No item matches the filters.')} onClear={() => setF({ ...NONE, sort: f.sort })} />
@@ -406,13 +346,14 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
               <Section id="cat-mine" title={t('Mine')} items={mine} {...sec} />
               <Section id="cat-shared" title={t('Shared with me')} items={shared} {...sec} />
               <Section id="cat-public" title={t('Public')} sub={t('visible to everybody, also without signing in')} items={pub} {...sec} />
-              {c && c.total > items.length && <p className="text-xs text-muted-foreground">{t('Showing {n} of {total}. Narrow the list with the filters.', { n: items.length, total: c.total })}</p>}
+              {c && c.total > items.length && active(f) === 0 && <p className="text-xs text-muted-foreground">{t('Showing {n} of {total}. Narrow the list with the filters.', { n: items.length, total: c.total })}</p>}
             </>
           )}
         </div>
+        <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
       </div>
       {cat.isError && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
+        <p role="alert" className="px-6 pb-4 text-sm text-destructive">
           {errText(cat.error)}{' '}
           <button type="button" className="underline" onClick={() => void qc.invalidateQueries({ queryKey: ['catalog', slug] })}>
             {t('Try again')}

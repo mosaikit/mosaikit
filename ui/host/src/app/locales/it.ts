@@ -2401,4 +2401,8 @@ export const IT: Record<string, string> = {
   'What other people of this workspace shared with you.': 'Ciò che altre persone di questa organizzazione hanno condiviso con te.',
   'What is published for everybody, also without signing in.': 'Ciò che è pubblicato per tutti, anche senza accedere.',
   'Browse the public items without signing in': 'Sfoglia gli elementi pubblici senza accedere',
+  'Public items of this workspace': 'Elementi pubblici di questa organizzazione',
+  'Your items, the ones shared with you and the public ones': 'I tuoi elementi, quelli condivisi con te e quelli pubblici',
+  '{n} of {total} items': '{n} di {total} elementi',
+  'filtered': 'filtrati',
 }
