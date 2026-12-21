@@ -75,6 +75,22 @@ test.describe.serial('Public access', () => {
     await v.getByRole('button', { name: 'Show the filters' }).click()
     await expect(v.getByTestId('catalog-filters')).toBeVisible()
 
+    // PA-08: the apps open to visitors load for them, and offer no way to create (the server refuses writes anyway)
+    const open = await v.evaluate(async () => {
+      const ctx = await (await fetch('api/t/alfa/context')).json()
+      return (ctx.plugins as { id: string }[]).map((x) => x.id)
+    })
+    expect(open).toContain('com.mosaikit.notes')
+    const allowed = ['notes', 'bookmarks', 'snippets', 'tasks', 'maps', 'whiteboard', 'static-site', 'files', 'announcements'].map((x) => `com.mosaikit.${x}`)
+    expect(open.every((id: string) => allowed.includes(id))).toBe(true)
+    for (const id of open) {
+      await v.goto(`./#/t/alfa/p/${id}`)
+      await expect(v.locator('iframe.plugin-frame')).toBeVisible()
+      await expect(v.getByTestId('visitor-sign-in')).toBeVisible()
+      await expect(v.locator('iframe.plugin-frame').contentFrame().getByRole('button', { name: /^New\b/ })).toHaveCount(0)
+    }
+    await v.goto('./#/t/alfa')
+
     // PA-05: the Tenant Manager lists the published items and removes one with a reason; the owner keeps the note
     await m.goto('./#/t/alfa/settings/sharing')
     const table = m.getByTestId('published-items')

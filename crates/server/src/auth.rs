@@ -122,11 +122,13 @@ impl FromRequestParts<AppState> for MaybeTenant {
         let Path(params): Path<std::collections::HashMap<String, String>> =
             Path::from_request_parts(parts, state).await.map_err(|e| crate::bad(e.to_string()))?;
         let slug = params.get("t").ok_or_else(|| crate::bad("missing tenant"))?.clone();
+        // a signed-in person who is not a member keeps the answer they always had (403) when the tenant is not public
+        let mut denied: Option<Error> = None;
         if cookie(parts, SESSION_COOKIE).is_some() {
             match Auth::from_request_parts(parts, state).await {
                 Ok(Auth(user)) => match tenancy::caller(&state.k, &user, &slug).await {
                     Ok(c) => return Ok(MaybeTenant(c)),
-                    Err(e) if matches!(e.kind, Kind::Forbidden) => {}
+                    Err(e) if matches!(e.kind, Kind::Forbidden) => denied = Some(e),
                     Err(e) => return Err(e.into()),
                 },
                 // an expired session is not an error here: the visitor sees what is public
@@ -136,9 +138,12 @@ impl FromRequestParts<AppState> for MaybeTenant {
         }
         // a visitor never changes anything; the ticket of a content is a POST that only reads
         if mutating(&parts.method) && !parts.uri.path().contains("/ticket/") {
-            return Err(ApiError(Error::unauthorized("sign-in required")));
+            return Err(ApiError(denied.unwrap_or_else(|| Error::unauthorized("sign-in required"))));
         }
-        Ok(MaybeTenant(tenancy::anonymous(&state.k, &slug).await?))
+        match tenancy::anonymous(&state.k, &slug).await {
+            Ok(c) => Ok(MaybeTenant(c)),
+            Err(e) => Err(denied.unwrap_or(e).into()),
+        }
     }
 }
 
