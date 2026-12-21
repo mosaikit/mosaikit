@@ -284,8 +284,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
     match q.sort.as_str() {
         "title" => shown.sort_by_key(|i| i.title.to_lowercase()),
         "owner" => shown.sort_by_key(|i| (i.owner.to_lowercase(), i.title.to_lowercase())),
-        "created" => shown.sort_by(|a, b| b.created_at.cmp(&a.created_at)),
-        _ => shown.sort_by(|a, b| b.updated_at.cmp(&a.updated_at)),
+        "created" => shown.sort_by_key(|i| std::cmp::Reverse(i.created_at)),
+        _ => shown.sort_by_key(|i| std::cmp::Reverse(i.updated_at)),
     }
     let total = shown.len() as i64;
     let limit = if q.limit <= 0 { 48 } else { q.limit.min(200) } as usize;

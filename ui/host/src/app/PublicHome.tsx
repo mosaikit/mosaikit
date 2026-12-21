@@ -1,6 +1,7 @@
 // «Public on the home»: publishing an item so that everybody sees it on the Home, also without signing in (read only).
 // One section of the share dialog; the item menu of the Home and the Tenant Manager's page use the same calls.
 
+import { usePublicRefresh } from './publicrefresh.ts'
 import { useQueryClient } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
 import { useState } from 'react'
@@ -18,15 +19,6 @@ interface State {
   enabled: boolean
   can_publish: boolean
   inside: number
-}
-
-/** Refreshes what shows the publication: the Home catalog and the Tenant Manager's list. */
-export function usePublicRefresh(slug: string) {
-  const qc = useQueryClient()
-  return () => {
-    void qc.invalidateQueries({ queryKey: ['catalog', slug] })
-    void qc.invalidateQueries({ queryKey: ['public-items', slug] })
-  }
 }
 
 export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantContext; resourceId: string }) {
