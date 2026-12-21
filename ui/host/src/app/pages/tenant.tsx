@@ -122,30 +122,14 @@ function HomeLists({ slug, pickUp, due, notifications = true }: { slug: string; 
   )
 }
 
-/** The Home: the catalog for everybody (a visitor sees the public items only); a member can switch to the dashboard. */
+/** The Home: the catalog, open to everybody (a visitor sees the public items only). */
 export function TenantHome({ session, slug }: { session: Session; slug: string }) {
-  const [view, setView] = useState<'catalog' | 'dashboard'>(() => (localStorage.getItem('msk_home_view') === 'dashboard' ? 'dashboard' : 'catalog'))
-  if (session.anonymous) return <CatalogHome session={session} slug={slug} />
-  const pick = (v: 'catalog' | 'dashboard') => {
-    localStorage.setItem('msk_home_view', v)
-    setView(v)
-  }
-  const switcher = (
-    <div role="tablist" aria-label={t('Home view')} className="flex gap-1 px-6 pt-4 max-[620px]:px-4" data-testid="home-view">
-      {(['catalog', 'dashboard'] as const).map((v) => (
-        <Button key={v} role="tab" aria-selected={view === v} data-testid={`home-view-${v}`} size="sm" variant={view === v ? 'secondary' : 'ghost'} onClick={() => pick(v)}>
-          {v === 'catalog' ? t('Catalog') : t('Dashboard')}
-        </Button>
-      ))}
-    </div>
-  )
-  if (view === 'catalog') return <CatalogHome session={session} slug={slug} head={switcher} />
-  return (
-    <>
-      {switcher}
-      <TenantDashboard session={session} slug={slug} />
-    </>
-  )
+  return <CatalogHome session={session} slug={slug} />
+}
+
+/** The overview: the page of a signed-in person (the dashboard of the tenant). */
+export function TenantOverview({ session, slug }: { session: Session; slug: string }) {
+  return <TenantDashboard session={session} slug={slug} />
 }
 
 function TenantDashboard({ session, slug }: { session: Session; slug: string }) {
