@@ -694,6 +694,33 @@ pub async fn link_created(k: &Kernel, c: &Caller, rid: Uuid, owner: Uuid, title:
     .await;
 }
 
+/// An item of the person was withdrawn from the Home by the Tenant Manager (the exception to «the owner decides»).
+pub async fn public_removed(
+    k: &Kernel,
+    c: &Caller,
+    rid: Uuid,
+    owner: Uuid,
+    title: &str,
+    reason: Option<&str>,
+) {
+    let by = display(&c.user.display_name, &c.user.username);
+    emit(
+        k,
+        New {
+            user: owner,
+            tenant: Some(c.tenant.tenant_id),
+            kind: NoteKind::Link,
+            title: format!("{by} removed «{title}» from the Home"),
+            body: reason.map(|r| format!("Reason: {r}")).unwrap_or_default(),
+            link: format!("#/t/{}/home", c.tenant.slug),
+            source: "kernel".into(),
+            resource: Some(rid),
+            data: json!({ "code": "public.removed", "by": by, "item": title, "reason": reason }),
+        },
+    )
+    .await;
+}
+
 // ------------------------------------------------------------------ plugins
 
 /// A notification of a plugin (`msk.notify`).

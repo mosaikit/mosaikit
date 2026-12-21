@@ -98,6 +98,48 @@ pub async fn caller(k: &Kernel, user: &SessionUser, slug: &str) -> Result<Caller
             scope,
         },
         run: None,
+        anon: false,
+    })
+}
+
+/// The caller of a request without a session, in a tenant that allows public access: a reader of what is
+/// published on the Home (`public_items`), never a member and never a manager. `Forbidden` when the tenant
+/// does not exist, is suspended or has public access off: the page then asks to sign in.
+pub async fn anonymous(k: &Kernel, slug: &str) -> Result<Caller> {
+    let row = mosaikit_db::query(
+        "select t.id, t.slug, t.name, t.settings from core.tenants t
+         where t.slug = $1 and t.status = 'active' and not t.is_system",
+    )
+    .bind(slug)
+    .fetch_optional(&k.db)
+    .await?
+    .ok_or_else(|| Error::unauthorized("sign-in required"))?;
+    let settings: crate::TenantSettings = serde_json::from_value(row.get::<Value, _>(3)).unwrap_or_default();
+    if !settings.public_access_enabled {
+        return Err(Error::unauthorized("sign-in required"));
+    }
+    let tenant_id: uuid::Uuid = row.get(0);
+    Ok(Caller {
+        user: SessionUser {
+            user_id: uuid::Uuid::nil(),
+            username: String::new(),
+            display_name: String::new(),
+            home_tenant_id: tenant_id,
+            home_tenant_slug: row.get(1),
+            is_system_admin: false,
+            csrf: String::new(),
+            token_hash: Vec::new(),
+        },
+        tenant: TenantCtx {
+            tenant_id,
+            slug: row.get(1),
+            name: row.get(2),
+            settings,
+            role: Role::User,
+            scope: None,
+        },
+        run: None,
+        anon: true,
     })
 }
 

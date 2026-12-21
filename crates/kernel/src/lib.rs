@@ -11,6 +11,7 @@ pub mod actions;
 pub mod assistant;
 pub mod blobs;
 pub mod brand;
+pub mod catalog;
 pub mod comments;
 pub mod config;
 pub mod content;
@@ -40,6 +41,7 @@ pub mod pluginlabels;
 pub mod plugins;
 pub mod product;
 pub mod profiles;
+pub mod public_home;
 pub mod quotas;
 pub mod realtime;
 pub mod resource_list;
@@ -134,6 +136,13 @@ pub struct TenantSettings {
     /// Off by default: an anonymous visitor can make the plugin spend an outside paid key.
     #[serde(default)]
     pub public_commands_enabled: bool,
+    /// People who are not signed in may open the Home and the items published on it, read only (§ public
+    /// access). Off by default: off, published items stay marked but nobody outside their owners' shares sees them.
+    #[serde(default)]
+    pub public_access_enabled: bool,
+    /// Only the Tenant Managers may publish on the Home (otherwise anyone with the manage level on the item).
+    #[serde(default)]
+    pub public_publish_managers_only: bool,
 }
 
 fn yes() -> bool {
@@ -168,6 +177,9 @@ pub struct Caller {
     pub tenant: TenantCtx,
     /// set when the call is made on behalf of a run ticket (see [`run_tickets`]), never by a session
     pub run: Option<RunCall>,
+    /// A person who is not signed in, in a tenant that allows public access (`tenancy::anonymous`): the user is
+    /// a placeholder (the nil id) and the database context has no user, so it reads only what is published.
+    pub anon: bool,
 }
 
 /// What a run ticket adds to the caller of a command: the run it belongs to and the resources it is
@@ -186,6 +198,9 @@ pub struct RunCall {
 impl Caller {
     pub fn ctx(&self) -> Ctx {
         let mut c = Ctx::user(self.user.user_id, self.tenant.tenant_id);
+        if self.anon {
+            c.user = None;
+        }
         c.scope = self.run.as_ref().and_then(|r| r.resources.clone());
         // a person limited to a resource reaches nothing outside it (and what is inside it)
         if let Some(rid) = self.tenant.scope.as_ref().and_then(|s| s.resource) {

@@ -146,23 +146,34 @@ pub fn can_action(rid: &str, action: &str) -> String {
     )
 }
 
-/// Level of a user: owner of the resource or of an ancestor 3, otherwise
-/// the highest of the grants, direct or through a group of the tenant.
+/// Level of a user: owner of the resource or of an ancestor 3, otherwise the highest of the grants, direct or
+/// through a group of the tenant; at least 1 when the item (or an ancestor) is published on the Home and the
+/// tenant allows public access. Nobody (`u` null: the anonymous context) or a person who is not a member
+/// gets only the publication. 0 in the trash.
 pub fn level_for(u: &str, t: &str, rid: &str, anc: &str) -> String {
     format!(
         "(SELECT CASE \
-           WHEN msk_a.u IS NULL OR NOT {member} THEN 0 \
            WHEN EXISTS (SELECT 1 FROM core_resources msk_d WHERE msk_d.deleted_at IS NOT NULL \
                 AND (msk_d.id = msk_a.rid OR msk_d.id IN (SELECT value FROM json_each(msk_a.anc)))) THEN 0 \
-           WHEN EXISTS (SELECT 1 FROM core_resources msk_o WHERE msk_o.owner_id = msk_a.u \
-                AND (msk_o.id = msk_a.rid OR msk_o.id IN (SELECT value FROM json_each(msk_a.anc)))) THEN 3 \
-           ELSE coalesce((SELECT max(msk_g.level) FROM core_grants msk_g \
-                WHERE (msk_g.resource_id = msk_a.rid OR msk_g.resource_id IN (SELECT value FROM json_each(msk_a.anc))) \
-                  AND ((msk_g.principal_type = 'user' AND msk_g.principal_id = msk_a.u) \
-                    OR (msk_g.principal_type = 'group' AND msk_g.principal_id IN ( \
-                        SELECT msk_gm.group_id FROM core_group_members msk_gm \
-                        JOIN core_groups msk_gr ON msk_gr.id = msk_gm.group_id \
-                        WHERE msk_gm.user_id = msk_a.u AND msk_gr.tenant_id = msk_a.t)))), 0) \
+           ELSE max( \
+             CASE WHEN coalesce((SELECT json_extract(msk_pt.settings, '$.public_access_enabled') = 1 \
+                       FROM core_tenants msk_pt WHERE msk_pt.id = msk_a.t AND msk_pt.status = 'active' \
+                         AND msk_pt.is_system = 0), 0) \
+                  AND EXISTS (SELECT 1 FROM core_public_items msk_p WHERE msk_p.tenant_id = msk_a.t \
+                       AND (msk_p.resource_id = msk_a.rid OR msk_p.resource_id IN (SELECT value FROM json_each(msk_a.anc)))) \
+                  THEN 1 ELSE 0 END, \
+             CASE \
+               WHEN msk_a.u IS NULL OR NOT {member} THEN 0 \
+               WHEN EXISTS (SELECT 1 FROM core_resources msk_o WHERE msk_o.owner_id = msk_a.u \
+                    AND (msk_o.id = msk_a.rid OR msk_o.id IN (SELECT value FROM json_each(msk_a.anc)))) THEN 3 \
+               ELSE coalesce((SELECT max(msk_g.level) FROM core_grants msk_g \
+                    WHERE (msk_g.resource_id = msk_a.rid OR msk_g.resource_id IN (SELECT value FROM json_each(msk_a.anc))) \
+                      AND ((msk_g.principal_type = 'user' AND msk_g.principal_id = msk_a.u) \
+                        OR (msk_g.principal_type = 'group' AND msk_g.principal_id IN ( \
+                            SELECT msk_gm.group_id FROM core_group_members msk_gm \
+                            JOIN core_groups msk_gr ON msk_gr.id = msk_gm.group_id \
+                            WHERE msk_gm.user_id = msk_a.u AND msk_gr.tenant_id = msk_a.t)))), 0) \
+             END) \
          END FROM (SELECT ({u}) AS u, ({t}) AS t, ({rid}) AS rid, ({anc}) AS anc) msk_a)",
         member = member_sql("msk_a.u", "msk_a.t")
     )
