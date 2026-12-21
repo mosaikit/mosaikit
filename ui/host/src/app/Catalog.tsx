@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, ListFilter, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
@@ -346,7 +346,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
               <Button variant="outline" size="icon" aria-label={open ? t('Hide the filters') : t('Show the filters')} aria-expanded={open} data-testid="catalog-filters-toggle" onClick={() => setOpen(!open)}>
-                <ListFilter />
+                {open ? <PanelLeftClose /> : <Filter />}
                 {!open && active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
               </Button>
               <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="catalog-summary">
