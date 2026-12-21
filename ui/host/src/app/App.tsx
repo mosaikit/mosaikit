@@ -24,7 +24,7 @@ import { LogPage, TrashPage } from './pages/history.tsx'
 import { SchedulesPage } from './pages/schedules.tsx'
 import { MonitoringPage } from './pages/operations.tsx'
 import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAccessPage, RequestsPage, ResetPage } from './pages/people.tsx'
-import { Manage, PluginPage, Shares, TenantHome, TenantSettingsPage, Usage } from './pages/tenant.tsx'
+import { Manage, PluginPage, Shares, TenantHome, TenantOverview, TenantSettingsPage, Usage } from './pages/tenant.tsx'
 import { go, href, parse, to, useHash, type Route } from './router.ts'
 import Shell from './Shell.tsx'
 import RestrictedShell from './RestrictedShell.tsx'
@@ -60,7 +60,7 @@ function landing(s: Session, r: Route, hash: string): string | null {
   // the landing page of the home tenant (Identity and texts): an app instead of Home
   const page = slug === s.user.home_tenant_slug ? s.config?.['identity.landing'] : undefined
   if (slug && typeof page === 'string' && page !== 'home') return to.plugin(slug, page)
-  return slug ? to.tenant(slug) : null
+  return slug ? to.tenant(slug, 'overview') : null
 }
 
 /** A session without any tenant to work in (every membership suspended meanwhile): a clear page with
@@ -114,7 +114,8 @@ function Page({ session, route }: { session: Session; route: Route }) {
     if (route.page === 'requests') return <RequestsPage slug={route.tenant} />
     if (route.page === 'item') return <ItemPage slug={route.tenant} id={route.id!} />
     if (route.page === 'trash') return <TrashPage slug={route.tenant} />
-    if (route.page !== 'home' && !manager) return <Empty title={t('Reserved to Tenant Managers')} />
+    if (route.page !== 'home' && route.page !== 'overview' && !manager) return <Empty title={t('Reserved to Tenant Managers')} />
+    if (route.page === 'overview') return <TenantOverview session={session} slug={route.tenant} />
     if (route.page === 'person') return <PersonPage slug={route.tenant} id={route.id!} tab={route.section} />
     if (route.page === 'group') return <GroupPage slug={route.tenant} id={route.id!} tab={route.section} />
     if (route.page === 'plugins' && route.section) return <PluginAccessPage slug={route.tenant} plugin={route.section} />

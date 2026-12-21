@@ -3,7 +3,7 @@
 // same model (slots.tsx, Shell.tsx, frames.tsx).
 
 import type { CSSProperties, ReactNode } from 'react'
-import { Activity, Building2, CalendarClock, Gauge, History, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
+import { Activity, Building2, CalendarClock, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
 import type { PluginView, Session } from '../types.ts'
 import { appUrl } from '../api.ts'
 import AppIcon from './AppIcon.tsx'
@@ -143,9 +143,15 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
       label: manager ? t('Tenant overview') : t('Overview'),
       icon: <LayoutDashboard />,
       items: [
-        manager
-          ? { label: t('Tenant overview'), short: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug), active: page === 'home' }
-          : { label: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug), active: page === 'home' },
+        // the Home is open to everybody (a visitor sees the public items); the overview is the page of a signed-in person
+        { label: t('Home'), icon: <House />, iconId: 'home', href: to.tenant(slug), active: page === 'home' },
+        ...(session.anonymous
+          ? []
+          : [
+              manager
+                ? { label: t('Tenant overview'), short: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug, 'overview'), active: page === 'overview' }
+                : { label: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug, 'overview'), active: page === 'overview' },
+            ]),
       ],
     },
     ...appGroups(apps, grouped ? defs : undefined),

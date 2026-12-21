@@ -10,7 +10,6 @@ test.describe.serial('Public access', () => {
     test.setTimeout(240_000)
     const m = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
     await login(m, 'Alfa', 'manager', PASSWORD)
-    await m.evaluate(() => localStorage.setItem('msk_home_view', 'catalog'))
 
     // PA-01: a visitor is refused while public access is off
     const v0 = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
