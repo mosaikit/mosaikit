@@ -7,7 +7,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { api, errText, fmtDate } from '../api.ts'
+import { api, errText, fmtBytes, fmtDate } from '../api.ts'
 import type { HomeCatalog, HomeCatalogFacet, HomeCatalogItem, Session } from '../types.ts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -223,37 +223,96 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
     }
   }
   const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
+  const menuEl = (cls: string) =>
+    (canPublish || item.published) && !anonymous ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className={cls} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
+                ⋯
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
+              {item.published ? (
+                <DropdownMenuItem onSelect={() => void publish(false)} data-testid="catalog-unpublish">
+                  {t('Remove from the home')}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onSelect={() => void publish(true)} data-testid="catalog-publish">
+                  {t('Publish on the home')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+    ) : null
+  if (view === 'cards') {
+    // a cover in the colour of the app (the items have no picture of their own), the title, what it is and who owns it
+    let h = 0
+    for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
+    const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
+    return (
+      <li className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl" data-testid="catalog-tile" data-title={item.title}>
+        <div className="relative flex h-32 items-center justify-center overflow-hidden text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
+          <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
+          <span aria-hidden="true" className="absolute -bottom-10 -left-8 size-28 rounded-full bg-black/10" />
+          <svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-20">
+            {[0, 1, 2, 3].map((i) => (
+              <path key={i} d={`M-5 ${15 + i * 12} C 50 ${i * 8}, 110 ${40 + i * 4}, 205 ${20 + i * 10}`} fill="none" stroke="#fff" strokeWidth="0.8" />
+            ))}
+          </svg>
+          <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{item.plugin}</span>
+          {!anonymous && item.mine && (item.public || item.shared_by_me) && (
+            <span className="absolute bottom-2.5 left-2.5 flex gap-1">
+              {item.public && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-800" title={t('Visible to everybody, also without signing in')}>
+                  <Globe className="size-3" />
+                  {t('Public')}
+                </span>
+              )}
+              {item.shared_by_me && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-800" title={t('Shared privately with people or groups')}>
+                  <Users className="size-3" />
+                  {t('Shared')}
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        <div className="grid gap-1 p-4">
+          <a href={to.item(slug, item.id)} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+            <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
+          </a>
+          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate">
+              {kind}
+              {item.size_bytes > 0 && <> · {fmtBytes(item.size_bytes)}</>} · {fmtDate(item.updated_at)}
+            </span>
+            <span className="inline-flex max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 font-medium text-primary-strong">
+              <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
+                {(item.owner || '?').charAt(0).toUpperCase()}
+              </span>
+              <span className="truncate">{item.owner}</span>
+            </span>
+          </div>
+        </div>
+        {menuEl('absolute right-2 top-2 z-10 size-7 bg-black/25 text-white hover:bg-black/40 hover:text-white')}
+      </li>
+    )
+  }
   return (
-    <li
-      className={view === 'cards' ? 'group relative flex flex-col gap-3 overflow-hidden rounded-xl border bg-card p-4 pt-5 shadow-sm transition duration-150 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-gradient-to-r before:from-primary before:to-primary/20 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md' : 'relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap'}
-      data-testid="catalog-tile"
-      data-title={item.title}
-    >
-      <a href={to.item(slug, item.id)} className={view === 'cards' ? "grid gap-3 after:absolute after:inset-0 after:content-['']" : "flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']"} aria-label={item.title || t('(untitled)')}>
-        <span className={view === 'cards' ? 'flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary-strong ring-1 ring-primary/15 transition group-hover:from-primary/30' : 'flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong'}>
-          <AppIcon id={item.plugin_id} name={item.icon} className={view === 'cards' ? 'size-6' : 'size-5'} />
+    <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap" data-testid="catalog-tile" data-title={item.title}>
+      <a href={to.item(slug, item.id)} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong">
+          <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
         </span>
-        <b className={view === 'cards' ? 'line-clamp-2 text-[15px] leading-snug font-semibold' : 'truncate text-sm'}>{item.title || t('(untitled)')}</b>
+        <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
       </a>
-      {view === 'cards' ? (
-        <span className="mt-auto flex items-center gap-2 text-xs text-muted-foreground">
-          <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary-strong">
-            {(item.owner || '?').charAt(0).toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1 truncate">
-            {item.owner} · {fmtDate(item.updated_at)}
-          </span>
-          <Badge variant="outline" className="shrink-0 font-normal">
-            {item.plugin}
-          </Badge>
-        </span>
-      ) : (
-        <span className="w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden">
-          {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
-        </span>
-      )}
+      <span className="w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden">
+        {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
+      </span>
       {!anonymous && item.mine && (
-        <span className={view === 'cards' ? 'mt-1 flex flex-wrap gap-1' : 'flex flex-wrap gap-1'}>
+        <span className="flex flex-wrap gap-1">
           {item.public && (
             <Badge variant="secondary" className="gap-1" title={t('Visible to everybody, also without signing in')}>
               <Globe className="size-3" />
@@ -268,27 +327,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
           )}
         </span>
       )}
-      {(canPublish || item.published) && !anonymous && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={view === 'cards' ? 'absolute right-1.5 top-1.5 z-10 size-7' : 'absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2'} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
-              ⋯
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
-            {item.published ? (
-              <DropdownMenuItem onSelect={() => void publish(false)} data-testid="catalog-unpublish">
-                {t('Remove from the home')}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onSelect={() => void publish(true)} data-testid="catalog-publish">
-                {t('Publish on the home')}
-              </DropdownMenuItem>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      {menuEl('absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2')}
     </li>
   )
 }
@@ -303,7 +342,7 @@ function Section({ title, sub, items, slug, anonymous, publishing, view, id }: {
         </h2>
         <span className="text-xs text-muted-foreground">{[count(items.length), sub].filter(Boolean).join(' · ')}</span>
       </div>
-      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
+      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
           <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} view={view} />
         ))}
