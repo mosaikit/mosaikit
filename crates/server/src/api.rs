@@ -94,6 +94,7 @@ pub fn router() -> Router<AppState> {
             get(resource_public).put(resource_publish).delete(resource_unpublish),
         )
         .route("/api/t/{t}/catalog", get(catalog))
+        .route("/api/t/{t}/resources/{rid}/thumb", get(resource_thumb))
         .route("/api/t/{t}/manage/public", get(m_public))
         .route(
             "/api/t/{t}/resources/{rid}/links",
@@ -967,6 +968,23 @@ async fn m_public(
         limit: q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(0),
     };
     Ok(Json(json!(mosaikit_kernel::public_home::published(&s.k, &c, &f).await?)))
+}
+
+/// The picture of an item for its card on the Home (the caller must be able to read the item).
+async fn resource_thumb(
+    State(s): State<AppState>,
+    MaybeTenant(c): MaybeTenant,
+    Path((_t, rid)): Path<(String, String)>,
+) -> ApiResult<Response> {
+    let (bytes, mime) = mosaikit_kernel::content::thumbnail(&s.k, &c, uuid(&rid)?).await?;
+    let mut res = bytes.into_response();
+    let h = res.headers_mut();
+    if let Ok(v) = HeaderValue::from_str(&mime) {
+        h.insert(header::CONTENT_TYPE, v);
+    }
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=300"));
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    Ok(res)
 }
 
 /// The Home as a catalog: what the caller sees, with filters and the count of every value. The same call serves a

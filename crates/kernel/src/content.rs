@@ -127,6 +127,42 @@ pub async fn ticket(k: &Kernel, c: &Caller, plugin_id: &str, rid: Uuid, download
     })
 }
 
+/// The picture of an item for its card on the Home: what the caller may read (a visitor: what is published). The
+/// answer is the image and its type; only png, jpeg, webp and gif are kept (never an SVG, which could run a script).
+pub async fn thumbnail(k: &Kernel, c: &Caller, rid: Uuid) -> Result<(Vec<u8>, String)> {
+    use base64::Engine;
+    let plugin_id: Option<String> =
+        mosaikit_db::query_scalar("select plugin_id from core.resources where id = $1 and tenant_id = $2")
+            .bind(rid)
+            .bind(c.tenant.tenant_id)
+            .fetch_optional(&k.db)
+            .await?;
+    let plugin_id = plugin_id.ok_or_else(|| Error::not_found("resource not found"))?;
+    let (p, _) = crate::access::plugin_for(k, c, &plugin_id).await?;
+    let mut tx = k.db.begin_plugin(&p.id, &c.ctx()).await?;
+    let seen: Option<Uuid> = mosaikit_db::query_scalar("select id from core.visible_resources where id = $1")
+        .bind(rid)
+        .fetch_optional(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    seen.ok_or_else(|| Error::not_found("resource not found"))?;
+    let data: Option<String> =
+        mosaikit_db::query_scalar("select data from core.resource_thumbs where resource_id = $1")
+            .bind(rid)
+            .fetch_optional(&k.db)
+            .await?;
+    let data = data.ok_or_else(|| Error::not_found("no thumbnail"))?;
+    let (head, body) = data.split_once(";base64,").ok_or_else(|| Error::not_found("no thumbnail"))?;
+    let mime = head.strip_prefix("data:").unwrap_or_default();
+    if !["image/png", "image/jpeg", "image/webp", "image/gif"].contains(&mime) {
+        return Err(Error::not_found("no thumbnail"));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(body)
+        .map_err(|_| Error::not_found("no thumbnail"))?;
+    Ok((bytes, mime.to_string()))
+}
+
 /// Ticket of a visitor: `a~<tenant>~<resource>~<download>~<expiry>~<mac>`. The mac is made with the secret of the server, so
 /// nobody can make one; what it opens is checked again when it is used (the item must still be public).
 fn anon_ticket(k: &Kernel, tenant: Uuid, rid: Uuid, download: bool, expiry: i64) -> String {
