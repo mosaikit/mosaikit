@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, PanelRightClose, PanelRightOpen, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, PanelLeftClose, PanelLeftOpen, Search, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
@@ -72,7 +72,7 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
   if (values.length === 0) return null
   return (
     <div className="grid gap-1 border-t pt-2" data-facet={facet.key}>
-      <button type="button" className="flex items-center justify-between text-sm font-semibold" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>{facetTitle(facet.key)}</span>
         {open ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
       </button>
@@ -98,21 +98,12 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
 
 function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean; onOpen: (o: boolean) => void }) {
   const n = active(f)
-  if (!open)
-    return (
-      <aside className="flex flex-col items-center gap-3 rounded-lg border bg-card p-2" data-testid="catalog-filters-closed">
-        <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => onOpen(true)}>
-          <PanelRightOpen />
-        </Button>
-        {n > 0 && <Badge>{n}</Badge>}
-        <span className="text-xs text-muted-foreground [writing-mode:vertical-rl]">{t('Filters')}</span>
-      </aside>
-    )
+  if (!open) return null
   const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
   return (
-    <aside className="grid content-start gap-3 rounded-lg border bg-card p-3" data-testid="catalog-filters" aria-label={t('Filters')}>
+    <aside className="msk-hoverscroll grid content-start gap-3 border-r bg-pane p-4 max-[820px]:border-r-0 max-[820px]:border-b" data-testid="catalog-filters" aria-label={t('Filters')}>
       <div className="flex items-center gap-2">
-        <b className="text-sm">{t('Filters')}</b>
+        <b className="text-base">{t('Filters')}</b>
         {n > 0 && (
           <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ ...NONE, sort: f.sort })} data-testid="catalog-clear">
             {t('Clear all ({n})', { n })}
@@ -120,10 +111,10 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
         )}
         <span className="flex-1" />
         <Button variant="outline" size="icon" aria-label={t('Hide the filters')} onClick={() => onOpen(false)}>
-          <PanelRightClose />
+          <PanelLeftClose />
         </Button>
       </div>
-      <label className="grid gap-1 text-sm font-semibold">
+      <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {t('Sort')}
         <Select value={f.sort} onValueChange={(v) => set({ ...f, sort: v })}>
           <SelectTrigger aria-label={t('Sort')}>
@@ -145,7 +136,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
         <FacetGroup key={x.key} facet={x} f={f} onToggle={toggle} />
       ))}
       <div className="grid gap-1 border-t pt-2">
-        <span className="text-sm font-semibold">{t('Updated')}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>
         <Select value={f.updated_days || 'any'} onValueChange={(v) => set({ ...f, updated_days: v === 'any' ? '' : v })}>
           <SelectTrigger aria-label={t('Updated')} data-testid="catalog-updated">
             <SelectValue />
@@ -159,7 +150,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
         </Select>
       </div>
       <div className="grid gap-1 border-t pt-2">
-        <span className="text-sm font-semibold">{t('Size')}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Size')}</span>
         <Select value={f.size || 'any'} onValueChange={(v) => set({ ...f, size: v === 'any' ? '' : v })}>
           <SelectTrigger aria-label={t('Size')}>
             <SelectValue />
@@ -263,18 +254,20 @@ function Section({ title, sub, items, slug, anonymous, publishing, id }: { title
 /** The top of the Home: what the page shows and what the person can do with it. */
 function Hero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
   return (
-    <section data-testid="catalog-hero" className="bg-gradient-to-br from-primary/15 via-card to-accent/10 px-6 py-8 max-[620px]:px-4 max-[620px]:py-6">
+    <section data-testid="catalog-hero" className="bg-gradient-to-br from-primary to-[color-mix(in_srgb,var(--primary),black_35%)] px-6 py-8 text-primary-foreground max-[620px]:px-4 max-[620px]:py-6">
       <div className="grid max-w-3xl gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-3xl font-bold tracking-tight max-[620px]:text-2xl">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
+        <p className="text-base opacity-90">
           {anonymous
             ? t('Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.')
             : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
         </p>
         {anonymous && (
           <div role="note" className="mt-2 flex flex-wrap items-center gap-3" data-testid="visitor-banner">
-            <Button onClick={() => go(`#/login/${enc(slug)}`)}>{t('Sign in')}</Button>
-            <span className="text-sm text-muted-foreground">{t('Sign in to see your own items and what was shared with you.')}</span>
+            <Button variant="secondary" onClick={() => go(`#/login/${enc(slug)}`)}>
+              {t('Sign in')}
+            </Button>
+            <span className="text-sm opacity-90">{t('Sign in to see your own items and what was shared with you.')}</span>
           </div>
         )}
       </div>
@@ -327,12 +320,21 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
     <div data-testid="catalog-home">
       {head && <div className="px-6 pt-4 max-[620px]:px-4">{head}</div>}
       <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-      <div className={open ? 'grid grid-cols-[minmax(0,1fr)_280px] items-start gap-5 p-6 max-[820px]:grid-cols-1 max-[620px]:p-4' : 'grid grid-cols-[minmax(0,1fr)_48px] items-start gap-5 p-6 max-[820px]:grid-cols-1 max-[620px]:p-4'}>
-        <div className="grid min-w-0 content-start gap-5">
-          <p className="text-sm text-muted-foreground" data-testid="catalog-summary">
-            <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
-            {active(f) > 0 && <> · {t('filtered')}</>}
-          </p>
+      <div className={open ? 'grid grid-cols-[288px_minmax(0,1fr)] items-start max-[820px]:grid-cols-1' : 'grid grid-cols-1'}>
+        <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
+        <div className="grid min-w-0 content-start gap-5 p-6 max-[620px]:p-4">
+          <div className="flex items-center gap-3">
+            {!open && (
+              <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => setOpen(true)}>
+                <PanelLeftOpen />
+                {active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
+              </Button>
+            )}
+            <p className="text-sm text-muted-foreground" data-testid="catalog-summary">
+              <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
+              {active(f) > 0 && <> · {t('filtered')}</>}
+            </p>
+          </div>
           {items.length === 0 ? (
             active(f) > 0 ? (
               <Empty filtered title={t('No item matches the filters.')} onClear={() => setF({ ...NONE, sort: f.sort })} />
@@ -350,7 +352,6 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
             </>
           )}
         </div>
-        <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
       </div>
       {cat.isError && (
         <p role="alert" className="px-6 pb-4 text-sm text-destructive">
