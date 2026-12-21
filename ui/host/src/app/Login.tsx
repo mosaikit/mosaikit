@@ -112,7 +112,7 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
       window.history.replaceState(null, '', window.location.pathname)
       go(back)
     } else if (s.user.is_system_admin) go(to.admin())
-    else go(to.tenant(s.memberships.find((m) => m.is_home)?.slug ?? s.user.home_tenant_slug))
+    else go(to.tenant(s.memberships.find((m) => m.is_home)?.slug ?? s.user.home_tenant_slug, 'overview'))
   }
   return (
     <div className="grid min-h-full bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">

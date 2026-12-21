@@ -30,7 +30,7 @@ export function Hero({ id, eyebrow, title, sub, actions }: { id: string; eyebrow
           <h2 id={id} className="text-2xl leading-tight font-extrabold">
             {title}
           </h2>
-          {sub && <p className="mt-1 max-w-[60ch] text-sm text-white/90">{sub}</p>}
+          {sub && <p className="mt-1 text-sm text-white/90">{sub}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
