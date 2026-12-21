@@ -50,6 +50,18 @@ async fn notifications(t: &TestKernel, user: Uuid, code: &str) -> i64 {
     all.iter().filter(|d| d["code"] == code).count() as i64
 }
 
+/// The alerts of one kind raised for a person: the disk alert depends on the computer running the tests (the
+/// smallest threshold is 1%), so the test counts only the alert under test.
+async fn alerts_of(t: &TestKernel, user: Uuid, alert: &str) -> i64 {
+    let all: Vec<serde_json::Value> =
+        mosaikit_db::query_scalar("select data from core.notifications where user_id = $1")
+            .bind(user)
+            .fetch_all(&t.db)
+            .await
+            .unwrap();
+    all.iter().filter(|d| d["code"] == "alert.raised" && d["alert"] == alert).count() as i64
+}
+
 #[tokio::test]
 async fn export_delete_and_import_a_tenant() {
     let t = start().await;
@@ -334,7 +346,7 @@ async fn metrics_monitoring_and_alerts_once_per_crossing() {
     // 25% of errors over the threshold of 5%: one alert, notified once
     monitor::check_alerts(&t).await.unwrap();
     monitor::check_alerts(&t).await.unwrap();
-    assert_eq!(notifications(&t, admin.user_id, "alert.raised").await, 1);
+    assert_eq!(alerts_of(&t, admin.user_id, "errors").await, 1);
     let states = monitor::alert_states(&t).await.unwrap();
     assert!(states.iter().any(|s| s.key == "errors" && s.active));
     // the threshold raised: the alert clears, and a new crossing notifies again
@@ -346,7 +358,7 @@ async fn metrics_monitoring_and_alerts_once_per_crossing() {
     c.error_rate_pct = 5;
     monitor::set_alert_config(&t, &admin, &c).await.unwrap();
     monitor::check_alerts(&t).await.unwrap();
-    assert_eq!(notifications(&t, admin.user_id, "alert.raised").await, 2);
+    assert_eq!(alerts_of(&t, admin.user_id, "errors").await, 2);
     let text = metrics::prometheus(&t).await.unwrap();
     assert!(text.contains("mosaikit_requests_total 40"));
 }
