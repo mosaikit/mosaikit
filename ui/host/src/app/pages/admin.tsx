@@ -1,7 +1,7 @@
 // Pages of the Administrator: platform overview, tenants and their tabbed detail, plugins, System
 // (administrators, identity and top bar). Account and Notifications are in common.tsx and notifications.tsx.
 
-import { useDeferredValue, useState } from 'react'
+import { Fragment, useDeferredValue, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, Building2, CircleHelp, Contrast, Frame, Gauge, HardDrive, History, KeyRound, KeySquare, Mail, Sparkles, MoreHorizontal, Palette, PanelLeft, Pencil, Plus, Power, Puzzle, RefreshCw, Search, ShieldCheck, Upload, Users, Wrench } from 'lucide-react'
 import { api, fmtBytes, fmtDate } from '../../api.ts'
@@ -19,7 +19,7 @@ import { BulkBar, FilterColumn, ListPage } from '../listkit.tsx'
 import { ListTable } from '../ListTable.tsx'
 import { sortParams, type Sort } from '../tableutil.ts'
 import { TenantLogo } from '../picture.tsx'
-import { Empty, ErrorBox, FormDialog, Loading, PageHeader, SaveBar, Sections, StatusBadge, Tabs } from '../kit.tsx'
+import { Empty, ErrorBox, FillBody, FillPage, FormDialog, Loading, PageHeader, SaveBar, Sections, StatusBadge, Tabs } from '../kit.tsx'
 import { go, to } from '../router.ts'
 import { bandOf } from '../prefs.ts'
 import { AppMark } from '../Shell.tsx'
@@ -294,8 +294,11 @@ export function AdminTenant({ id, section }: { id: string; section?: string }) {
   })
   if (tenants.isLoading) return <Loading />
   if (!tn) return <Empty title={t('No such tenant')} />
+  const fill = cur === 'plugins'
+  const Page = fill ? FillPage : Fragment
+  const Body = fill ? FillBody : 'div'
   return (
-    <>
+    <Page>
       <PageHeader
         crumbs={[{ label: t('Tenants'), href: to.admin('tenants') }]}
         title={tn.name}
@@ -320,7 +323,7 @@ export function AdminTenant({ id, section }: { id: string; section?: string }) {
         current={cur}
         href={(s) => to.adminTenant(id, s === 'details' ? undefined : s)}
       />
-      <div className="p-6 max-[620px]:p-4">
+      <Body className={fill ? 'flex flex-col p-6 max-[620px]:p-4' : 'p-6 max-[620px]:p-4'}>
 
         {cur === 'details' ? (
           <div className="grid gap-6">
@@ -359,8 +362,8 @@ export function AdminTenant({ id, section }: { id: string; section?: string }) {
         ) : (
           <TenantUsers id={id} q={members} oidc={!!signIn.data?.enabled} idpRoles={signIn.data?.roles_source === 'idp'} />
         )}
-      </div>
-    </>
+      </Body>
+    </Page>
   )
 }
 
