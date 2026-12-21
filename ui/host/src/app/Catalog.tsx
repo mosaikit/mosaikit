@@ -5,7 +5,7 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
 import type { HomeCatalog, HomeCatalogFacet, HomeCatalogItem, Session } from '../types.ts'
@@ -26,6 +26,9 @@ import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
 const OPEN_KEY = 'msk_catalog_filters'
+const WIDTH_KEY = 'msk_catalog_filters_width'
+const MIN_W = 220
+const MAX_W = 520
 
 interface Filters {
   q: string
@@ -103,12 +106,12 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
   )
 }
 
-function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean }) {
+function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean; width: number }) {
   const n = active(f)
   if (!open) return null
   const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
   return (
-    <aside className="flex min-h-0 w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-pane max-[820px]:max-h-[45%] max-[820px]:w-auto" data-testid="catalog-filters" aria-label={t('Filters')}>
+    <aside className="flex min-h-0 w-(--pw) shrink-0 flex-col max-[820px]:max-h-[45%] max-[820px]:w-auto max-[820px]:border-b" style={{ '--pw': `${width}px` } as CSSProperties} data-testid="catalog-filters" aria-label={t('Filters')}>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <b className="text-base font-semibold">{t('Filters')}</b>
         {n > 0 && (
@@ -169,6 +172,41 @@ function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void
       </div>
       </div>
     </aside>
+  )
+}
+
+/** The line between the filters and the list: dragged (or moved with the arrow keys) it sets the width of the filters. */
+function Resizer({ width, onChange }: { width: number; onChange: (w: number) => void }) {
+  const start = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const x0 = e.clientX
+    const w0 = width
+    const move = (m: PointerEvent) => onChange(w0 + m.clientX - x0)
+    const stop = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t('Resize the filters')}
+      aria-valuenow={width}
+      aria-valuemin={MIN_W}
+      aria-valuemax={MAX_W}
+      tabIndex={0}
+      data-testid="catalog-resizer"
+      onPointerDown={start}
+      onDoubleClick={() => onChange(288)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') onChange(width - 16)
+        if (e.key === 'ArrowRight') onChange(width + 16)
+      }}
+      className="group relative w-px shrink-0 cursor-col-resize touch-none bg-border outline-none max-[820px]:hidden before:absolute before:inset-y-0 before:-left-1.5 before:w-3 before:content-[''] hover:bg-primary focus-visible:bg-primary"
+    />
   )
 }
 
@@ -344,6 +382,23 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
       /* storage not available */
     }
   }
+  const [width, setWidthState] = useState(() => {
+    try {
+      const w = Number(localStorage.getItem(WIDTH_KEY))
+      return w >= MIN_W && w <= MAX_W ? w : 288
+    } catch {
+      return 288
+    }
+  })
+  const setWidth = (w: number) => {
+    const v = Math.min(MAX_W, Math.max(MIN_W, Math.round(w)))
+    setWidthState(v)
+    try {
+      localStorage.setItem(WIDTH_KEY, String(v))
+    } catch {
+      /* storage not available */
+    }
+  }
   const anonymous = !!session.anonymous
   const cat = useQuery({
     queryKey: ['catalog', slug, query(dq)],
@@ -365,9 +420,11 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
       <FillPage>
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
         <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-        <div className="flex min-h-0 flex-1 gap-4 px-6 pb-6 max-[820px]:flex-col max-[620px]:gap-3 max-[620px]:px-4 max-[620px]:pb-4">
-          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+        <div className="flex min-h-0 flex-1 px-6 pb-6 max-[620px]:px-4 max-[620px]:pb-4">
+         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border bg-card max-[820px]:flex-col">
+          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} width={width} />
+          {open && <Resizer width={width} onChange={setWidth} />}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
               <Button variant="outline" size="icon" aria-label={open ? t('Hide the filters') : t('Show the filters')} aria-expanded={open} data-testid="catalog-filters-toggle" onClick={() => setOpen(!open)}>
                 {open ? <PanelLeftClose /> : <Filter />}
@@ -399,6 +456,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
               )}
             </div>
           </div>
+        </div>
         </div>
       </FillPage>
       {cat.isError && (

@@ -2407,4 +2407,5 @@ export const IT: Record<string, string> = {
   'filtered': 'filtrati',
   'to see your own items and what was shared with you.': 'per vedere i tuoi elementi e quelli condivisi con te.',
   '1 item': '1 elemento',
+  'Resize the filters': 'Ridimensiona i filtri',
 }
