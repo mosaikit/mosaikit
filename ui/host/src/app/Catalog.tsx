@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, PanelLeftClose, PanelLeftOpen, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, ListFilter, Search, Users } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
@@ -19,6 +19,7 @@ import AppIcon from './AppIcon.tsx'
 import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
+import { ViewSwitch } from './ListTable.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { go, to } from './router.ts'
 
@@ -96,7 +97,7 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
   )
 }
 
-function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean; onOpen: (o: boolean) => void }) {
+function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean }) {
   const n = active(f)
   if (!open) return null
   const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
@@ -109,10 +110,6 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
             {t('Clear all ({n})', { n })}
           </Button>
         )}
-        <span className="flex-1" />
-        <Button variant="outline" size="icon" aria-label={t('Hide the filters')} onClick={() => onOpen(false)}>
-          <PanelLeftClose />
-        </Button>
       </div>
       <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
       <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -169,7 +166,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
   )
 }
 
-function Tile({ item, slug, anonymous, publishing }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean }) {
+function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table' }) {
   const refresh = usePublicRefresh(slug)
   const url = `/api/t/${enc(slug)}/resources/${item.id}/public`
   async function publish(on: boolean) {
@@ -183,18 +180,22 @@ function Tile({ item, slug, anonymous, publishing }: { item: HomeCatalogItem; sl
   }
   const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
   return (
-    <li className="relative grid content-start gap-1 rounded-lg border bg-card p-3 shadow-sm transition hover:border-primary/50" data-testid="catalog-tile" data-title={item.title}>
-      <a href={to.item(slug, item.id)} className="grid gap-1 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+    <li
+      className={view === 'cards' ? 'relative grid content-start gap-1 rounded-lg border bg-card p-3 shadow-sm transition hover:border-primary/50' : 'relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap'}
+      data-testid="catalog-tile"
+      data-title={item.title}
+    >
+      <a href={to.item(slug, item.id)} className={view === 'cards' ? "grid gap-1 after:absolute after:inset-0 after:content-['']" : "flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']"} aria-label={item.title || t('(untitled)')}>
         <span className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary-strong">
           <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
         </span>
         <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
       </a>
-      <span className="truncate text-xs text-muted-foreground">
+      <span className={view === 'cards' ? 'truncate text-xs text-muted-foreground' : 'w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden'}>
         {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
       </span>
       {!anonymous && item.mine && (
-        <span className="mt-1 flex flex-wrap gap-1">
+        <span className={view === 'cards' ? 'mt-1 flex flex-wrap gap-1' : 'flex flex-wrap gap-1'}>
           {item.public && (
             <Badge variant="secondary" className="gap-1" title={t('Visible to everybody, also without signing in')}>
               <Globe className="size-3" />
@@ -212,7 +213,7 @@ function Tile({ item, slug, anonymous, publishing }: { item: HomeCatalogItem; sl
       {(canPublish || item.published) && !anonymous && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="absolute right-1.5 top-1.5 z-10 size-7" aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
+            <Button variant="ghost" size="icon" className={view === 'cards' ? 'absolute right-1.5 top-1.5 z-10 size-7' : 'absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2'} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
               ⋯
             </Button>
           </DropdownMenuTrigger>
@@ -234,7 +235,7 @@ function Tile({ item, slug, anonymous, publishing }: { item: HomeCatalogItem; sl
   )
 }
 
-function Section({ title, sub, items, slug, anonymous, publishing, id }: { title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; publishing: boolean; id: string }) {
+function Section({ title, sub, items, slug, anonymous, publishing, view, id }: { title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; id: string }) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby={id} data-section={id} className="grid gap-2">
@@ -244,9 +245,9 @@ function Section({ title, sub, items, slug, anonymous, publishing, id }: { title
         </h2>
         <span className="text-xs text-muted-foreground">{[t('{n} items', { n: items.length }), sub].filter(Boolean).join(' · ')}</span>
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3">
+      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-3' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
-          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} />
+          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} view={view} />
         ))}
       </ul>
     </section>
@@ -302,6 +303,21 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
     const h = setTimeout(() => setDq(f), f.q === dq.q ? 0 : 250)
     return () => clearTimeout(h)
   }, [f, dq.q])
+  const [view, setViewState] = useState<'cards' | 'table'>(() => {
+    try {
+      return localStorage.getItem('msk_catalog_view') === 'table' ? 'table' : 'cards'
+    } catch {
+      return 'cards'
+    }
+  })
+  const setView = (v: 'cards' | 'table') => {
+    setViewState(v)
+    try {
+      localStorage.setItem('msk_catalog_view', v)
+    } catch {
+      /* storage not available */
+    }
+  }
   const anonymous = !!session.anonymous
   const cat = useQuery({
     queryKey: ['catalog', slug, query(dq)],
@@ -315,7 +331,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const mine = items.filter((i) => i.mine)
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
-  const sec = { slug, anonymous, publishing }
+  const sec = { slug, anonymous, publishing, view }
   const total = c?.total ?? items.length
   const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')
   return (
@@ -326,19 +342,19 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
           <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
         </div>
         <div className="flex min-h-0 flex-1 max-[820px]:flex-col">
-          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
+          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-              {!open && (
-                <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => setOpen(true)}>
-                  <PanelLeftOpen />
-                  {active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
-                </Button>
-              )}
+              <Button variant="outline" size="icon" aria-label={open ? t('Hide the filters') : t('Show the filters')} aria-expanded={open} data-testid="catalog-filters-toggle" onClick={() => setOpen(!open)}>
+                <ListFilter />
+                {!open && active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
+              </Button>
               <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="catalog-summary">
                 <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
                 {active(f) > 0 && <> · {t('filtered')}</>}
               </p>
+              <span className="flex-1" />
+              <ViewSwitch view={view} onChange={setView} />
             </div>
             <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-6 max-[620px]:p-4">
               {items.length === 0 ? (
