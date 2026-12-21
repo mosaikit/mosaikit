@@ -348,7 +348,7 @@ export function SignInSettings({ id }: { id: string }) {
                       {t('The groups of the token become groups of the tenant at every sign-in, to share items with. Only the provider changes them; a group it no longer sends empties, it is never deleted.')}
                     </span>
                   </Label>
-                  <Switch id="oi-sync" checked={cur.sync_groups} onCheckedChange={(on) => set({ sync_groups: on })} />
+                  <Switch id="oi-sync" aria-label={t('Groups of the provider in Mosaikit')} checked={cur.sync_groups} onCheckedChange={(on) => set({ sync_groups: on })} />
                 </div>
                 {cur.sync_groups && (
                   <>
