@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils'
 import { t } from './i18n.ts'
 import { useLiveNotes, useNoteList, useUnreadSources } from './notes.ts'
 import { useEffectiveMode } from './theme.ts'
-import { bandOf, navGroupOpen, setNavGroupOpen, sidebarOpen, useRailLabels } from './prefs.ts'
+import { bandOf, navGroupOpen, setNavGroupOpen, SIDEBAR_PREF, sidebarOpen, useRailLabels } from './prefs.ts'
 import { allItems, arrowTarget } from './navgroups.ts'
 import { useHoverMenu } from './hoverMenu.ts'
 import { type Route } from './router.ts'
@@ -392,8 +392,18 @@ function TopBar({ session, route, band, bandImage }: { session: Session; route: 
 
 /** The rail of Teams (the built-in layout): the sidebar of shadcn, closed to icons or open. */
 function RailFrame({ session, route, band, bandImage, children }: { session: Session; route: Route; band: ShellBand; bandImage: { src: string | null; scrim: number }; children: ReactNode }) {
+  // opened or closed by the person: the state is kept in the browser and is the one at the next start
+  const [open, setOpen] = useState(sidebarOpen)
+  const change = (o: boolean) => {
+    setOpen(o)
+    try {
+      localStorage.setItem(SIDEBAR_PREF, o ? '1' : '0')
+    } catch {
+      /* storage not available */
+    }
+  }
   return (
-    <SidebarProvider defaultOpen={sidebarOpen()} className="min-h-svh">
+    <SidebarProvider open={open} onOpenChange={change} className="min-h-svh">
       <SkipLink />
       <AppSidebar session={session} route={route} band={band} />
       <SidebarInset className="min-w-0">
