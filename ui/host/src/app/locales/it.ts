@@ -2405,4 +2405,5 @@ export const IT: Record<string, string> = {
   'Your items, the ones shared with you and the public ones': 'I tuoi elementi, quelli condivisi con te e quelli pubblici',
   '{n} of {total} items': '{n} di {total} elementi',
   'filtered': 'filtrati',
+  'to see your own items and what was shared with you.': 'per vedere i tuoi elementi e quelli condivisi con te.',
 }
