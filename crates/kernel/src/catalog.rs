@@ -73,6 +73,8 @@ pub struct CatalogItem {
     pub public: bool,
     /// it is published itself (the menu offers «Remove from the home»)
     pub published: bool,
+    /// it has a picture of its own for the card (`GET resources/<id>/thumb`)
+    pub thumb: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -197,7 +199,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                               select gm.group_id from core.group_members gm where gm.user_id = $1)))),
                 exists (select 1 from core.grants g where g.resource_id = r.id),
                 $3 and exists (select 1 from core.public_items p where p.resource_id = any(r.ancestors || r.id)),
-                exists (select 1 from core.public_items p where p.resource_id = r.id)
+                exists (select 1 from core.public_items p where p.resource_id = r.id),
+                exists (select 1 from core.resource_thumbs th where th.resource_id = r.id)
          from lv join core.resources r on r.id = lv.id join core.users u on u.id = r.owner_id
          where r.tenant_id = $2 and ($4 or r.parent_id is null)
          order by r.updated_at desc limit $5",
@@ -218,6 +221,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                   where p.resource_id = r.id
                                      or p.resource_id in (select value from json_each(r.ancestors)))) as public,
                   exists (select 1 from core_public_items p where p.resource_id = r.id) as published,
+                  exists (select 1 from core_resource_thumbs th where th.resource_id = r.id) as thumb,
                   r.updated_at as ord
            from core_resources r join core_users u on u.id = r.owner_id
            where r.tenant_id = ?2 and r.deleted_at is null and (?4 or r.parent_id is null))
@@ -258,6 +262,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 shared_by_me: r.get(12),
                 public: r.get(13),
                 published: r.get(14),
+                thumb: r.get(15),
             }
         })
         .collect();

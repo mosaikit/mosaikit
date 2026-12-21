@@ -1059,6 +1059,8 @@ export interface HomeCatalogItem {
   public: boolean
   /** published itself */
   published: boolean
+  /** it has a picture of its own for the card (`GET resources/<id>/thumb`) */
+  thumb?: boolean
 }
 
 export interface HomeCatalogFacet {

@@ -526,6 +526,40 @@ fn due_of(d: &ResourceDecl, v: &Values) -> Option<chrono::DateTime<chrono::Utc>>
     Some(day.and_hms_opt(0, 0, 0)?.and_utc())
 }
 
+/// Longest thumbnail kept, in characters of its `data:` address.
+const THUMB_MAX: usize = 400_000;
+
+/// The `thumbnail` field of a resource (a small `data:` png, jpeg, webp or gif image) is kept for the cards of the Home;
+/// without a valid one the item has none.
+async fn set_thumb(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
+    if !d.fields.iter().any(|f| f.key == "thumbnail") {
+        return;
+    }
+    let data = v.get("thumbnail").and_then(Value::as_str).unwrap_or_default();
+    let ok = data.len() <= THUMB_MAX
+        && ["png", "jpeg", "webp", "gif"]
+            .iter()
+            .any(|t| data.starts_with(&format!("data:image/{t};base64,")));
+    let r = if ok {
+        mosaikit_db::query(
+            "insert into core.resource_thumbs (resource_id, data) values ($1, $2)
+             on conflict (resource_id) do update set data = excluded.data",
+        )
+        .bind(id)
+        .bind(data)
+        .execute(&k.db)
+        .await
+    } else {
+        mosaikit_db::query("delete from core.resource_thumbs where resource_id = $1")
+            .bind(id)
+            .execute(&k.db)
+            .await
+    };
+    if let Err(e) = r {
+        tracing::warn!("thumbnail of {id}: {e}");
+    }
+}
+
 async fn set_due(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
     if d.due_field.is_none() {
         return;
@@ -621,6 +655,7 @@ pub async fn create(
     notes.flush(k, c, &p.id).await;
     crate::search::index(k, id, &crate::search::text_of(d, &values)).await;
     set_due(k, d, id, &values).await;
+    set_thumb(k, d, id, &values).await;
     crate::quotas::touched(k, c.tenant.tenant_id);
     events::record(
         k,
@@ -684,6 +719,7 @@ pub async fn update(
     notes.flush(k, c, &p.id).await;
     crate::search::index(k, id, &crate::search::text_of(d, &values)).await;
     set_due(k, d, id, &values).await;
+    set_thumb(k, d, id, &values).await;
     events::record(
         k,
         Some(c.tenant.tenant_id),

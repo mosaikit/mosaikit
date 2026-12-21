@@ -212,6 +212,8 @@ function Resizer({ width, onChange }: { width: number; onChange: (w: number) => 
 
 function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table' }) {
   const refresh = usePublicRefresh(slug)
+  // the picture of the item, unless it cannot be loaded: then the cover of the app
+  const [broken, setBroken] = useState(false)
   const url = `/api/t/${enc(slug)}/resources/${item.id}/public`
   async function publish(on: boolean) {
     try {
@@ -260,7 +262,20 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
               <path key={i} d={`M-5 ${15 + i * 12} C 50 ${i * 8}, 110 ${40 + i * 4}, 205 ${20 + i * 10}`} fill="none" stroke="#fff" strokeWidth="0.8" />
             ))}
           </svg>
-          <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+          {item.thumb && !broken ? (
+            <>
+              <img
+                src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`}
+                alt=""
+                loading="lazy"
+                onError={() => setBroken(true)}
+                className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+              />
+              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/35" />
+            </>
+          ) : (
+            <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+          )}
           <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{item.plugin}</span>
           {!anonymous && item.mine && (item.public || item.shared_by_me) && (
             <span className="absolute bottom-2.5 left-2.5 flex gap-1">
