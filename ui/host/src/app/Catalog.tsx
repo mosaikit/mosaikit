@@ -108,7 +108,7 @@ function Panel({ f, set, facets, open }: { f: Filters; set: (f: Filters) => void
   if (!open) return null
   const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
   return (
-    <aside className="flex min-h-0 w-72 shrink-0 flex-col border-r bg-pane max-[820px]:max-h-[45%] max-[820px]:w-auto max-[820px]:border-r-0 max-[820px]:border-b" data-testid="catalog-filters" aria-label={t('Filters')}>
+    <aside className="flex min-h-0 w-72 shrink-0 flex-col overflow-hidden rounded-xl border bg-pane max-[820px]:max-h-[45%] max-[820px]:w-auto" data-testid="catalog-filters" aria-label={t('Filters')}>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <b className="text-base font-semibold">{t('Filters')}</b>
         {n > 0 && (
@@ -365,9 +365,9 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
       <FillPage>
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
         <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-        <div className="flex min-h-0 flex-1 border-t max-[820px]:flex-col">
+        <div className="flex min-h-0 flex-1 gap-4 px-6 pb-6 max-[820px]:flex-col max-[620px]:gap-3 max-[620px]:px-4 max-[620px]:pb-4">
           <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
               <Button variant="outline" size="icon" aria-label={open ? t('Hide the filters') : t('Show the filters')} aria-expanded={open} data-testid="catalog-filters-toggle" onClick={() => setOpen(!open)}>
                 {open ? <PanelLeftClose /> : <Filter />}
