@@ -1,0 +1,294 @@
+//! The Home as a catalog: every item the caller may see (their own, the ones shared with them and the ones
+//! published on the Home), with filters on what every item has (app, kind, owner, dates, size, where it comes from,
+//! who it is visible to) and the count of each value, as in a catalog of datasets or of products.
+//!
+//! The same call serves a signed-in person and a visitor (`Caller::anon`): the database decides what is visible
+//! (`core.levels_for`, `core.level_for`), so a visitor's facets count only what is published.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::{Caller, Kernel, Result};
+
+/// Rows read at most before the filters (a tenant with more is narrowed by the filters of the database later).
+const READ_AT_MOST: i64 = 5000;
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct CatalogQuery {
+    /// words found in the title or in the name of the owner
+    #[serde(default)]
+    pub q: String,
+    #[serde(default)]
+    pub plugin: Vec<String>,
+    #[serde(default)]
+    pub kind: Vec<String>,
+    /// ids of the owners
+    #[serde(default)]
+    pub owner: Vec<Uuid>,
+    /// where it comes from: `mine`, `shared` (with me), `public`
+    #[serde(default)]
+    pub source: Vec<String>,
+    /// of my items: `public`, `shared` (by me), `private`
+    #[serde(default)]
+    pub visibility: Vec<String>,
+    /// changed in the last N days
+    #[serde(default)]
+    pub updated_days: Option<i64>,
+    /// `s` under 1 MB, `m` 1-10 MB, `l` over 10 MB
+    #[serde(default)]
+    pub size: String,
+    /// `updated` (default), `title`, `owner`, `created`
+    #[serde(default)]
+    pub sort: String,
+    /// include the items inside folders (default: only the first level)
+    #[serde(default)]
+    pub deep: bool,
+    #[serde(default)]
+    pub offset: i64,
+    #[serde(default)]
+    pub limit: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CatalogItem {
+    pub id: Uuid,
+    pub plugin_id: String,
+    pub plugin: String,
+    pub icon: String,
+    pub kind: String,
+    pub title: String,
+    pub owner_id: Uuid,
+    pub owner: String,
+    pub size_bytes: i64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    pub level: &'static str,
+    pub mine: bool,
+    /// somebody shared it with me (my own items are `mine`)
+    pub shared_with_me: bool,
+    /// I shared it with somebody
+    pub shared_by_me: bool,
+    /// visible to everybody because it, or a folder above it, is published
+    pub public: bool,
+    /// it is published itself (the menu offers «Remove from the home»)
+    pub published: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FacetValue {
+    pub value: String,
+    pub label: String,
+    pub count: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Facet {
+    pub key: &'static str,
+    pub values: Vec<FacetValue>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Catalog {
+    /// items that pass the filters, before paging
+    pub total: i64,
+    /// items the caller sees, with no filter
+    pub all: i64,
+    pub items: Vec<CatalogItem>,
+    pub facets: Vec<Facet>,
+}
+
+impl CatalogItem {
+    fn sources(&self) -> Vec<&'static str> {
+        let mut s = vec![];
+        if self.mine {
+            s.push("mine");
+        }
+        if self.shared_with_me {
+            s.push("shared");
+        }
+        if self.public {
+            s.push("public");
+        }
+        s
+    }
+    fn visibility(&self) -> Vec<&'static str> {
+        if !self.mine {
+            return vec![];
+        }
+        let mut v = vec![];
+        if self.public {
+            v.push("public");
+        }
+        if self.shared_by_me {
+            v.push("shared");
+        }
+        if !self.public && !self.shared_by_me {
+            v.push("private");
+        }
+        v
+    }
+}
+
+fn size_class(b: i64) -> &'static str {
+    if b < 1_000_000 {
+        "s"
+    } else if b < 10_000_000 {
+        "m"
+    } else {
+        "l"
+    }
+}
+
+/// Does the item pass the filters (all except the one called `skip`, to count the values of that filter)?
+fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> bool {
+    let has = |list: &[String], v: &str| list.is_empty() || list.iter().any(|x| x == v);
+    if !q.q.trim().is_empty() {
+        let hay = format!("{} {} {}", i.title, i.owner, i.plugin).to_lowercase();
+        if !q.q.to_lowercase().split_whitespace().all(|w| hay.contains(w)) {
+            return false;
+        }
+    }
+    (skip == "plugin" || has(&q.plugin, &i.plugin_id))
+        && (skip == "kind" || has(&q.kind, &i.kind))
+        && (skip == "owner" || q.owner.is_empty() || q.owner.contains(&i.owner_id))
+        && (skip == "source"
+            || q.source.is_empty()
+            || i.sources().iter().any(|s| q.source.iter().any(|x| x == s)))
+        && (skip == "visibility"
+            || q.visibility.is_empty()
+            || i.visibility().iter().any(|s| q.visibility.iter().any(|x| x == s)))
+        && q.updated_days.is_none_or(|d| i.updated_at >= now - chrono::Duration::days(d))
+        && (q.size.is_empty() || size_class(i.size_bytes) == q.size)
+}
+
+fn facet(
+    key: &'static str,
+    items: &[&CatalogItem],
+    value: impl Fn(&CatalogItem) -> Vec<(String, String)>,
+) -> Facet {
+    let mut map: std::collections::BTreeMap<String, (String, i64)> = Default::default();
+    for i in items {
+        for (v, l) in value(i) {
+            map.entry(v).or_insert((l, 0)).1 += 1;
+        }
+    }
+    let mut values: Vec<FacetValue> =
+        map.into_iter().map(|(value, (label, count))| FacetValue { value, label, count }).collect();
+    values.sort_by(|a, b| {
+        b.count.cmp(&a.count).then_with(|| a.label.to_lowercase().cmp(&b.label.to_lowercase()))
+    });
+    Facet { key, values }
+}
+
+pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog> {
+    let me = if c.anon { None } else { Some(c.user.user_id) };
+    let public_on = c.tenant.settings.public_access_enabled;
+    let rows = mosaikit_db::query(
+        "with lv as (select id, level from core.levels_for($1, $2))
+         select r.id, r.plugin_id, r.kind, r.title, r.owner_id, coalesce(nullif(u.display_name, ''), u.username),
+                r.size_bytes, r.created_at, r.updated_at, lv.level::int,
+                r.owner_id is not distinct from $1,
+                $1::uuid is not null and r.owner_id is distinct from $1 and exists (
+                    select 1 from core.grants g
+                    where g.resource_id = any(r.ancestors || r.id)
+                      and ((g.principal_type = 'user' and g.principal_id = $1)
+                        or (g.principal_type = 'group' and g.principal_id in (
+                              select gm.group_id from core.group_members gm where gm.user_id = $1)))),
+                exists (select 1 from core.grants g where g.resource_id = r.id),
+                $3 and exists (select 1 from core.public_items p where p.resource_id = any(r.ancestors || r.id)),
+                exists (select 1 from core.public_items p where p.resource_id = r.id)
+         from lv join core.resources r on r.id = lv.id join core.users u on u.id = r.owner_id
+         where r.tenant_id = $2 and ($4 or r.parent_id is null)
+         order by r.updated_at desc limit $5",
+    )
+    .sqlite(format!(
+        "select * from (
+           select r.id, r.plugin_id, r.kind, r.title, r.owner_id, coalesce(nullif(u.display_name, ''), u.username),
+                  r.size_bytes, r.created_at, r.updated_at, {lvl} as lvl,
+                  r.owner_id is ?1 as mine,
+                  (?1 is not null and r.owner_id is not ?1 and exists (
+                      select 1 from core_grants g
+                      where (g.resource_id = r.id or g.resource_id in (select value from json_each(r.ancestors)))
+                        and ((g.principal_type = 'user' and g.principal_id = ?1)
+                          or (g.principal_type = 'group' and g.principal_id in (
+                                select gm.group_id from core_group_members gm where gm.user_id = ?1))))) as shared_with_me,
+                  exists (select 1 from core_grants g where g.resource_id = r.id) as shared_by_me,
+                  (?3 and exists (select 1 from core_public_items p
+                                  where p.resource_id = r.id
+                                     or p.resource_id in (select value from json_each(r.ancestors)))) as public,
+                  exists (select 1 from core_public_items p where p.resource_id = r.id) as published,
+                  r.updated_at as ord
+           from core_resources r join core_users u on u.id = r.owner_id
+           where r.tenant_id = ?2 and r.deleted_at is null and (?4 or r.parent_id is null))
+         where lvl >= 1 order by ord desc limit ?5",
+        lvl = mosaikit_sql_guard::sqlite::level_for("?1", "r.tenant_id", "r.id", "r.ancestors")
+    ))
+    .bind(me)
+    .bind(c.tenant.tenant_id)
+    .bind(public_on)
+    .bind(q.deep)
+    .bind(READ_AT_MOST)
+    .fetch_all(&k.db)
+    .await?;
+    let items: Vec<CatalogItem> = rows
+        .iter()
+        .map(|r| {
+            let pid: String = r.get(1);
+            let (label, icon) = k
+                .plugins
+                .get(&pid)
+                .map(|p| (p.manifest.contribution.label.clone(), p.manifest.contribution.icon.clone()))
+                .unwrap_or_else(|| (pid.clone(), String::new()));
+            CatalogItem {
+                id: r.get(0),
+                plugin: label,
+                icon,
+                plugin_id: pid,
+                kind: r.get(2),
+                title: r.get(3),
+                owner_id: r.get(4),
+                owner: r.get(5),
+                size_bytes: r.get(6),
+                created_at: r.get(7),
+                updated_at: r.get(8),
+                level: crate::acl::Level::from_i32(r.get(9)).name(),
+                mine: r.get(10),
+                shared_with_me: r.get(11),
+                shared_by_me: r.get(12),
+                public: r.get(13),
+                published: r.get(14),
+            }
+        })
+        .collect();
+    let now = Utc::now();
+    let all = items.len() as i64;
+    let facets = {
+        let of = |skip: &str| items.iter().filter(|i| passes(i, q, skip, now)).collect::<Vec<_>>();
+        let mut f = vec![
+            facet("source", &of("source"), |i| {
+                i.sources().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
+            }),
+            facet("plugin", &of("plugin"), |i| vec![(i.plugin_id.clone(), i.plugin.clone())]),
+            facet("kind", &of("kind"), |i| vec![(i.kind.clone(), i.kind.clone())]),
+            facet("owner", &of("owner"), |i| vec![(i.owner_id.to_string(), i.owner.clone())]),
+        ];
+        if !c.anon {
+            f.push(facet("visibility", &of("visibility"), |i| {
+                i.visibility().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
+            }));
+        }
+        f
+    };
+    let mut shown: Vec<CatalogItem> = items.iter().filter(|i| passes(i, q, "", now)).cloned().collect();
+    match q.sort.as_str() {
+        "title" => shown.sort_by_key(|i| i.title.to_lowercase()),
+        "owner" => shown.sort_by_key(|i| (i.owner.to_lowercase(), i.title.to_lowercase())),
+        "created" => shown.sort_by(|a, b| b.created_at.cmp(&a.created_at)),
+        _ => shown.sort_by(|a, b| b.updated_at.cmp(&a.updated_at)),
+    }
+    let total = shown.len() as i64;
+    let limit = if q.limit <= 0 { 48 } else { q.limit.min(200) } as usize;
+    let page = shown.into_iter().skip(q.offset.max(0) as usize).take(limit).collect();
+    Ok(Catalog { total, all, items: page, facets })
+}

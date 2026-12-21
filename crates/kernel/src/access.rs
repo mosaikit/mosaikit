@@ -269,6 +269,10 @@ pub async fn holders(
 
 /// What the caller may do in a plugin.
 pub async fn effective(k: &Kernel, c: &Caller, plugin: &str) -> Result<BTreeSet<String>> {
+    // somebody who is not signed in only uses a plugin (to read what is published); nothing else, whatever the plugin declares
+    if c.anon {
+        return Ok(BTreeSet::from([USE.to_string()]));
+    }
     Ok(effective_all(k, c.tenant.tenant_id, c.user.user_id, c.tenant.role)
         .await?
         .remove(plugin)
