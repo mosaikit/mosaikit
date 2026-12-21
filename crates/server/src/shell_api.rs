@@ -15,7 +15,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::api::{ok, request_lang};
-use crate::auth::{Auth, Tenant};
+use crate::auth::{Auth, MaybeTenant, Tenant};
 use crate::{ApiResult, AppState};
 
 pub fn router() -> Router<AppState> {
@@ -38,7 +38,7 @@ fn q_of(q: &HashMap<String, String>) -> &str {
 
 async fn tenant_search(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     h: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {

@@ -37,6 +37,15 @@ const LAST_TENANT = 'msk_tenant'
  *  the old addresses lead to the new home. */
 function landing(s: Session, r: Route, hash: string): string | null {
   if (r.area === 'reset') return null
+  // a visitor stays in the tenant that let them in; the sign-in page is open to them (the explicit address), a bare
+  // address and the pages that need a person lead to the Home
+  if (s.anonymous) {
+    const slug = s.memberships[0]?.slug
+    if (!slug) return null
+    if (r.area === 'login') return hash.replace(/^#\/?/, '') === '' ? to.tenant(slug) : null
+    if (r.area !== 'tenant' || r.tenant !== slug) return to.tenant(slug)
+    return ['home', 'plugin', 'item'].includes(r.page) ? null : to.tenant(slug)
+  }
   const canonical = r.area === 'login' ? null : href(r)
   if (s.user.is_system_admin) return r.area === 'admin' ? (canonical !== hash ? canonical : null) : to.admin()
   if (r.area === 'tenant' && s.memberships.some((m) => m.slug === r.tenant)) return canonical !== hash ? canonical : null
@@ -139,6 +148,8 @@ export default function App() {
   useEffect(
     () =>
       setUnauthorizedHandler(() => {
+        // a visitor asked for something that needs a person: the page that asked shows it, the shell stays
+        if (qc.getQueryData<Session | null>(['session'])?.anonymous) return
         qc.setQueryData(['session'], null)
         reloadBrand()
       }),
@@ -202,7 +213,7 @@ export default function App() {
         {route.area === 'reset' ? (
           // the page of a link to choose a new password works with or without a session
           <ResetPage token={route.token} />
-        ) : !s ? (
+        ) : !s || (s.anonymous && route.area === 'login') ? (
           <Login door={route.area === 'login' ? route.door : route.area === 'admin' ? 'admin' : 'tenant'} tenant={route.area === 'login' ? route.tenant : undefined} />
         ) : !s.user.is_system_admin && s.memberships.length === 0 ? (
           <NoTenant />

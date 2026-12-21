@@ -30,7 +30,7 @@ fn not_anonymous(c: &Caller) -> Result<()> {
 }
 
 /// Items below a resource that are not in the trash.
-async fn inside(k: &Kernel, rid: Uuid) -> Result<i64> {
+pub async fn inside(k: &Kernel, rid: Uuid) -> Result<i64> {
     let n: i64 = mosaikit_db::query_scalar(
         "select count(*) from core.resources where $1 = any(ancestors) and deleted_at is null",
     )
