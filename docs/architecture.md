@@ -1031,6 +1031,7 @@ version = "0.3.0"
 description = "Personal and shared notes"
 author = "Mosaikit"      # brochure (all optional): author, license, homepage, details, screenshots
 license = "MIT"
+public_read = false         # true: visitors who are not signed in may open the plugin and read the items they can see (public access, §5b); needs mosaikit >= 1.6
 homepage = "https://example.org/notes"
 details = "Longer text of the plugin page.
 
