@@ -2393,4 +2393,11 @@ export const IT: Record<string, string> = {
   'Visitors see the same Home, with only the published items, and can search them. Turn it off and every published item is hidden again at once; nothing is deleted.': 'I visitatori vedono la stessa Home, con i soli elementi pubblicati, e possono cercarli. Se lo disattivi, tutti gli elementi pubblicati tornano subito nascosti; nulla viene eliminato.',
   'Only Tenant Managers publish': 'Pubblicano solo i Tenant Manager',
   'Otherwise anyone with the manage permission on an item can publish it.': 'Altrimenti chiunque abbia il permesso di gestione su un elemento può pubblicarlo.',
+  'Welcome to {name}': 'Benvenuto in {name}',
+  'Your home starts here': 'La tua home inizia qui',
+  'Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.': 'Qui trovi ciò che le persone di questa organizzazione hanno scelto di condividere con tutti. Sfoglialo, cercalo e filtralo per app, proprietario, data o dimensione. Non serve un account per dare un’occhiata.',
+  'Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.': 'Crea elementi nelle app a sinistra. Compaiono qui, insieme a ciò che altri condividono con te e a ciò che è pubblicato per tutti, pronti da cercare e filtrare.',
+  'What you create in the apps. Only you see it until you share it.': 'Ciò che crei nelle app. Lo vedi solo tu finché non lo condividi.',
+  'What other people of this workspace shared with you.': 'Ciò che altre persone di questa organizzazione hanno condiviso con te.',
+  'What is published for everybody, also without signing in.': 'Ciò che è pubblicato per tutti, anche senza accedere.',
 }
