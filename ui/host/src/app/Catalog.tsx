@@ -20,6 +20,7 @@ import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
 import { ViewSwitch } from './ListTable.tsx'
+import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { go, to } from './router.ts'
 
@@ -254,27 +255,32 @@ function Section({ title, sub, items, slug, anonymous, publishing, view, id }: {
   )
 }
 
-/** The top of the Home: what the page shows and what the person can do with it. */
-function Hero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
+/** The top of the Home: what the page shows and what the person can do with it (the strip of the overviews, inset). */
+function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
   return (
-    <section data-testid="catalog-hero" className="bg-gradient-to-br from-primary to-[color-mix(in_srgb,var(--primary),black_35%)] px-6 py-8 text-primary-foreground max-[620px]:px-4 max-[620px]:py-6">
-      <div className="grid max-w-3xl gap-2">
-        <h1 className="text-3xl font-bold tracking-tight max-[620px]:text-2xl">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
-        <p className="text-base opacity-90">
-          {anonymous
-            ? t('Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.')
-            : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
-        </p>
-        {anonymous && (
-          <p role="note" className="text-sm opacity-90" data-testid="visitor-banner">
-            <a href={`#/login/${enc(slug)}`} className="font-semibold underline underline-offset-4">
-              {t('Sign in')}
-            </a>{' '}
-            {t('to see your own items and what was shared with you.')}
-          </p>
-        )}
-      </div>
-    </section>
+    <div className="shrink-0 px-6 pt-6 pb-4 max-[620px]:px-4 max-[620px]:pt-4" data-testid="catalog-hero">
+      <h1 className="sr-only">{t('Overview')}</h1>
+      <Hero
+        id="catalog-hero-title"
+        eyebrow={name}
+        title={anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}
+        sub={
+          <>
+            {anonymous
+              ? t('Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.')
+              : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
+            {anonymous && (
+              <span className="mt-2 block" role="note" data-testid="visitor-banner">
+                <a href={`#/login/${enc(slug)}`} className="font-semibold underline underline-offset-4">
+                  {t('Sign in')}
+                </a>{' '}
+                {t('to see your own items and what was shared with you.')}
+              </span>
+            )}
+          </>
+        }
+      />
+    </div>
   )
 }
 
@@ -339,9 +345,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
     <div data-testid="catalog-home">
       <FillPage>
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
-        <div className="shrink-0">
-          <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-        </div>
+        <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
         <div className="flex min-h-0 flex-1 max-[820px]:flex-col">
           <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
