@@ -235,7 +235,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
     .bind(READ_AT_MOST)
     .fetch_all(&k.db)
     .await?;
-    let items: Vec<CatalogItem> = rows
+    let mut items: Vec<CatalogItem> = rows
         .iter()
         .map(|r| {
             let pid: String = r.get(1);
@@ -266,6 +266,13 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             }
         })
         .collect();
+    // a visitor does not learn who owns what
+    if c.anon {
+        for i in &mut items {
+            i.owner = String::new();
+            i.owner_id = Uuid::nil();
+        }
+    }
     let now = Utc::now();
     let all = items.len() as i64;
     let facets = {
@@ -276,8 +283,10 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             }),
             facet("plugin", &of("plugin"), |i| vec![(i.plugin_id.clone(), i.plugin.clone())]),
             facet("kind", &of("kind"), |i| vec![(i.kind.clone(), i.kind.clone())]),
-            facet("owner", &of("owner"), |i| vec![(i.owner_id.to_string(), i.owner.clone())]),
         ];
+        if !c.anon {
+            f.push(facet("owner", &of("owner"), |i| vec![(i.owner_id.to_string(), i.owner.clone())]));
+        }
         if !c.anon {
             f.push(facet("visibility", &of("visibility"), |i| {
                 i.visibility().into_iter().map(|s| (s.to_string(), s.to_string())).collect()

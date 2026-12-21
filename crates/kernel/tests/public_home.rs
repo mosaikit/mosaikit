@@ -161,8 +161,9 @@ async fn the_catalog_is_the_same_page_for_a_visitor_and_a_person_with_other_cont
     assert_eq!(v.items[0].title, "Visitor guide");
     assert!(v.items[0].public && !v.items[0].mine && v.items[0].level == "read");
     assert!(v.facets.iter().all(|f| f.key != "visibility"), "no visibility filter for a visitor");
-    let owners = v.facets.iter().find(|f| f.key == "owner").unwrap();
-    assert_eq!(owners.values.len(), 1);
+    // a visitor does not learn who owns what
+    assert!(v.facets.iter().all(|f| f.key != "owner"), "no owner filter for a visitor");
+    assert!(v.items[0].owner.is_empty() && v.items[0].owner_id.is_nil());
 
     // anna: her item (public), what bruno shared with her, never bruno's private one
     let a = catalog(&t, &anna, &q).await.unwrap();
