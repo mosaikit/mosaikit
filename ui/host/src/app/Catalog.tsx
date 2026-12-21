@@ -303,12 +303,14 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
               {kind}
               {item.size_bytes > 0 && <> · {fmtBytes(item.size_bytes)}</>} · {fmtDate(item.updated_at)}
             </span>
-            <span className="inline-flex max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 font-medium text-primary-strong">
-              <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
-                {(item.owner || '?').charAt(0).toUpperCase()}
+            {!anonymous && (
+              <span className="inline-flex max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 font-medium text-primary-strong">
+                <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
+                  {(item.owner || '?').charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate">{item.owner}</span>
               </span>
-              <span className="truncate">{item.owner}</span>
-            </span>
+            )}
           </div>
         </div>
         {menuEl('absolute right-2 top-2 z-10 size-7 bg-black/25 text-white hover:bg-black/40 hover:text-white')}
@@ -324,7 +326,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
         <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
       </a>
       <span className="w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden">
-        {item.plugin} · {item.owner} · {fmtDate(item.updated_at)}
+        {[item.plugin, anonymous ? '' : item.owner, fmtDate(item.updated_at)].filter(Boolean).join(' · ')}
       </span>
       {!anonymous && item.mine && (
         <span className="flex flex-wrap gap-1">
