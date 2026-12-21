@@ -715,6 +715,40 @@ the custom themes from the session, the context of the tenant and, for the sign-
 `GET /api/auth/themes` (the themes of the platform and the ones in use by active tenants: colours only),
 and puts their CSS in a `<style>` of the page.
 
+## 5b. Public access (visitors and the Home catalog)
+
+One shell for two kinds of caller. A visitor (no session) and a person see the same sidebar, search and
+Home; only the content differs: a visitor sees the published items, a person sees their own, the shared
+ones and the published ones. The mockup is [mockup/public-access.html](mockup/public-access.html).
+
+- **Switch.** Per tenant, `public_access_enabled` (default off) in the tenant settings, plus
+  `public_publish_managers_only` (default off: anyone with the manage level on an item publishes it). Turning the
+  switch off hides every published item at once; nothing is deleted.
+- **Publication.** The table `core.public_items` (not a grant). A published item and all its descendants get
+  level 1 (read) for everybody while the switch is on, including what is added to a folder later. `publish` and
+  `unpublish` are in `crates/kernel/src/public_home.rs` (events `public.publish` and `public.unpublish`). A Tenant
+  Manager may unpublish any item as an exception, with a reason; the owner is notified (`notify::public_removed`).
+- **Access rule.** In one place per backend: `core.level_for` / `core.levels_for` (PostgreSQL, migration 0036) and
+  `sql_guard::sqlite::level_for` (SQLite). `core.public_on(tenant)` is the switch. A user-less context
+  (`Ctx{ user: None, tenant: Some }`) is the anonymous caller; `Caller.anon` marks it, `tenancy::anonymous(k, slug)`
+  builds it and refuses a tenant that is missing, suspended or not public.
+- **Plugins.** A plugin is visible to visitors only if its manifest says `public_read = true` (needs
+  `[requires] mosaikit = ">=1.6"`). The visitor gets the permission `use` on it, nothing else; plugin commands
+  (`call`) stay closed to visitors.
+- **Server.** The extractor `MaybeTenant` (`crates/server/src/auth.rs`): a signed-in member behaves as `Tenant`;
+  otherwise the anonymous caller of the tenant in the path, if public. Visitors may not mutate (except the ticket
+  call). Only the read routes (context, resource meta, CRUD list/get, files list/content/info, ticket, plugin
+  settings, search, catalog) use it; every other route keeps `Tenant`, so a new route is closed by default.
+  Content tickets of visitors are stateless (`a~tenant~resource~download~expiry~mac`) and re-checked on use.
+- **Endpoints.** `GET /api/t/{t}/catalog` (filters, facets, sorting), `GET|PUT|DELETE /api/t/{t}/resources/{id}/public`,
+  `GET /api/t/{t}/manage/public` (the published items), `GET /api/auth/public-session/{slug}` (a Session-shaped
+  document with `anonymous: true`, so the shell runs unchanged).
+- **Home.** `ui/host/src/app/Catalog.tsx`: sections Mine / Shared with me / Public as tiles, a collapsible filter
+  panel with counts (source, app, kind, owner, visibility, updated, size), chips, sorting. Filters work on the core
+  data of an item only; fields declared by a plugin are not filterable yet. A member can switch to the old dashboard
+  (view saved in `msk_home_view`).
+- **Not done.** Self-registration; per-item visit counts.
+
 ## 6. KPIs
 
 **Kernel KPIs** (always available): resources per plugin and kind, bytes

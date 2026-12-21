@@ -200,3 +200,5 @@ Roles: A administrator, M Tenant Manager, U user.
 | `mosaikit:dlg-new-organization` | New tenant | A | Four steps (tenant, sign-in, Tenant Manager, summary), ending with what the platform prepares by itself. |
 | `mosaikit:dlg-new-admin` | New administrator | A | An account of the platform, with a local password and the second factor. |
 | `mosaikit:dlg-move-home` | Move the home tenant | A | The new home tenant and what changes for the person. |
+
+[public-access.html](public-access.html) is a second, separate mockup: one Home for a visitor and for a signed-in person (catalog tiles, filter panel), the Public access settings, and how to publish and remove an item.

@@ -1,0 +1,376 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Massimo Antonini -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaikit public access mockup</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e4e7ec;--pri:#4f46e5;--ok:#12805c;--warn:#b54708;--bad:#b42318;--okbg:#e6f6ef;--warnbg:#fff4e5;--badbg:#fdecea;--pribg:#eef0ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f131a;--card:#181d27;--ink:#e8ebf2;--mut:#98a2b3;--line:#2a3140;--pri:#8b85ff;--ok:#4cd1a0;--warn:#f5b04d;--bad:#ff8a80;--okbg:#10291f;--warnbg:#2e2412;--badbg:#341a18;--pribg:#1d2140}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+.review{padding:10px 20px;background:var(--ink);color:var(--bg);display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.review b{margin-right:6px}.review button{border:1px solid transparent;background:transparent;color:inherit;padding:5px 11px;border-radius:99px;cursor:pointer;font:inherit;opacity:.75}
+.review button.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+.review .sp{flex:1}
+.notes{padding:10px 20px;background:var(--warnbg);color:var(--warn);font-size:13px;border-bottom:1px solid var(--line)}
+/* the frame of the shell */
+.shell{display:grid;grid-template-columns:210px 1fr;grid-template-rows:52px 1fr;min-height:640px;background:var(--bg)}
+.band{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.band .brand{font-weight:700;color:var(--pri);font-size:16px}.band .tn{color:var(--mut)}
+.band .search{flex:1;max-width:420px;border:1px solid var(--line);border-radius:99px;padding:6px 14px;color:var(--mut);background:var(--bg)}
+.band .sp{flex:1}
+.av{width:30px;height:30px;border-radius:99px;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.side{background:var(--card);border-right:1px solid var(--line);padding:10px}
+.side a{display:block;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;cursor:default}
+.side a.on{background:var(--pribg);color:var(--pri);font-weight:600}.side a.dim{color:var(--mut)}
+.side h4{margin:14px 8px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.page{padding:22px 26px;max-width:1100px}
+.page h1{font-size:22px;margin:0 0 2px}.lead{color:var(--mut);margin:0 0 18px}
+.sec{margin:22px 0 8px;display:flex;align-items:baseline;gap:10px}.sec h2{font-size:15px;margin:0}.sec span{color:var(--mut);font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.tile .ic{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--pribg);margin-bottom:8px}
+.tile b{display:block}.tile small{color:var(--mut)}
+.tile .menu{position:absolute;right:10px;top:10px;color:var(--mut);cursor:pointer;border:0;background:none;font-size:16px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--pribg);color:var(--pri);margin-top:6px}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.mut{background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer;font:inherit}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}
+.banner{border:1px solid var(--line);background:var(--pribg);border-radius:12px;padding:14px 16px;display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.banner .t{flex:1}.banner b{display:block}
+.empty{text-align:center;padding:50px 20px;background:var(--card);border:1px dashed var(--line);border-radius:12px}
+.empty .big{font-size:44px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:15px}.card p{margin:0 0 12px;color:var(--mut)}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1}.row .t small{display:block;color:var(--mut)}
+.sw{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;border:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:99px;background:#fff;transition:.15s}
+.sw.on{background:var(--pri)}.sw.on::after{left:21px}
+.sw:disabled{opacity:.4;cursor:not-allowed}
+select,input[type=text]{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit}
+.note{border-left:3px solid var(--pri);background:var(--pribg);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:13px}
+.note.w{border-color:var(--warn);background:var(--warnbg)}
+.bar2{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--warnbg);border:1px solid var(--line);border-radius:10px;margin-top:12px;color:var(--warn)}
+/* dialog */
+.ov{position:fixed;inset:0;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;z-index:9}
+.dlg{background:var(--card);border-radius:14px;width:min(540px,94vw);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.dlg h3{margin:0 0 2px;font-size:17px}.dlg .sub{color:var(--mut);margin-bottom:14px}
+.opt{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0;cursor:pointer}
+.opt.on{border-color:var(--pri);background:var(--pribg)}.opt.off{opacity:.5;cursor:not-allowed}
+.opt i{width:16px;height:16px;border-radius:99px;border:2px solid var(--line);margin-top:2px;flex:none}.opt.on i{border-color:var(--pri);background:radial-gradient(var(--pri) 45%,transparent 50%)}
+.opt small{display:block;color:var(--mut)}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.pop{position:absolute;right:8px;top:34px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;z-index:5;min-width:200px}
+.pop div{padding:7px 10px;border-radius:7px;cursor:pointer}.pop div:hover{background:var(--bg)}.pop div.dis{color:var(--mut);cursor:not-allowed}
+.row .t small.eff{color:var(--pri);margin-top:4px}
+.page:has(.home){max-width:none}
+.home{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}.home.fc{grid-template-columns:48px 1fr}
+.fp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;position:sticky;top:8px;max-height:calc(100vh - 20px);overflow:auto}
+.fp.col{padding:8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fp .vt{writing-mode:vertical-rl;color:var(--mut);font-size:12px;letter-spacing:.05em}
+.fph{display:flex;align-items:center;gap:8px;margin-bottom:10px}.fph .sp{flex:1}
+.fg{border-top:1px solid var(--line);margin-top:8px}.fh{display:flex;justify-content:space-between;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;padding:8px 0 4px;cursor:pointer}
+.fh i{font-style:normal;color:var(--mut)}.fb{padding-bottom:6px}
+.fo{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}.fo span{flex:1}.fo em{font-style:normal;color:var(--mut);font-size:12px}
+.lnk{border:0;background:none;color:var(--pri);cursor:pointer;font:inherit;font-size:12px;padding:0}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.tools .sp{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--pribg);color:var(--pri);border-radius:99px;padding:2px 4px 2px 10px;font-size:12px}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1}
+.cfr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.cfr input,.cfr button{grid-column:1/3}
+.mut{color:var(--mut)}.small{font-size:12px}
+.tile small.tg{display:block;color:var(--pri);font-size:11px;margin-top:2px}
+@media (max-width:820px){.home,.home.fc{grid-template-columns:1fr}.fp{position:static;max-height:none}}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.how b{display:inline-flex;width:24px;height:24px;border-radius:99px;background:var(--pri);color:#fff;align-items:center;justify-content:center;margin-right:6px;font-size:12px}
+@media (max-width:820px){.shell{grid-template-columns:1fr}.side{display:none}}
+</style>
+</head>
+<body>
+<div class="review">
+  <b>Review bar</b>
+  <button data-v="anon">1 · Anonymous visitor</button>
+  <button data-v="user">2 · Signed in (Sara)</button>
+  <button data-v="manager">3 · Tenant settings (Manager)</button>
+  <button data-v="how">4 · How to publish</button>
+  <button data-v="remove">5 · How to remove</button>
+  <span class="sp"></span><span>Mockup: nothing is sent anywhere</span>
+</div>
+<div class="notes" id="notes"></div>
+<div id="app"></div>
+<div id="modal"></div>
+
+<script>
+// ---- sample state --------------------------------------------------------------------------------
+const S = {
+  view: 'anon',
+  enabled: true,          // Tenant settings › Public access › on/off
+  cfg: { whoCanPublish: 'manage' },
+  menu: null, dlg: null, draft: null, q: '', kind: '', conf: null,
+  fopen: true, sort: 'updated', fold: {}, cfd: { field: 'title', op: 'contains', val: '' },
+  f: { q: '', kind: [], owner: [], tag: [], lang: [], status: [], vis: [], crs: [], area: [], format: [], when: '', size: '', cf: [] },
+  // d: days since the last change, kb: size, meta: fields the app declares as filterable (plugin manifest), inside: items in a folder
+  items: [
+    { id: 1, ic: '📰', name: 'Company news', kind: 'Notes', owner: 'Anna', mine: false, shared: false, pub: true, tags: ['news', 'corporate'], d: 2, kb: 12, lang: 'Italian', status: 'Published', meta: {} },
+    { id: 2, ic: '🗺️', name: 'Territory map', kind: 'Maps', owner: 'Luca', mine: false, shared: false, pub: true, tags: ['territory', 'gis'], d: 15, kb: 4200, lang: 'Italian', status: 'Published', meta: { CRS: 'EPSG:4326', Area: 'Lombardy' } },
+    { id: 3, ic: '📚', name: 'Visitor guide', kind: 'Files', owner: 'Anna', mine: false, shared: false, pub: true, tags: ['guide', 'tourism'], d: 40, kb: 8800, lang: 'English', status: 'Published', meta: { Format: 'PDF' }, inside: 6 },
+    { id: 4, ic: '📝', name: 'Meeting notes Q4', kind: 'Notes', owner: 'Sara', mine: true, shared: false, pub: false, tags: ['meeting'], d: 1, kb: 6, lang: 'Italian', status: 'Draft', meta: {} },
+    { id: 5, ic: '✅', name: 'Sprint tasks', kind: 'Tasks', owner: 'Sara', mine: true, shared: true, pub: false, tags: ['sprint', 'dev'], d: 0, kb: 3, lang: 'English', status: 'Active', meta: {} },
+    { id: 6, ic: '📊', name: 'Budget 2027', kind: 'Estimates', owner: 'Marco', mine: false, shared: true, pub: false, tags: ['budget', 'finance'], d: 6, kb: 150, lang: 'English', status: 'Draft', meta: {} },
+    { id: 7, ic: '👥', name: 'Client contacts', kind: 'Contacts', owner: 'Marco', mine: false, shared: true, pub: false, tags: ['clients'], d: 90, kb: 40, lang: 'English', status: 'Active', meta: {} },
+    { id: 8, ic: '🧭', name: 'Field survey 2026', kind: 'Maps', owner: 'Sara', mine: true, shared: false, pub: false, tags: ['survey', 'gis', 'territory'], d: 3, kb: 5200, lang: 'Italian', status: 'Draft', meta: { CRS: 'EPSG:32632', Area: 'Lombardy' }, inside: 14 },
+    { id: 9, ic: '🚵', name: 'Tourist routes', kind: 'Maps', owner: 'Luca', mine: false, shared: false, pub: true, tags: ['tourism', 'gis'], d: 20, kb: 2300, lang: 'Italian', status: 'Published', meta: { CRS: 'EPSG:4326', Area: 'Piedmont' } },
+    { id: 10, ic: '🗃️', name: 'Open data catalogue', kind: 'Files', owner: 'Anna', mine: false, shared: false, pub: true, tags: ['open-data', 'guide'], d: 5, kb: 15400, lang: 'English', status: 'Published', meta: { Format: 'CSV' }, inside: 22 },
+    { id: 11, ic: '🏛️', name: 'City council minutes', kind: 'Notes', owner: 'Anna', mine: false, shared: false, pub: true, tags: ['meeting', 'corporate'], d: 60, kb: 30, lang: 'Italian', status: 'Archived', meta: {} },
+  ],
+};
+const NOTES = {
+  anon: 'Anonymous visitor: the same shell, the same sidebar, the same apps, the same Home and the same collapsible filter panel (« collapses it). Only the content differs: the visitor is a reader (level 1) of what is public and of nothing else, so the counts in the filters only count public items. No bell, no Manage; a write action asks to sign in.',
+  user: 'The same page, signed in: Mine, Shared with me and Public are one query on the same levels (ownership, grants, public). The layout and the filter panel do not change, the content grows, and one more filter appears: Visibility of my items. Filters come from the data every item has and from the fields each app declares as filterable (try App = Maps or Files).',
+  manager: 'Tenant settings › Public access: the Tenant Manager turns the whole thing off for the tenant (default: off until turned on). Off means no anonymous session, and public items stay marked but are not served.',
+  how: 'A worked example, step by step. Publishing is done by the owner (or anyone with manage level) from the item menu or the Share dialog, and needs the tenant switch on.',
+  remove: 'A worked example of taking an item back. The owner does it; the Tenant Manager only as an exception, with a reason the owner receives.'
+};
+const pubItems = () => S.items.filter(i => i.pub);
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+// ---- pieces ---------------------------------------------------------------------------------------
+const tile = (i, mode) => `<div class="tile">
+  ${mode === 'user' ? `<button class="menu" data-menu="${i.id}" title="More">⋯</button>` : ''}
+  ${S.menu === i.id ? popup(i) : ''}
+  <div class="ic">${i.ic}</div><b>${esc(i.name)}</b><small>${i.kind} · ${esc(i.owner)} · ${i.d === 0 ? 'today' : i.d + ' d ago'}</small>
+  <small class="tg">${i.tags.map(t => '#' + t).join(' ')}</small>
+  ${pills(i, mode)}
+</div>`;
+// Pills only for signed-in people, about MY items: Public (visible to everybody), Shared (I shared it privately). No pill = only me.
+// Visitors get none (everything they see is public); items shared with me are in their own section and need none.
+const pills = (i, mode) => {
+  if (mode === 'anon' || !i.mine) return '';
+  const p = [];
+  if (i.pub) p.push('<span class="tag ok" title="Visible to everybody, also without signing in">🌐 Public</span>');
+  if (i.shared) p.push('<span class="tag" title="Shared privately with people or groups">👥 Shared</span>');
+  return p.join(' ');
+};
+const popup = i => `<div class="pop">
+  <div>Open</div><div data-share="${i.id}">Share…</div>
+  ${i.pub ? `<div data-unpub="${i.id}">Remove from the home</div>`
+          : S.enabled ? `<div data-pub="${i.id}">🌐 Publish on the home…</div>`
+                      : `<div class="dis" title="Public access is off in Tenant settings">🌐 Publish on the home (off)</div>`}
+  <div>Move to trash</div></div>`;
+const side = (who) => `<div class="side">
+  <a class="on">Home</a>
+  <h4>Information</h4><a class="dim">Notes</a><a class="dim">Files</a><a class="dim">Maps</a><h4>Work</h4><a class="dim">Tasks</a><a class="dim">Estimates</a>
+  ${who === 'anon' ? '' : '<h4>Manage</h4><a class="dim">People</a><a class="dim">Tenant settings</a>'}
+</div>`;
+const band = (who) => `<div class="band"><span class="brand">Mosaikit</span><span class="tn">· Alfa</span>
+  <div class="search">🔍 Search…</div><span class="sp"></span>
+  ${who === 'anon' ? '<button class="btn" data-go="user">Sign in</button> <button class="btn p" data-go="user">Register</button>'
+    : '<span>🔔</span><span class="av">SA</span>'}</div>`;
+const shell = (who, content) => `<div class="shell">${band(who)}${side(who)}<div class="page">${content}</div></div>`;
+
+// ---- views ----------------------------------------------------------------------------------------
+// ---- filters of the Home ------------------------------------------------------------------------------
+// Facets come from the data every resource has (app, owner, tags, dates, size, language, status, visibility) and from the
+// metadata the app (plugin) declares as filterable in its manifest (here: Maps → CRS, Area; Files → Format).
+const KM = { Maps: [['crs', 'CRS', 'CRS'], ['area', 'Area', 'Area']], Files: [['format', 'Format', 'Format']] };
+const signed = () => S.view !== 'anon';
+const baseDefs = () => [
+  { key: 'kind', label: 'App', v: i => [i.kind] },
+  { key: 'owner', label: 'Owner', v: i => [i.owner] },
+  { key: 'tag', label: 'Tags', v: i => i.tags },
+  { key: 'lang', label: 'Language', v: i => [i.lang] },
+  { key: 'status', label: 'Status', v: i => [i.status] },
+  ...(signed() ? [{ key: 'vis', label: 'Visibility (my items)', v: i => !i.mine ? [] : [...(i.pub ? ['Public'] : []), ...(i.shared ? ['Shared by me'] : []), ...(!i.pub && !i.shared ? ['Only me'] : [])] }] : []),
+];
+const metaDefs = () => S.f.kind.length === 1 && KM[S.f.kind[0]] ? KM[S.f.kind[0]].map(([key, label, m]) => ({ key, label: label + ' · ' + S.f.kind[0], v: i => i.meta[m] ? [i.meta[m]] : [] })) : [];
+const defs = () => [...baseDefs(), ...metaDefs()];
+const CF = { title: ['Title', i => i.name], owner: ['Owner', i => i.owner], app: ['App', i => i.kind], tag: ['Tag', i => i.tags.join(' ')], updated: ['Updated (days ago)', i => i.d], size: ['Size (KB)', i => i.kb], lang: ['Language', i => i.lang], status: ['Status', i => i.status] };
+const cfOk = (i, c) => { const a = CF[c.field][1](i), n = typeof a === 'number', b = n ? +c.val : String(c.val).toLowerCase(), x = n ? a : String(a).toLowerCase();
+  return c.op === 'contains' ? String(x).includes(b) : c.op === 'is' ? x == b : c.op === 'is not' ? x != b : c.op === '≥' ? x >= b : x <= b; };
+const matchExcept = (i, skip) => {
+  const f = S.f;
+  if (f.q && !(i.name + ' ' + i.tags.join(' ') + ' ' + i.owner + ' ' + i.kind).toLowerCase().includes(f.q.toLowerCase())) return false;
+  for (const d of defs()) { if (d.key === skip) continue; const s = f[d.key]; if (s.length && !d.v(i).some(x => s.includes(x))) return false; }
+  if (f.when && i.d > +f.when) return false;
+  if (f.size && !(f.size === 's' ? i.kb < 1000 : f.size === 'm' ? i.kb >= 1000 && i.kb < 10000 : i.kb >= 10000)) return false;
+  return f.cf.every(c => cfOk(i, c));
+};
+const match = i => matchExcept(i, null);
+const visibleSet = () => S.items.filter(i => signed() ? (i.mine || i.shared || (S.enabled && i.pub)) : (S.enabled && i.pub));
+const sorted = l => [...l].sort((a, b) => S.sort === 'title' ? a.name.localeCompare(b.name) : S.sort === 'owner' ? a.owner.localeCompare(b.owner) : a.d - b.d);
+const nActive = () => ['kind', 'owner', 'tag', 'lang', 'status', 'vis', 'crs', 'area', 'format'].reduce((n, k) => n + S.f[k].length, 0) + (S.f.when ? 1 : 0) + (S.f.size ? 1 : 0) + (S.f.q ? 1 : 0) + S.f.cf.length;
+const group = (key, title, body) => `<div class="fg"><button class="fh" data-fold="${key}"><span>${title}</span><i>${S.fold[key] ? '+' : '–'}</i></button>${S.fold[key] ? '' : `<div class="fb">${body}</div>`}</div>`;
+const facet = d => {
+  const base = visibleSet().filter(i => matchExcept(i, d.key)), cnt = {};
+  base.forEach(i => d.v(i).forEach(x => cnt[x] = (cnt[x] || 0) + 1));
+  S.f[d.key].forEach(x => cnt[x] = cnt[x] || 0);
+  const vals = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b));
+  return group(d.key, d.label, vals.length ? vals.map(x => `<label class="fo"><input type="checkbox" data-fv="${d.key}|${esc(x)}" ${S.f[d.key].includes(x) ? 'checked' : ''}> <span>${esc(x)}</span><em>${cnt[x]}</em></label>`).join('') : '<small class="mut">Nothing to filter by.</small>');
+};
+const filterPanel = () => {
+  if (!S.fopen) return `<aside class="fp col"><button class="btn" data-fopen title="Show the filters">☰${nActive() ? ` <span class="tag">${nActive()}</span>` : ''}</button><span class="vt">Filters</span></aside>`;
+  const f = S.f, md = metaDefs(), k1 = f.kind.length === 1 ? f.kind[0] : null;
+  return `<aside class="fp"><div class="fph"><b>Filters</b>${nActive() ? `<button class="lnk" data-clear>Clear all (${nActive()})</button>` : ''}<span class="sp"></span><button class="btn" data-fopen title="Collapse the filters">«</button></div>
+  <input type="text" data-keep="fq" data-fq placeholder="🔍 Title, tag, owner…" value="${esc(f.q)}" style="width:100%">
+  ${facet(baseDefs()[0])}
+  ${k1 ? (md.length ? md.map(facet).join('') : group('nometa', 'Fields of ' + k1, '<small class="mut">This app declares no extra fields to filter by.</small>')) : ''}
+  ${baseDefs().slice(1).map(facet).join('')}
+  ${group('when', 'Updated', `<select data-fsel="when" style="width:100%"><option value="">Any time</option>${[['7', 'Last 7 days'], ['30', 'Last 30 days'], ['365', 'Last year']].map(([v, l]) => `<option value="${v}" ${f.when === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+  ${group('size', 'Size', `<select data-fsel="size" style="width:100%"><option value="">Any size</option>${[['s', 'Under 1 MB'], ['m', '1 – 10 MB'], ['l', 'Over 10 MB']].map(([v, l]) => `<option value="${v}" ${f.size === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
+  ${group('cf', 'Advanced: any field', `<small class="mut">Combine any field of the item with an operator. All rules must match.</small>
+    <div class="cfr"><select data-cfd="field">${Object.entries(CF).map(([k, v]) => `<option value="${k}" ${S.cfd.field === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+    <select data-cfd="op">${['contains', 'is', 'is not', '≥', '≤'].map(o => `<option ${S.cfd.op === o ? 'selected' : ''}>${o}</option>`).join('')}</select>
+    <input type="text" data-keep="cfv" data-cfd="val" value="${esc(S.cfd.val)}" placeholder="value"><button class="btn p" data-cfadd>Add</button></div>`)}
+  </aside>`;
+};
+const chips = () => {
+  const c = [], f = S.f, L = { kind: 'App', owner: 'Owner', tag: 'Tag', lang: 'Language', status: 'Status', vis: 'Visibility', crs: 'CRS', area: 'Area', format: 'Format' };
+  if (f.q) c.push(['q', `“${esc(f.q)}”`]);
+  Object.keys(L).forEach(k => f[k].forEach(v => c.push([k + '|' + v, `${L[k]}: ${esc(v)}`])));
+  if (f.when) c.push(['when', 'Updated: last ' + f.when + ' days']);
+  if (f.size) c.push(['size', 'Size: ' + { s: '< 1 MB', m: '1–10 MB', l: '> 10 MB' }[f.size]]);
+  f.cf.forEach((r, n) => c.push(['cf|' + n, `${CF[r.field][0]} ${r.op} ${esc(r.val)}`]));
+  return c.length ? `<div class="chips">${c.map(([k, t]) => `<span class="chip">${t}<button data-rm="${k}" aria-label="Remove">×</button></span>`).join('')}<button class="lnk" data-clear>Clear all</button></div>` : '';
+};
+const section = (title, sub, all, mode, empty) => { const l = sorted(all.filter(match));
+  return `<div class="sec"><h2>${title}</h2><span>${nActive() ? l.length + ' of ' + all.length : all.length} items${sub ? ' · ' + sub : ''}</span></div>` +
+    (l.length ? `<div class="tiles">${l.map(i => tile(i, mode)).join('')}</div>` : `<div class="note">${all.length ? 'No item matches the filters.' : empty}</div>`); };
+const home = (who, head, body) => shell(who, `<div class="home ${S.fopen ? '' : 'fc'}">${filterPanel()}<div class="hm">${head}
+  <div class="tools">${chips() || '<span class="mut small">No filters. Open the panel on the left to narrow the list by any field.</span>'}<span class="sp"></span>
+    <label class="small mut">Sort <select data-fsel="sort"><option value="updated" ${S.sort === 'updated' ? 'selected' : ''}>Recently updated</option><option value="title" ${S.sort === 'title' ? 'selected' : ''}>Title</option><option value="owner" ${S.sort === 'owner' ? 'selected' : ''}>Owner</option></select></label></div>
+  ${body}</div></div>`);
+
+const V = {};
+V.anon = () => {
+  if (!S.enabled) return shell('anon', `<div class="empty"><div class="big">🔒</div><h2>Sign in to continue</h2>
+    <p class="lead">This workspace is not open to the public.</p><button class="btn p" data-go="user">Sign in</button></div>`);
+  return home('anon', '<h1>Home</h1><p class="lead">Welcome.</p>',
+    `<div class="note">Your own items and the ones shared with you appear here after you sign in. <a href="#" data-go="user">Sign in</a></div>` +
+    section('Public', 'visible to everybody, also without signing in', pubItems(), 'anon', 'Items published by the people of this workspace show up here.'));
+};
+V.user = () => {
+  const off = !S.enabled && pubItems().length;
+  return home('user', '<h1>Home</h1><p class="lead">Good morning, Sara.</p>',
+    section('Mine', '', S.items.filter(i => i.mine), 'user', 'Items you create show up here.') +
+    section('Shared with me', '', S.items.filter(i => i.shared && !i.mine), 'user', 'Nothing was shared with you yet.') +
+    (S.enabled ? section('Public', 'visible to everybody, also without signing in', pubItems().filter(i => !i.mine), 'user', 'Nothing public yet.')
+      : `<div class="sec"><h2>Public</h2><span>public access is off</span></div><div class="note w">Public access is off for this workspace${off ? `: ${off} item(s) stay marked as public but nobody outside sees them` : ''}. The Tenant Manager can turn it on in Tenant settings.</div>`));
+};
+V.manager = () => shell('manager', `<h1>Tenant settings</h1><p class="lead">Public access</p>
+  <div class="card"><h3>Public access</h3><p>Let people who are not signed in see the items published on the home. Anonymous visitors only read: they never write, share, search the private items or use the AI assistant.</p>
+    <div class="row"><div class="t"><b>Allow public access</b><small>${S.enabled ? 'On: the home is open to visitors.' : 'Off: visitors are sent to the sign-in; public items stay marked and come back when this is turned on.'}</small></div>
+      <button class="sw ${S.enabled ? 'on' : ''}" data-toggle="enabled" aria-label="Allow public access"></button></div></div>
+  <div class="card" style="${S.enabled ? '' : 'opacity:.5;pointer-events:none'}"><h3>Rules</h3><p>Apply only when public access is on.</p>
+    <div class="row"><div class="t"><b>Who can publish on the home</b><small>Always needs the manage level on the item.</small></div>
+      <select data-cfg="whoCanPublish"><option value="manage" ${S.cfg.whoCanPublish === 'manage' ? 'selected' : ''}>Anyone with manage level</option><option value="manager" ${S.cfg.whoCanPublish === 'manager' ? 'selected' : ''}>Only Tenant Managers</option></select></div>
+</div>
+  <div class="card"><h3>Published items <span class="tag ok">${pubItems().length}</span></h3>
+    <p>Overview, not a daily task: <b>the owner publishes and removes</b> their own items (item menu or Share dialog). The Tenant Manager sees all of them here to audit what is open to the world, and removes one only as an exception (the owner left the company, sensitive data was published by mistake). The owner is told and the action is in the log.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input type="text" data-q placeholder="🔍 Search title or owner" value="${esc(S.q)}" style="flex:1;min-width:180px">
+      <select data-kindf><option value="">All apps</option>${['Notes', 'Maps', 'Files'].map(k => `<option ${S.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+      <select><option>Sort: most visited</option><option>Newest</option><option>Owner</option></select></div>
+    ${(() => { const L = pubItems().filter(i => (!S.kind || i.kind === S.kind) && (i.name + ' ' + i.owner).toLowerCase().includes(S.q.toLowerCase()));
+      return `<table style="width:100%;border-collapse:collapse"><tr style="text-align:left;color:var(--mut);font-size:12px"><th>Item</th><th>App</th><th>Owner</th><th>Published</th><th>Visits (30 d)</th><th></th></tr>`
+      + (L.map(i => `<tr style="border-top:1px solid var(--line)"><td style="padding:8px 4px">${i.ic} <b>${esc(i.name)}</b></td><td>${i.kind}</td><td>${esc(i.owner)}</td><td>12 Nov</td><td>124</td><td style="text-align:right"><button class="btn" data-mgr="${i.id}" title="Exception: the owner is notified">Unpublish…</button></td></tr>`).join('') || '<tr><td colspan="6" style="padding:14px;color:var(--mut)">No match.</td></tr>') + '</table>'
+      + `<div style="display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:8px"><span>Showing ${L.length} of ${pubItems().length} · 25 per page</span><span>‹ 1 ›</span></div>`; })()}
+  </div>`);
+const steps = (a) => `<div class="how" style="grid-template-columns:1fr">${a.map((s, n) => `<div style="display:flex;gap:12px"><b style="flex:none;margin-top:2px">${n + 1}</b><div style="flex:1"><strong>${s[0]}</strong><p class="lead" style="margin:4px 0 8px">${s[1]}</p>${s[2] || ''}</div></div>`).join('')}</div>`;
+V.how = () => shell('user', `<h1>How to publish an item on the home</h1>
+  <p class="lead">Example: <b>Sara</b> owns the folder <b>«Field survey 2026»</b> in Maps and wants every visitor of the workspace to see it on the Home.</p>
+  <div class="note"><b>Before you start.</b> You need the <em>manage</em> level on the item (the owner always has it) and the Tenant Manager must have turned on <em>Public access</em>. If it is off, «Publish on the home…» is greyed out.</div>
+  ${steps([
+    ['Find the item', 'On the Home (section <b>Mine</b>) or inside the Maps app. It has no pill: only you see it.', '<button class="btn" data-go="user">Go to the Home</button>'],
+    ['Open its menu and choose «Publish on the home…»', 'The ⋯ on the tile. The Share dialog opens with «Public on the home» already selected.', '<button class="btn p" data-pub="8">Try it on «Field survey 2026»</button>'],
+    ['Save', 'A note repeats what will happen: «It will appear in Public on the home of everybody». Publishing a folder always publishes what is inside it, also what is added later.'],
+    ['Check the result', 'The pill becomes <span class="tag ok">🌐 Public</span>. Open the Home as a visitor to see it exactly as they do: same page, same apps, only the public items.', '<button class="btn" data-go="anon">See it as a visitor</button>']
+  ])}
+  <div class="note">Publishing is not a public link. A link is one address for one item, with expiry and optional password. «Public on the home» lists the item for everybody, in the Home and in the search for visitors.</div>`);
+V.remove = () => shell('user', `<h1>How to remove an item from the home</h1>
+  <p class="lead">Example: <b>Sara</b> published «Field survey 2026» and the survey is now out of date. She takes it back to private.</p>
+  <div class="note"><b>What removing does.</b> Visitors lose the item at once. The item is <em>not</em> deleted and nothing inside it is touched: Sara and the people it is shared with still have it. Public links are separate and are revoked on their own.</div>
+  ${steps([
+    ['Open the menu of the item', 'On the Home or in its app. An item that is public shows <span class="tag ok">🌐 Public</span> and the menu has «Remove from the home».', '<button class="btn" data-go="user">Go to the Home</button>'],
+    ['Choose «Remove from the home»', 'Or open Share and untick «Public on the home». The two are the same action.', '<button class="btn p" data-share="8">Open the Share dialog</button>'],
+    ['Check the result', 'The pill 🌐 Public disappears (a <span class="tag">👥 Shared</span> pill stays if it is shared with people). A visitor no longer sees it, not even by search.', '<button class="btn" data-go="anon">See it as a visitor</button>']
+  ])}
+  <div class="card"><h3>Who else can remove it</h3>
+    <p style="margin:0">The <b>owner</b>, or anyone with manage level on the item, does it from the menu. The <b>Tenant Manager</b> can do it from <em>Tenant settings › Public access › Published items</em> only as an exception (owner away, sensitive data published by mistake): the list has search and filters, the owner is notified with the reason and the log records it.</p>
+    <div style="margin-top:10px"><button class="btn" data-go="manager">Open Tenant settings</button></div></div>
+  <div class="card"><h3>When the Tenant Manager turns public access off</h3><p style="margin:0">All public items disappear for visitors at once, but they stay marked as public: turning it back on brings them back without publishing again.</p></div>`);
+
+// ---- dialog ---------------------------------------------------------------------------------------
+function dialog() {
+  if (S.conf) {
+    const c = S.items.find(x => x.id === S.conf);
+    return `<div class="ov" data-close><div class="dlg"><h3>Unpublish «${esc(c.name)}»?</h3>
+    <div class="sub">Owner: ${esc(c.owner)}</div>
+    <div class="note w">Visitors lose it at once. The item is not deleted: ${esc(c.owner)} and the people it was shared with keep their access. ${esc(c.owner)} is notified and the action is written in the log.</div>
+    <label style="display:block;margin-top:8px">Reason (sent to the owner)<br><input type="text" style="width:100%" placeholder="e.g. contains personal data"></label>
+    <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn p" data-confirm>Unpublish</button></div></div></div>`;
+  }
+  if (!S.dlg) return '';
+  const i = S.items.find(x => x.id === S.dlg), d = S.draft;
+  const off = !S.enabled;
+  return `<div class="ov" data-close><div class="dlg">
+  <h3>Share «${esc(i.name)}»</h3><div class="sub">${i.kind} · you have manage level</div>
+  <div class="opt on" style="cursor:default"><i></i><div><b>People and groups</b><small>Add a person, a group or another tenant, with a level.</small></div></div>
+  <div class="opt ${d.pub ? 'on' : ''} ${off ? 'off' : ''}" data-pubopt><i></i><div><b>🌐 Public on the home</b>
+    <small>${off ? 'Turned off by the Tenant Manager (Tenant settings › Public access).' : 'Anybody, also without signing in, sees it on the home. Read only.'}</small>
+</div></div>
+  ${d.pub && !off && i.inside ? `<div class="note w">⚠ «${esc(i.name)}» is a folder with <b>${i.inside} items</b>. They become public too, and so will everything added to it later.</div>` : ''}
+  <div class="opt" style="cursor:default"><i></i><div><b>Public link</b><small>One address with expiry and optional password.</small></div></div>
+  ${d.pub && !off ? '<div class="note">It will appear in «Public» on the home of everybody, and for visitors at the address of the workspace.</div>' : ''}
+  <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn p" data-save>Save</button></div></div></div>`;
+}
+
+// ---- render and events ----------------------------------------------------------------------------
+function render() {
+  const a = document.activeElement, keep = a && a.dataset && a.dataset.keep, pos = keep ? a.selectionStart : 0;
+  document.querySelectorAll('.review button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  document.getElementById('notes').textContent = NOTES[S.view];
+  document.getElementById('app').innerHTML = V[S.view]();
+  document.getElementById('modal').innerHTML = dialog();
+  if (keep) { const n = document.querySelector(`[data-keep="${keep}"]`); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-fopen],[data-fold],[data-clear],[data-rm],[data-cfadd],[data-v],[data-go],[data-menu],[data-pub],[data-unpub],[data-mgr],[data-confirm],[data-share],[data-toggle],[data-pubopt],[data-inc],[data-save],[data-close]');
+  if (t && t.tagName === 'A') e.preventDefault();
+  if (!t) { if (S.menu) { S.menu = null; render(); } return; }
+  const d = t.dataset;
+  if ('fopen' in d) { S.fopen = !S.fopen; }
+  else if (d.fold) { S.fold[d.fold] = !S.fold[d.fold]; }
+  else if ('clear' in d) { Object.keys(S.f).forEach(k => S.f[k] = Array.isArray(S.f[k]) ? [] : ''); }
+  else if (d.rm) { const [k, v] = d.rm.split('|'); if (k === 'cf') S.f.cf.splice(+v, 1); else if (Array.isArray(S.f[k])) S.f[k] = S.f[k].filter(x => x !== v); else S.f[k] = ''; }
+  else if ('cfadd' in d) { if (S.cfd.val.trim()) { S.f.cf.push({ ...S.cfd, val: S.cfd.val.trim() }); S.cfd.val = ''; } }
+  else if (d.v || d.go) { S.view = d.v || d.go; S.menu = null; }
+  else if (d.menu) { S.menu = S.menu === +d.menu ? null : +d.menu; e.stopPropagation(); }
+  else if (d.pub || d.share) { S.menu = null; S.dlg = +(d.pub || d.share); const i = S.items.find(x => x.id === S.dlg); S.draft = { pub: d.pub ? true : i.pub }; }
+  else if (d.unpub) { S.items.find(x => x.id === +d.unpub).pub = false; S.menu = null; }
+  else if (d.mgr) { S.conf = +d.mgr; }
+  else if ('confirm' in d) { S.items.find(x => x.id === S.conf).pub = false; S.conf = null; }
+  else if (d.toggle) { if (d.toggle === 'enabled') S.enabled = !S.enabled; else S.cfg[d.toggle] = !S.cfg[d.toggle]; }
+  else if ('pubopt' in d) { if (S.enabled) S.draft.pub = !S.draft.pub; }
+  else if ('save' in d) { S.items.find(x => x.id === S.dlg).pub = S.draft.pub; S.dlg = null; }
+  else if ('close' in d) { if (e.target === t || t.classList.contains('btn')) { S.dlg = null; S.conf = null; } else return; }
+  render();
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.fv) { const [k, v] = d.fv.split('|'), a = S.f[k], x = v.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); S.f[k] = a.includes(x) ? a.filter(y => y !== x) : [...a, x]; render(); return; }
+  if (d.fsel) { if (d.fsel === 'sort') S.sort = e.target.value; else S.f[d.fsel] = e.target.value; render(); return; }
+  if (d.cfd && d.cfd !== 'val') { S.cfd[d.cfd] = e.target.value; render(); return; }
+  if (e.target.dataset.cfg) { S.cfg[e.target.dataset.cfg] = e.target.value; render(); }
+  if ('kindf' in e.target.dataset) { S.kind = e.target.value; render(); }
+});
+document.addEventListener('input', e => {
+  if ('fq' in e.target.dataset) { S.f.q = e.target.value; render(); return; }
+  if (e.target.dataset.cfd === 'val') { S.cfd.val = e.target.value; return; }
+  if ('q' in e.target.dataset) { S.q = e.target.value; render(); const n = document.querySelector('[data-q]'); n.focus(); n.setSelectionRange(S.q.length, S.q.length); }
+});
+render();
+</script>
+</body>
+</html>
