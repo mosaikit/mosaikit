@@ -12,7 +12,7 @@ test.describe.serial('All members', () => {
 
     // SH16-01: a note, shared with all the members in one step
     await nav(page, 'Notes').click()
-    const frame = page.frameLocator('iframe.plugin-frame')
+    const frame = page.frameLocator('#main iframe.plugin-frame')
     await frame.getByRole('button', { name: /New/ }).first().click()
     await frame.locator('[data-key="title"]').fill('For everybody')
     await frame.getByRole('button', { name: 'Save' }).click()

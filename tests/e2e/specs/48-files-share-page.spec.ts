@@ -27,7 +27,7 @@ test.describe.serial('Sharing page of Documents', () => {
     expect(made.status).toBe(200)
     const id: string = made.json.id
     const grants = () => api(page, 'GET', `api/t/alfa/resources/${id}/grants`)
-    const frame = page.frameLocator('iframe.plugin-frame')
+    const frame = page.frameLocator('#main iframe.plugin-frame')
 
     // FSP-01: nobody else has access yet; the page says so and offers the people picker and the public link
     await page.goto(`./#/t/alfa/p/com.mosaikit.files/${encodeURIComponent(`sharing?resource=${id}`)}`)

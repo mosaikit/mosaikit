@@ -79,7 +79,7 @@ export const TOURS: Record<string, Step[]> = {
 /** The tour of the page on screen, if it has one. */
 export function tourOf(r: Route): string | null {
   if (r.area === 'tenant') {
-    if (r.page === 'home') return 'home'
+    if (r.page === 'overview') return 'home'
     if (r.page === 'manage') return 'manage'
     if (r.page === 'plugins') return 'plugins'
     return null
