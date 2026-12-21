@@ -66,6 +66,9 @@ test.describe.serial('Public access', () => {
     expect(refused.every((s) => s === 401 || s === 403)).toBe(true)
 
     // PA-04: search and the filter panel work for the visitor
+    // the filters start collapsed
+    await expect(v.getByTestId('catalog-filters')).toHaveCount(0)
+    await v.getByRole('button', { name: 'Show the filters' }).click()
     await v.getByTestId('catalog-q').fill('Private sample')
     await expect(v.getByText('No item matches the filters.')).toBeVisible()
     await v.getByTestId('catalog-q').fill('Public sample')

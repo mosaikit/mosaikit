@@ -285,9 +285,10 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const [dq, setDq] = useState(f)
   const [open, setOpenState] = useState(() => {
     try {
-      return localStorage.getItem(OPEN_KEY) !== '0'
+      // collapsed until the person opens them (the choice is kept)
+      return localStorage.getItem(OPEN_KEY) === '1'
     } catch {
-      return true
+      return false
     }
   })
   const setOpen = (o: boolean) => {
