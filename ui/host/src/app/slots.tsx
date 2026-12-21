@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Bell, Check, ChevronDown, ChevronRight, CircleHelp, Contrast, KeyRound, LogOut, Settings, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { api } from '../api.ts'
 import { useBrand } from '../brand.ts'
-import type { Session, ShellBand } from '../types.ts'
+import type { Session, ShellBand, TenantContext } from '../types.ts'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -507,6 +507,9 @@ export function UserMenu({ session, route, band, restricted }: { session: Sessio
   const u = session.user
   const name = u.display_name || u.username
   async function logout() {
+    // where the person goes: the public Home of the tenant they were in when it lets visitors in, otherwise its sign-in page
+    const slug = route.area === 'tenant' ? route.tenant : u.home_tenant_slug
+    const open = !!qc.getQueryData<TenantContext>(['ctx', slug])?.tenant.settings.public_access_enabled
     let endSession: string | null = null
     try {
       // a person of a tenant with an identity provider also signs out of the provider
@@ -517,7 +520,12 @@ export function UserMenu({ session, route, band, restricted }: { session: Sessio
     qc.setQueryData(['session'], null)
     qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
     if (endSession) window.location.assign(endSession)
-    else go(u.is_system_admin ? '#/admin' : '#/')
+    else if (u.is_system_admin) go('#/admin')
+    else if (open) {
+      go(to.tenant(slug))
+      // the session is known to be empty: ask again, now as a visitor of this tenant
+      window.setTimeout(() => void qc.invalidateQueries({ queryKey: ['session'] }), 0)
+    } else go(`#/login/${encodeURIComponent(slug)}`)
   }
   const role = u.is_system_admin ? t('Administrator') : roleOf(session, route)
   const tenant = route.area === 'tenant' ? session.memberships.find((m) => m.slug === route.tenant)?.name : t('Platform')
