@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, PanelLeftClose, PanelLeftOpen, Search, Users, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, PanelLeftClose, PanelLeftOpen, Search, User, Users, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtDate } from '../api.ts'
@@ -273,6 +273,46 @@ function Section({ title, sub, items, slug, anonymous, publishing, id }: { title
   )
 }
 
+/** The Home with nothing in it yet: what the page is for and what the person can do, instead of a bare empty box. */
+function Hero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
+  const cards = [
+    { icon: <User className="size-5" />, title: t('Mine'), text: t('What you create in the apps. Only you see it until you share it.') },
+    { icon: <Users className="size-5" />, title: t('Shared with me'), text: t('What other people of this workspace shared with you.') },
+    { icon: <Globe className="size-5" />, title: t('Public'), text: t('What is published for everybody, also without signing in.') },
+  ]
+  return (
+    <section data-testid="catalog-hero" className="overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-accent/10">
+      <div className="mx-auto grid max-w-3xl justify-items-center gap-4 px-6 py-14 text-center max-[620px]:py-10">
+        <span className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+          <Globe className="size-7" />
+        </span>
+        <h1 className="text-3xl font-semibold tracking-tight max-[620px]:text-2xl">{anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}</h1>
+        <p className="max-w-xl text-base text-muted-foreground">
+          {anonymous
+            ? t('Here you find what the people of this workspace chose to share with everybody. Browse it, search it and filter it by app, owner, date or size. No account is needed to look around.')
+            : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
+        </p>
+        {anonymous ? (
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+            <Button onClick={() => go(`#/login/${enc(slug)}`)}>{t('Sign in')}</Button>
+            <span className="text-sm text-muted-foreground">{t('Items published by the people of this workspace show up here.')}</span>
+          </div>
+        ) : (
+          <div className="mt-4 grid w-full gap-3 text-left sm:grid-cols-3">
+            {cards.map((c) => (
+              <div key={c.title} className="rounded-xl border bg-card/80 p-4">
+                <span className="mb-2 grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">{c.icon}</span>
+                <b className="block text-sm">{c.title}</b>
+                <span className="text-xs text-muted-foreground">{c.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function CatalogHome({ session, slug, head }: { session: Session; slug: string; head?: ReactNode }) {
   const ctx = useTenantCtx(slug)
   const qc = useQueryClient()
@@ -312,6 +352,13 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
   const sec = { slug, anonymous, publishing }
+  if (items.length === 0 && active(f) === 0 && !cat.isError)
+    return (
+      <div className="p-6 max-[620px]:p-4" data-testid="catalog-home">
+        {head}
+        <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
+      </div>
+    )
   return (
     <div className="p-6 max-[620px]:p-4" data-testid="catalog-home">
       {head}
