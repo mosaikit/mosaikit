@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import AppIcon from './AppIcon.tsx'
 import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
-import { Empty, Loading } from './kit.tsx'
+import { Empty, FillPage, Loading } from './kit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { go, to } from './router.ts'
 
@@ -101,9 +101,9 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
   if (!open) return null
   const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
   return (
-    <aside className="msk-hoverscroll grid content-start gap-3 border-r bg-pane p-4 max-[820px]:border-r-0 max-[820px]:border-b" data-testid="catalog-filters" aria-label={t('Filters')}>
-      <div className="flex items-center gap-2">
-        <b className="text-base">{t('Filters')}</b>
+    <aside className="flex min-h-0 w-72 shrink-0 flex-col border-r bg-pane max-[820px]:max-h-[45%] max-[820px]:w-auto max-[820px]:border-r-0 max-[820px]:border-b" data-testid="catalog-filters" aria-label={t('Filters')}>
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+        <b className="text-base font-semibold">{t('Filters')}</b>
         {n > 0 && (
           <Button variant="link" size="sm" className="h-auto p-0" onClick={() => set({ ...NONE, sort: f.sort })} data-testid="catalog-clear">
             {t('Clear all ({n})', { n })}
@@ -114,6 +114,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
           <PanelLeftClose />
         </Button>
       </div>
+      <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4">
       <label className="grid gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {t('Sort')}
         <Select value={f.sort} onValueChange={(v) => set({ ...f, sort: v })}>
@@ -162,6 +163,7 @@ function Panel({ f, set, facets, open, onOpen }: { f: Filters; set: (f: Filters)
             <SelectItem value="l">{t('Over 10 MB')}</SelectItem>
           </SelectContent>
         </Select>
+      </div>
       </div>
     </aside>
   )
@@ -263,12 +265,12 @@ function Hero({ anonymous, name, slug }: { anonymous: boolean; name: string; slu
             : t('Create items in the apps on the left. They show up here, together with what others share with you and what is published for everybody, ready to search and filter.')}
         </p>
         {anonymous && (
-          <div role="note" className="mt-2 flex flex-wrap items-center gap-3" data-testid="visitor-banner">
-            <Button variant="secondary" onClick={() => go(`#/login/${enc(slug)}`)}>
+          <p role="note" className="text-sm opacity-90" data-testid="visitor-banner">
+            <a href={`#/login/${enc(slug)}`} className="font-semibold underline underline-offset-4">
               {t('Sign in')}
-            </Button>
-            <span className="text-sm opacity-90">{t('Sign in to see your own items and what was shared with you.')}</span>
-          </div>
+            </a>{' '}
+            {t('to see your own items and what was shared with you.')}
+          </p>
         )}
       </div>
     </section>
@@ -318,41 +320,47 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')
   return (
     <div data-testid="catalog-home">
-      {head && <div className="px-6 pt-4 max-[620px]:px-4">{head}</div>}
-      <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-      <div className={open ? 'grid grid-cols-[288px_minmax(0,1fr)] items-start max-[820px]:grid-cols-1' : 'grid grid-cols-1'}>
-        <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
-        <div className="grid min-w-0 content-start gap-5 p-6 max-[620px]:p-4">
-          <div className="flex items-center gap-3">
-            {!open && (
-              <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => setOpen(true)}>
-                <PanelLeftOpen />
-                {active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
-              </Button>
-            )}
-            <p className="text-sm text-muted-foreground" data-testid="catalog-summary">
-              <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
-              {active(f) > 0 && <> · {t('filtered')}</>}
-            </p>
-          </div>
-          {items.length === 0 ? (
-            active(f) > 0 ? (
-              <Empty filtered title={t('No item matches the filters.')} onClear={() => setF({ ...NONE, sort: f.sort })} />
-            ) : (
-              <Empty art="documents" title={anonymous ? t('Nothing public yet') : t('Nothing here yet')}>
-                {anonymous ? t('Items published by the people of this workspace show up here.') : t('Items you create, and the ones shared with you or published, show up here.')}
-              </Empty>
-            )
-          ) : (
-            <>
-              <Section id="cat-mine" title={t('Mine')} items={mine} {...sec} />
-              <Section id="cat-shared" title={t('Shared with me')} items={shared} {...sec} />
-              <Section id="cat-public" title={t('Public')} sub={t('visible to everybody, also without signing in')} items={pub} {...sec} />
-              {c && c.total > items.length && active(f) === 0 && <p className="text-xs text-muted-foreground">{t('Showing {n} of {total}. Narrow the list with the filters.', { n: items.length, total: c.total })}</p>}
-            </>
-          )}
+      <FillPage>
+        {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
+        <div className="shrink-0">
+          <Hero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
         </div>
-      </div>
+        <div className="flex min-h-0 flex-1 max-[820px]:flex-col">
+          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} onOpen={setOpen} />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+              {!open && (
+                <Button variant="outline" size="icon" aria-label={t('Show the filters')} onClick={() => setOpen(true)}>
+                  <PanelLeftOpen />
+                  {active(f) > 0 && <Badge className="ml-1">{active(f)}</Badge>}
+                </Button>
+              )}
+              <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="catalog-summary">
+                <b className="text-foreground">{active(f) > 0 ? t('{n} of {total} items', { n: items.length, total }) : t('{n} items', { n: total })}</b> · {what}
+                {active(f) > 0 && <> · {t('filtered')}</>}
+              </p>
+            </div>
+            <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-5 overflow-y-auto p-6 max-[620px]:p-4">
+              {items.length === 0 ? (
+                active(f) > 0 ? (
+                  <Empty filtered title={t('No item matches the filters.')} onClear={() => setF({ ...NONE, sort: f.sort })} />
+                ) : (
+                  <Empty art="documents" title={anonymous ? t('Nothing public yet') : t('Nothing here yet')}>
+                    {anonymous ? t('Items published by the people of this workspace show up here.') : t('Items you create, and the ones shared with you or published, show up here.')}
+                  </Empty>
+                )
+              ) : (
+                <>
+                  <Section id="cat-mine" title={t('Mine')} items={mine} {...sec} />
+                  <Section id="cat-shared" title={t('Shared with me')} items={shared} {...sec} />
+                  <Section id="cat-public" title={t('Public')} sub={t('visible to everybody, also without signing in')} items={pub} {...sec} />
+                  {c && c.total > items.length && active(f) === 0 && <p className="text-xs text-muted-foreground">{t('Showing {n} of {total}. Narrow the list with the filters.', { n: items.length, total: c.total })}</p>}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </FillPage>
       {cat.isError && (
         <p role="alert" className="px-6 pb-4 text-sm text-destructive">
           {errText(cat.error)}{' '}
