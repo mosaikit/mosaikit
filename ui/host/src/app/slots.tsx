@@ -517,15 +517,22 @@ export function UserMenu({ session, route, band, restricted }: { session: Sessio
     } catch {
       /* session already closed */
     }
-    qc.setQueryData(['session'], null)
+    // a tenant open to visitors: the visitor session is known before the shell lets go of the person's one,
+    // so the sign-in page does not flash in between
+    let visitor: Session | null = null
+    if (open && !endSession && !u.is_system_admin) {
+      try {
+        visitor = await api<Session>('GET', `/api/auth/public-session/${encodeURIComponent(slug)}`)
+      } catch {
+        /* not available: the sign-in page */
+      }
+    }
+    qc.setQueryData(['session'], visitor)
     qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'session' })
     if (endSession) window.location.assign(endSession)
     else if (u.is_system_admin) go('#/admin')
-    else if (open) {
-      go(to.tenant(slug))
-      // the session is known to be empty: ask again, now as a visitor of this tenant
-      window.setTimeout(() => void qc.invalidateQueries({ queryKey: ['session'] }), 0)
-    } else go(`#/login/${encodeURIComponent(slug)}`)
+    else if (visitor) go(to.tenant(slug))
+    else go(`#/login/${encodeURIComponent(slug)}`)
   }
   const role = u.is_system_admin ? t('Administrator') : roleOf(session, route)
   const tenant = route.area === 'tenant' ? session.memberships.find((m) => m.slug === route.tenant)?.name : t('Platform')

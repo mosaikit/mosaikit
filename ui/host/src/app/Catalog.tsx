@@ -139,9 +139,12 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
           </SelectContent>
         </Select>
       </label>
-      {facets.map((x) => (
-        <FacetGroup key={x.key} facet={x} f={f} onToggle={toggle} />
-      ))}
+      {facets
+        // no Kind while every app has only one (it would repeat App); kept when a kind is chosen, to clear it
+        .filter((x) => x.key !== 'kind' || f.kind.length > 0 || x.values.length > (facets.find((y) => y.key === 'plugin')?.values.length ?? 0))
+        .map((x) => (
+          <FacetGroup key={x.key} facet={x} f={f} onToggle={toggle} />
+        ))}
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>
         <Select value={f.updated_days || 'any'} onValueChange={(v) => set({ ...f, updated_days: v === 'any' ? '' : v })}>

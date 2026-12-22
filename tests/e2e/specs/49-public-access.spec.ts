@@ -111,4 +111,24 @@ test.describe.serial('Public access', () => {
     await m.goto('./#/t/alfa')
     await expect(m.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' }).first()).toBeVisible()
   })
+
+  // PA-08: signing out of a tenant open to visitors goes to its public Home without a flash of the sign-in page
+  test('sign out leads to the public Home without showing the sign-in page', async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
+    await login(page, 'Alfa', 'manager', PASSWORD)
+    await expect(page.getByRole('button', { name: /person menu/ })).toBeVisible()
+    // from here on, record whether the sign-in form is ever drawn
+    await page.evaluate(() => {
+      const w = window as unknown as { __login: boolean }
+      w.__login = false
+      new MutationObserver(() => {
+        if (document.querySelector('input[type=password]')) w.__login = true
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await page.getByRole('button', { name: /person menu/ }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+    await expect(page.getByTestId('visitor-sign-in')).toBeVisible()
+    await expect(page.getByTestId('catalog-home')).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { __login: boolean }).__login)).toBe(false)
+  })
 })
