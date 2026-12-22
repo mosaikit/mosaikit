@@ -19,7 +19,6 @@ import type { Box } from './BboxMap.tsx'
 import { bboxParts, bodyFromForm, displayValue, formFromData, type MetaField, type MetaForm, type MetaSheet as Sheet } from './metadataform.ts'
 
 const enc = encodeURIComponent
-const BBOX_LABELS = ['West', 'South', 'East', 'North']
 
 function Control({ f, form, set }: { f: MetaField; form: MetaForm; set: (v: string) => void }) {
   const id = `meta-${f.key}`
@@ -47,24 +46,7 @@ function Control({ f, form, set }: { f: MetaField; form: MetaForm; set: (v: stri
       const p = bboxParts(v)
       const nums = p.map((x) => (x.trim() === '' ? NaN : Number(x)))
       const box: Box | null = nums.every(Number.isFinite) ? (nums as Box) : null
-      return (
-        <div className="grid gap-2">
-          <BboxMap box={box} onChange={(b) => set(b ? b.join(',') : ',,,')} />
-          <div className="grid grid-cols-4 gap-2">
-          {BBOX_LABELS.map((l, i) => (
-            <Input
-              key={l}
-              type="number"
-              step="any"
-              aria-label={t(l)}
-              placeholder={t(l)}
-              value={p[i]}
-              onChange={(e) => set(p.map((x, j) => (j === i ? e.target.value : x)).join(','))}
-            />
-          ))}
-          </div>
-        </div>
-      )
+      return <BboxMap box={box} onChange={(b) => set(b ? b.join(',') : ',,,')} />
     }
     case 'number':
       return <Input id={id} type="number" step="any" value={v} onChange={(e) => set(e.target.value)} />
