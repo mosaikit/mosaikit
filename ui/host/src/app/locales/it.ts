@@ -2511,4 +2511,5 @@ export const IT: Record<string, string> = {
   'Metadata saved': 'Metadati salvati',
   'Words separated by commas': 'Parole separate da virgole',
   'Nothing to show yet.': 'Ancora nulla da mostrare.',
+  'Go to the item': 'Vai all\'elemento',
 }
