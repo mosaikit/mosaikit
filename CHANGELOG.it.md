@@ -4,6 +4,26 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.7.0
+
+### Home pubblica
+
+- Un prodotto può portare una propria pagina iniziale su `/`, un selettore di organizzazioni (`/picker.js`) e un elenco delle sue organizzazioni (`tenant_directory`: tutte, su adesione o nessuna). La pagina di accesso chiede l'organizzazione per nome; dopo l'accesso la persona torna alla pagina richiesta e l'accesso OIDC porta alla Panoramica.
+- Le pubblicazioni possono essere riviste: un Tenant Manager attiva la revisione, sceglie i revisori, e una pubblicazione, o la modifica di un elemento pubblicato, attende una decisione nella nuova pagina Revisioni (voce con badge nella barra delle icone). La decisione viene notificata e registrata.
+- Un tipo di risorsa può essere nascosto ai visitatori (`public_read = false`) o tenuto fuori dalla Home (`listable = false`). «Chiunque, in elenco nella Home» è uno stato a sé, distinto dal link pubblico segreto.
+
+### Filtri, dettagli e metadati
+
+- I filtri di un'app non sono più limitati a scelta e sì/no: si possono filtrare tag, intervalli di numeri e date e un'area sulla mappa, raggruppati in pannelli comprimibili (`filter = true`, `group = "..."` nel manifest).
+- Un plugin può aggiornare i valori dei filtri e l'immagine di un elemento fuori dal suo salvataggio (`set_attrs`, `set_thumbnail`); un salvataggio lascia in pace quei valori.
+- Ogni elemento ha una scheda di metadati: descrizione, parole chiave, licenza, contatto, date, lingua e area, più i campi che un'app dichiara con `[[metadata]]` (un campo obbligatorio blocca la pubblicazione). I visitatori vedono la versione pubblica, che segue la pubblicazione. La ricerca della Home legge descrizione e parole chiave.
+- L'area si disegna su una mappa OpenStreetMap (un pulsante attiva il disegno; il rettangolo si può spostare e ridimensionare), nella scheda e come filtro della Home.
+- Un clic su una scheda della Home apre a destra un pannello di dettaglio, sopra la lista, con tutti i metadati e la mappa dell'area. Nell'intestazione ci sono le azioni: vai all'elemento, modifica i metadati, pubblica nella Home o rimuovi. Il menu a tre puntini delle schede non c'è più.
+
+### Marchio
+
+- Un prodotto può portare i propri caratteri (`[fonts]`, `.woff2` fino a 1 MB) e un tema di colori (`[theme]` con un set chiaro e uno scuro, con controllo del contrasto) in `branding/brand.toml`; il tema viene installato come tema di piattaforma.
+
 ## 1.6.0
 
 ### Accesso pubblico
