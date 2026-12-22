@@ -37,18 +37,21 @@ interface Filters {
   owner: string[]
   source: string[]
   visibility: string[]
+  /** values of the filters of an app, `field=value` */
+  attr: string[]
   updated_days: string
   size: string
   sort: string
 }
 
-const NONE: Filters = { q: '', plugin: [], kind: [], owner: [], source: [], visibility: [], updated_days: '', size: '', sort: 'updated' }
+const NONE: Filters = { q: '', plugin: [], kind: [], owner: [], source: [], visibility: [], attr: [], updated_days: '', size: '', sort: 'updated' }
 const LISTS = ['source', 'plugin', 'kind', 'owner', 'visibility'] as const
 
 function query(f: Filters): string {
   const p = new URLSearchParams()
   if (f.q.trim()) p.set('q', f.q.trim())
   for (const k of LISTS) if (f[k].length) p.set(k, f[k].join(','))
+  if (f.attr.length) p.set('attr', f.attr.join('|'))
   if (f.updated_days) p.set('updated_days', f.updated_days)
   if (f.size) p.set('size', f.size)
   if (f.sort !== 'updated') p.set('sort', f.sort)
@@ -56,13 +59,23 @@ function query(f: Filters): string {
   return p.toString()
 }
 
-const active = (f: Filters): number => LISTS.reduce((n, k) => n + f[k].length, 0) + (f.q.trim() ? 1 : 0) + (f.updated_days ? 1 : 0) + (f.size ? 1 : 0)
+const active = (f: Filters): number => LISTS.reduce((n, k) => n + f[k].length, 0) + f.attr.length + (f.q.trim() ? 1 : 0) + (f.updated_days ? 1 : 0) + (f.size ? 1 : 0)
 
-function facetTitle(key: HomeCatalogFacet['key']): string {
-  return { source: t('Source'), plugin: t('App'), kind: t('Kind'), owner: t('Owner'), visibility: t('Visibility of my items') }[key]
+/** The chosen values of a filter: the lists of the host, or the values `field=value` of an app's filter. */
+function chosenOf(f: Filters, key: HomeCatalogFacet['key']): string[] {
+  if (!key.startsWith('attr:')) return f[key as (typeof LISTS)[number]]
+  const p = `${key.slice(5)}=`
+  return f.attr.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length))
+}
+
+function facetTitle(facet: HomeCatalogFacet): string {
+  if (facet.label) return facet.label
+  const key = facet.key as (typeof LISTS)[number]
+  return { source: t('Source'), plugin: t('App'), kind: t('Kind'), owner: t('Owner'), visibility: t('Visibility of my items') }[key] ?? key
 }
 
 function valueLabel(key: HomeCatalogFacet['key'], v: { value: string; label: string }): string {
+  if (key.startsWith('attr:')) return v.label === 'Yes' ? t('Yes') : v.label === 'No' ? t('No') : v.label
   if (key === 'source') return { mine: t('Mine'), shared: t('Shared with me'), public: t('Public') }[v.value] ?? v.label
   if (key === 'visibility') return { public: t('Public'), shared: t('Shared by me'), private: t('Only me') }[v.value] ?? v.label
   // the kind comes from the plugin as an identifier (`notes`): shown as a word
@@ -75,7 +88,7 @@ const count = (n: number): string => (n === 1 ? t('1 item') : t('{n} items', { n
 
 function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filters; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
   const [open, setOpen] = useState(true)
-  const chosen = f[facet.key]
+  const chosen = chosenOf(f, facet.key)
   // a value that was chosen stays on the list even when its count is zero, so it can be unticked
   const values = [...facet.values]
   for (const c of chosen) if (!values.some((v) => v.value === c)) values.push({ value: c, label: c, count: 0 })
@@ -83,7 +96,7 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
   return (
     <div className="grid gap-1 border-t pt-2" data-facet={facet.key}>
       <button type="button" className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{facetTitle(facet.key)}</span>
+        <span>{facetTitle(facet)}</span>
         {open ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
       </button>
       {open && (
@@ -109,7 +122,16 @@ function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
 function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) => void; facets: HomeCatalogFacet[]; open: boolean; width: number }) {
   const n = active(f)
   if (!open) return null
-  const toggle = (key: HomeCatalogFacet['key'], value: string) => set({ ...f, [key]: f[key].includes(value) ? f[key].filter((x) => x !== value) : [...f[key], value] })
+  const toggle = (key: HomeCatalogFacet['key'], value: string) => {
+    if (key.startsWith('attr:')) {
+      const e = `${key.slice(5)}=${value}`
+      return set({ ...f, attr: f.attr.includes(e) ? f.attr.filter((x) => x !== e) : [...f.attr, e] })
+    }
+    const k = key as (typeof LISTS)[number]
+    const next = f[k].includes(value) ? f[k].filter((x) => x !== value) : [...f[k], value]
+    // the filters of an app belong to the one app chosen: another choice of apps drops them
+    set({ ...f, [k]: next, ...(k === 'plugin' ? { attr: [] } : {}) })
+  }
   return (
     <aside className="flex min-h-0 w-(--pw) shrink-0 flex-col max-[820px]:max-h-[45%] max-[820px]:w-auto max-[820px]:border-b" style={{ '--pw': `${width}px` } as CSSProperties} data-testid="catalog-filters" aria-label={t('Filters')}>
       <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">

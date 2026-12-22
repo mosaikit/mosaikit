@@ -1064,7 +1064,9 @@ export interface HomeCatalogItem {
 }
 
 export interface HomeCatalogFacet {
-  key: 'source' | 'plugin' | 'kind' | 'owner' | 'visibility'
+  /** `attr:<field>` is a filter an app brings for its own items (the title is in `label`) */
+  key: 'source' | 'plugin' | 'kind' | 'owner' | 'visibility' | `attr:${string}`
+  label?: string
   values: { value: string; label: string; count: number }[]
 }
 
