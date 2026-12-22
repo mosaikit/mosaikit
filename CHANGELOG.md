@@ -14,6 +14,9 @@ in step).
 - Publish an item from its menu on the Home or from the Share dialog («Public on the home»). Publishing a folder publishes what is inside it, also what is added later; the dialog says how many items become public. The owner or whoever has the manage level publishes and withdraws.
 - A Tenant Manager sees the published items (search, app filter, pager) and may remove one as an exception, giving a reason: the owner is notified, the removal is logged, the item is not deleted. The tenant can allow only Tenant Managers to publish.
 - A plugin is open to visitors only when its manifest says `public_read = true`; Notes does. All other plugins and every management page stay closed to visitors.
+- A plugin can add filters of its own to the Home: a choice or yes/no field with `filter = true` in the manifest. They show when one app is chosen (Tasks: priority, done; Bookmarks: favourite; Snippets: kind; Announcements: level). Items show them once saved again. An item with a thumbnail field shows its picture on the card.
+- The Home has two entries on the rail: Home (the catalog, open to visitors) and Overview (the page of a signed-in person, where signing in lands). Signing out leads to the public Home without a flash of the sign-in page; the sidebar keeps its open or closed state.
+- Cards show a cover in the colour of the app, the kind, size, date and the owner (not shown to visitors); long texts have a tooltip with the whole text. A signed-in person can also filter by source (mine, shared with me, public).
 
 ## 1.5.8
 

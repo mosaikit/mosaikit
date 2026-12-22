@@ -13,6 +13,9 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - Si pubblica un elemento dal suo menu nella Home o dalla finestra Condividi («Pubblico sulla home»). Pubblicare una cartella pubblica ciò che contiene, anche quanto verrà aggiunto dopo; la finestra dice quanti elementi diventano pubblici. Pubblica e ritira il proprietario o chi ha il livello di gestione.
 - Il Tenant Manager vede gli elementi pubblicati (ricerca, filtro per app, paginazione) e può rimuoverne uno come eccezione, indicando un motivo: il proprietario riceve una notifica, la rimozione è registrata, l’elemento non viene eliminato. Il tenant può consentire la pubblicazione ai soli Tenant Manager.
 - Un plugin è aperto ai visitatori solo se il suo manifesto dice `public_read = true`; Notes lo fa. Tutti gli altri plugin e ogni pagina di gestione restano chiusi ai visitatori.
+- Un plugin può aggiungere alla Home filtri propri: un campo a scelta o sì/no con `filter = true` nel manifesto. Compaiono quando è scelta una sola app (Tasks: priorità, fatto; Bookmarks: preferito; Snippets: tipo; Announcements: livello). Gli elementi li mostrano dopo un nuovo salvataggio. Un elemento con un campo miniatura mostra la sua immagine sulla scheda.
+- La Home ha due voci nella barra: Home (il catalogo, aperto ai visitatori) e Panoramica (la pagina di chi ha effettuato l’accesso, dove si arriva accedendo). L’uscita porta alla Home pubblica senza lampo della pagina di accesso; la barra laterale ricorda se è aperta o chiusa.
+- Le schede mostrano una copertina nel colore dell’app, il tipo, la dimensione, la data e il proprietario (non mostrato ai visitatori); i testi lunghi hanno un tooltip con il testo intero. Chi ha effettuato l’accesso può filtrare anche per origine (miei, condivisi con me, pubblici).
 
 ## 1.5.8
 
