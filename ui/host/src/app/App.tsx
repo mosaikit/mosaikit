@@ -215,7 +215,7 @@ export default function App() {
         {route.area === 'reset' ? (
           // the page of a link to choose a new password works with or without a session
           <ResetPage token={route.token} />
-        ) : !s || (s.anonymous && (route.area === 'login' || route.area === 'admin')) ? (
+        ) : s?.anonymous && target ? null /* a bare address of a visitor: on its way to the Home, no flash of the sign-in page */ : !s || (s.anonymous && (route.area === 'login' || route.area === 'admin')) ? (
           <Login door={route.area === 'login' ? route.door : route.area === 'admin' ? 'admin' : 'tenant'} tenant={route.area === 'login' ? route.tenant : undefined} />
         ) : !s.user.is_system_admin && s.memberships.length === 0 ? (
           <NoTenant />
