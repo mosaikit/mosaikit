@@ -97,6 +97,8 @@ with the checks below. Permissions are the `[permissions]` of the manifest.
 | `notify` | `ctx.notify(&Notice)` | `notify = true` | nothing (experimental) |
 | `plugin.call` | `ctx.call_plugin(plugin, name, args)` | `calls` | the result (experimental) |
 | `files.list`, `files.describe`, `files.read` | `ctx.files().list(parent)`, `describe(id)`, `read(id, max_bytes)` | `files_read = true` | rows, see below |
+| `resource.set_attrs` | `ctx.set_attrs(resource, id, attrs)` | none; an item of this plugin the caller may change | nothing; the values of fields with `filter = true` the Home filters on are written when the operation commits (`null` removes one); a later save of the item writes the values it holds (kernel 1.7) |
+| `resource.set_thumbnail` | `ctx.set_thumbnail(id, Some(data))` | as above | nothing; the picture of the card of the item on the Home (`data:` png, jpeg, webp or gif, at most 400000 characters; `None` removes it), written when the operation commits (kernel 1.7) |
 | `directory.search` | `ctx.directory().users(q, limit)`, `groups(q, limit)` | `directory = true` and the caller may share | `[{id, username, name}]` / `[{id, name}]`, see below |
 | `runs.mint` | `ctx.runs().mint(&RunMint { .. })` | `run_commands` (and `run_targets` for other plugins) | `RunTicket { id, token, expires_at, uses }`, see below |
 

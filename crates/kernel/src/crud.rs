@@ -585,6 +585,76 @@ fn due_of(d: &ResourceDecl, v: &Values) -> Option<chrono::DateTime<chrono::Utc>>
     Some(day.and_hms_opt(0, 0, 0)?.and_utc())
 }
 
+/// The text a filter value is kept as in `core.resource_attrs` (`None`: no value).
+pub(crate) fn attr_text(v: &Value) -> Option<String> {
+    match v {
+        Value::String(s) if !s.is_empty() => Some(s.clone()),
+        Value::Bool(b) => Some(b.to_string()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Array(a) if !a.is_empty() => Some(v.to_string()),
+        _ => None,
+    }
+}
+
+/// Writes filter values of an item (a field with no value is removed), the other fields stay.
+pub(crate) async fn store_attrs(k: &Kernel, id: Uuid, list: &[(String, Option<String>)]) {
+    let r = async {
+        for (key, text) in list {
+            mosaikit_db::query("delete from core.resource_attrs where resource_id = $1 and key = $2")
+                .bind(id)
+                .bind(key.as_str())
+                .execute(&k.db)
+                .await?;
+            if let Some(text) = text {
+                mosaikit_db::query(
+                    "insert into core.resource_attrs (resource_id, key, value) values ($1, $2, $3)",
+                )
+                .bind(id)
+                .bind(key.as_str())
+                .bind(text.as_str())
+                .execute(&k.db)
+                .await?;
+            }
+        }
+        Ok::<_, mosaikit_db::DbError>(())
+    }
+    .await;
+    if let Err(e) = r {
+        tracing::warn!("filter values of {id}: {e}");
+    }
+}
+
+/// Is this a small `data:` image the Home can show on a card?
+pub(crate) fn valid_thumb(data: &str) -> bool {
+    data.len() <= THUMB_MAX
+        && ["png", "jpeg", "webp", "gif"].iter().any(|t| data.starts_with(&format!("data:image/{t};base64,")))
+}
+
+/// Keeps or removes the picture of an item for the cards of the Home.
+pub(crate) async fn store_thumb(k: &Kernel, id: Uuid, data: Option<&str>) {
+    let r = match data {
+        Some(data) => {
+            mosaikit_db::query(
+                "insert into core.resource_thumbs (resource_id, data) values ($1, $2)
+                 on conflict (resource_id) do update set data = excluded.data",
+            )
+            .bind(id)
+            .bind(data)
+            .execute(&k.db)
+            .await
+        }
+        None => {
+            mosaikit_db::query("delete from core.resource_thumbs where resource_id = $1")
+                .bind(id)
+                .execute(&k.db)
+                .await
+        }
+    };
+    if let Err(e) = r {
+        tracing::warn!("thumbnail of {id}: {e}");
+    }
+}
+
 /// The fields of a resource declared with `filter = true` are kept for the filters of the Home (`core.resource_attrs`):
 /// one row per field with a value, the text of the value (`true`/`false` for a yes/no).
 async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
