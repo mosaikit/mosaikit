@@ -44,6 +44,14 @@ test.describe.serial('Public access', () => {
     await expect(m.getByText('Published on the home').first()).toBeVisible()
     await expect(m.getByTestId('catalog-tile').filter({ hasText: 'Private sample note' }).first()).not.toContainText('Public')
 
+    // PA-24: a click on the card opens the details panel on the right, with Open and, for the owner, Remove from the home
+    await m.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' }).first().getByRole('link').first().click()
+    await expect(m.getByTestId('item-details')).toBeVisible()
+    await expect(m.getByTestId('details-open')).toBeVisible()
+    await expect(m.getByTestId('details-unpublish')).toBeVisible()
+    await m.getByTestId('details-close').click()
+    await expect(m.getByTestId('item-details')).toHaveCount(0)
+
     // PA-03: the visitor sees the same Home with the public item only, a Sign in button and no person menu
     const v = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
     await v.goto('./#/t/alfa')

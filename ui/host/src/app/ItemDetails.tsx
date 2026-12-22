@@ -1,0 +1,96 @@
+// The details of an item of the Home: a panel on the right, over the list and as wide as the filter panel. It shows every
+// metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
+// owner, publish it on the Home or take it off.
+import { Globe, X } from 'lucide-react'
+import { errText } from '../api.ts'
+import type { HomeCatalogItem } from '../types.ts'
+import { Button } from '@/components/ui/button'
+import BboxMap, { type Box } from './BboxMap.tsx'
+import { useApi } from './core.ts'
+import { t } from './i18n.ts'
+import { Loading } from './kit.tsx'
+import { setPublic } from './setpublic.ts'
+import { displayValue, type MetaSheet } from './metadataform.ts'
+import { go, to } from './router.ts'
+
+const enc = encodeURIComponent
+
+export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
+  const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
+  const owner = !anonymous && item.mine
+  const canPublish = owner && item.level === 'manage' && publishing && !item.published
+  const fields = q.data?.profile.fields ?? []
+  const data = q.data?.data ?? {}
+  const rows = (from: 'base' | 'plugin') =>
+    fields
+      .filter((f) => (f.from === 'plugin') === (from === 'plugin') && f.kind !== 'bbox')
+      .map((f) => ({ f, text: displayValue(f, data[f.key]) }))
+      .filter((r) => r.text)
+  const area = data['bbox']
+  const box = Array.isArray(area) && area.length === 4 && area.every((x) => typeof x === 'number') ? (area as Box) : null
+  const row = ({ f, text }: { f: (typeof fields)[number]; text: string }) => (
+    <div key={f.key} className="grid gap-0.5 text-sm" data-testid={`details-field-${f.key}`}>
+      <span className="text-xs text-muted-foreground">{t(f.label)}</span>
+      <span className="break-words whitespace-pre-wrap">{f.kind === 'bool' ? t('Yes') : text}</span>
+    </div>
+  )
+  const base = rows('base')
+  const plugin = rows('plugin')
+  return (
+    <aside
+      className="absolute inset-y-0 right-0 z-20 flex w-(--pw) max-w-full flex-col border-l bg-card shadow-2xl max-[820px]:w-full"
+      style={{ '--pw': `${width}px` } as React.CSSProperties}
+      aria-label={t('Details')}
+      data-testid="item-details"
+    >
+      <div className="flex shrink-0 items-start gap-2 border-b p-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-base font-semibold" title={item.title}>
+            {item.title || t('(untitled)')}
+          </h2>
+          <p className="truncate text-xs text-muted-foreground">{[item.plugin, anonymous ? '' : item.owner].filter(Boolean).join(' · ')}</p>
+        </div>
+        <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={t('Close')} data-testid="details-close" onClick={onClose}>
+          <X />
+        </Button>
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2 border-b p-3">
+        <Button size="sm" data-testid="details-open" onClick={() => go(to.item(slug, item.id))}>
+          {t('Open')}
+        </Button>
+        {canPublish && (
+          <Button size="sm" variant="outline" data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>
+            <Globe /> {t('Publish on the home')}
+          </Button>
+        )}
+        {owner && item.published && (
+          <Button size="sm" variant="outline" data-testid="details-unpublish" onClick={() => void setPublic(slug, item.id, false, refresh)}>
+            {t('Remove from the home')}
+          </Button>
+        )}
+      </div>
+      <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
+        {q.isLoading ? (
+          <Loading />
+        ) : q.error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {errText(q.error)}
+          </p>
+        ) : (
+          <>
+            {base.map(row)}
+            {box && (
+              <div className="grid gap-1" data-testid="details-area">
+                <span className="text-xs text-muted-foreground">{t('Area')}</span>
+                <BboxMap box={box} readOnly testid="details-map" />
+              </div>
+            )}
+            {plugin.length > 0 && <h3 className="mt-1 text-sm font-semibold">{t('Fields of the app')}</h3>}
+            {plugin.map(row)}
+            {base.length + plugin.length === 0 && !box && <p className="text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>}
+          </>
+        )}
+      </div>
+    </aside>
+  )
+}

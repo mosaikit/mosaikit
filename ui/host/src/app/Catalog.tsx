@@ -5,8 +5,7 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { toast } from 'sonner'
+import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { api, errText, fmtBytes, fmtDate } from '../api.ts'
 import type { HomeCatalog, HomeCatalogFacet, HomeCatalogItem, Session } from '../types.ts'
 import { Badge } from '@/components/ui/badge'
@@ -22,9 +21,11 @@ import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
 import { ViewSwitch } from './ListTable.tsx'
+import ItemDetails from './ItemDetails.tsx'
 import MetadataSheet from './MetadataSheet.tsx'
 import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
+import { setPublic } from './setpublic.ts'
 import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
@@ -312,21 +313,18 @@ function Resizer({ width, onChange }: { width: number; onChange: (w: number) => 
   )
 }
 
-function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table' }) {
+function Tile({ item, slug, anonymous, publishing, view, onSelect }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void }) {
+  // a click shows the details of the item; a click with a modifier key still goes to the item
+  const pick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    onSelect(item.id)
+  }
   const refresh = usePublicRefresh(slug)
   // the picture of the item, unless it cannot be loaded: then the cover of the app
   const [broken, setBroken] = useState(false)
   const [meta, setMeta] = useState(false)
-  const url = `/api/t/${enc(slug)}/resources/${item.id}/public`
-  async function publish(on: boolean) {
-    try {
-      const r = await api<{ inside?: number; status?: 'published' | 'requested' }>(on ? 'PUT' : 'DELETE', url)
-      toast.success(on ? (r?.status === 'requested' ? t('Asked for review') : r?.inside ? t('Published on the home, with the {n} items inside it', { n: r.inside }) : t('Published on the home')) : t('Removed from the home'))
-      refresh()
-    } catch (e) {
-      toast.error(errText(e))
-    }
-  }
+  const publish = (on: boolean) => setPublic(slug, item.id, on, refresh)
   const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
   const menuEl = (cls: string) => (
     <>
@@ -412,7 +410,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
           )}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1 p-4">
-          <a href={to.item(slug, item.id)} title={full} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+          <a href={to.item(slug, item.id)} onClick={pick} title={full} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
             <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
@@ -436,7 +434,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   }
   return (
     <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap" data-testid="catalog-tile" data-title={item.title}>
-      <a href={to.item(slug, item.id)} title={full} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+      <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong">
           <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
         </span>
@@ -466,7 +464,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   )
 }
 
-function Section({ title, sub, items, slug, anonymous, publishing, view, id }: { title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; id: string }) {
+function Section({ title, sub, items, slug, anonymous, publishing, view, id, onSelect }: { onSelect: (id: string) => void; title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; id: string }) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby={id} data-section={id} className="grid gap-2">
@@ -478,7 +476,7 @@ function Section({ title, sub, items, slug, anonymous, publishing, view, id }: {
       </div>
       <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
-          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} view={view} />
+          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} view={view} onSelect={onSelect} />
         ))}
       </ul>
     </section>
@@ -573,6 +571,8 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
     }
   }
   const anonymous = !!session.anonymous
+  const [sel, setSel] = useState<string | null>(null)
+  const refreshHome = usePublicRefresh(slug)
   const cat = useQuery({
     queryKey: ['catalog', slug, query(dq)],
     queryFn: () => api<HomeCatalog>('GET', `/api/t/${enc(slug)}/catalog?${query(dq)}`),
@@ -585,7 +585,8 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const mine = items.filter((i) => i.mine)
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
-  const sec = { slug, anonymous, publishing, view }
+  const sec = { slug, anonymous, publishing, view, onSelect: setSel }
+  const selected = items.find((i) => i.id === sel) ?? null
   const total = c?.total ?? items.length
   const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')
   return (
@@ -594,9 +595,10 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
         <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
         <div className="flex min-h-0 flex-1 px-6 pb-6 max-[620px]:px-4 max-[620px]:pb-4">
-         <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border bg-card max-[820px]:flex-col">
+         <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border bg-card max-[820px]:flex-col">
           <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} width={width} />
           {open && <Resizer width={width} onChange={setWidth} />}
+          {selected && <ItemDetails key={selected.id} item={selected} slug={slug} anonymous={anonymous} publishing={publishing} width={width} refresh={refreshHome} onClose={() => setSel(null)} />}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
               <Button variant="outline" size="icon" aria-label={open ? t('Hide the filters') : t('Show the filters')} aria-expanded={open} data-testid="catalog-filters-toggle" onClick={() => setOpen(!open)}>
