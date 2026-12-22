@@ -1578,3 +1578,5 @@ One Home for visitors and people (docs/architecture.md, «Public access»; mocku
 | PA-06 | Publish a folder with 3 notes inside; add a 4th afterwards | The Share dialog warns «The 3 items…»; the visitor sees all four | |
 | PA-07 | Turn public access off | Visitors are refused at once; the published items stay marked for their owners and are public again when it is turned on | |
 | PA-08 | As a member of a tenant open to visitors choose Sign out; also open the bare address of a server with one such tenant | The public Home of the tenant, with no flash of the sign-in page on the way | e2e 49 |
+| PA-09 | As a member open the Home, choose the app Tasks only in the filters | A filter «Priority» and «Done» appear with the counts of the values; ticking one narrows the list; choosing another app, or none, removes them (items saved before 1.6 appear once saved again) | |
+| PA-10 | As a visitor open the filters of the Home | No «Source», «Owner» or «Visibility» filter (only public items exist) | e2e 49 |

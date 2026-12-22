@@ -32,6 +32,9 @@ pub struct CatalogQuery {
     /// of my items: `public`, `shared` (by me), `private`
     #[serde(default)]
     pub visibility: Vec<String>,
+    /// values of the fields an app offers as filters, `field=value` (the app is chosen in `plugin`)
+    #[serde(default)]
+    pub attr: Vec<String>,
     /// changed in the last N days
     #[serde(default)]
     pub updated_days: Option<i64>,
@@ -75,6 +78,9 @@ pub struct CatalogItem {
     pub published: bool,
     /// it has a picture of its own for the card (`GET resources/<id>/thumb`)
     pub thumb: bool,
+    /// the values of the fields declared with `filter = true` (field -> value)
+    #[serde(skip)]
+    pub attrs: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -86,7 +92,11 @@ pub struct FacetValue {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Facet {
-    pub key: &'static str,
+    /// `source`, `plugin`, `kind`, `owner`, `visibility`, or `attr:<field>` for the filter of an app
+    pub key: String,
+    /// the title of the filter of an app (the others have a title of the host)
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub label: String,
     pub values: Vec<FacetValue>,
 }
 
@@ -160,12 +170,22 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
         && (skip == "visibility"
             || q.visibility.is_empty()
             || i.visibility().iter().any(|s| q.visibility.iter().any(|x| x == s)))
+        && q.attr.iter().all(|a| {
+            // several values of one field are alternatives, different fields all have to match
+            let Some((k, _)) = a.split_once('=') else { return true };
+            if skip == format!("attr:{k}") {
+                return true;
+            }
+            q.attr.iter().filter(|x| x.split_once('=').is_some_and(|(kk, _)| kk == k)).any(|x| {
+                x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| have == v))
+            })
+        })
         && q.updated_days.is_none_or(|d| i.updated_at >= now - chrono::Duration::days(d))
         && (q.size.is_empty() || size_class(i.size_bytes) == q.size)
 }
 
 fn facet(
-    key: &'static str,
+    key: &str,
     items: &[&CatalogItem],
     value: impl Fn(&CatalogItem) -> Vec<(String, String)>,
 ) -> Facet {
@@ -180,7 +200,7 @@ fn facet(
     values.sort_by(|a, b| {
         b.count.cmp(&a.count).then_with(|| a.label.to_lowercase().cmp(&b.label.to_lowercase()))
     });
-    Facet { key, values }
+    Facet { key: key.to_string(), label: String::new(), values }
 }
 
 pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog> {
@@ -263,9 +283,33 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 public: r.get(13),
                 published: r.get(14),
                 thumb: r.get(15),
+                attrs: Default::default(),
             }
         })
         .collect();
+    // the values of the fields the apps offer as filters, for the items that are here
+    if k.plugins.list().iter().any(|p| p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter))) {
+        let rows = mosaikit_db::query(
+            "select a.resource_id, a.key, a.value from core.resource_attrs a
+             join core.resources r on r.id = a.resource_id where r.tenant_id = $1",
+        )
+        .sqlite(
+            "select a.resource_id, a.key, a.value from core_resource_attrs a
+             join core_resources r on r.id = a.resource_id where r.tenant_id = ?1",
+        )
+        .bind(c.tenant.tenant_id)
+        .fetch_all(&k.db)
+        .await?;
+        let mut by: std::collections::HashMap<Uuid, Vec<(String, String)>> = Default::default();
+        for r in &rows {
+            by.entry(r.get(0)).or_default().push((r.get(1), r.get(2)));
+        }
+        for i in &mut items {
+            if let Some(list) = by.remove(&i.id) {
+                i.attrs = list.into_iter().collect();
+            }
+        }
+    }
     // a visitor does not learn who owns what
     if c.anon {
         for i in &mut items {
@@ -278,19 +322,52 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
     let facets = {
         let of = |skip: &str| items.iter().filter(|i| passes(i, q, skip, now)).collect::<Vec<_>>();
         let mut f = vec![
-            facet("source", &of("source"), |i| {
-                i.sources().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
-            }),
             facet("plugin", &of("plugin"), |i| vec![(i.plugin_id.clone(), i.plugin.clone())]),
             facet("kind", &of("kind"), |i| vec![(i.kind.clone(), i.kind.clone())]),
         ];
         if !c.anon {
+            // mine, shared with me, public: a visitor has only the last one
+            f.insert(
+                0,
+                facet("source", &of("source"), |i| {
+                    i.sources().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
+                }),
+            );
             f.push(facet("owner", &of("owner"), |i| vec![(i.owner_id.to_string(), i.owner.clone())]));
         }
         if !c.anon {
             f.push(facet("visibility", &of("visibility"), |i| {
                 i.visibility().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
             }));
+        }
+        // the filters of an app, offered once one app is chosen
+        if let [only] = q.plugin.as_slice() {
+            if let Some(p) = k.plugins.get(only) {
+                for r in &p.manifest.resources {
+                    for fd in r.fields.iter().filter(|fd| fd.filter) {
+                        let key = format!("attr:{}", fd.key);
+                        let mut x = facet(&key, &of(&key), |i| {
+                            if i.plugin_id != *only {
+                                return vec![];
+                            }
+                            i.attrs
+                                .get(&fd.key)
+                                .map(|v| {
+                                    let label = match fd.kind {
+                                        mosaikit_mskp::FieldKind::Bool => (if v == "true" { "Yes" } else { "No" }).to_string(),
+                                        _ => fd.option_labels.get(v).cloned().unwrap_or_else(|| v.clone()),
+                                    };
+                                    vec![(v.clone(), label)]
+                                })
+                                .unwrap_or_default()
+                        });
+                        x.label = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
+                        if !x.values.is_empty() {
+                            f.push(x);
+                        }
+                    }
+                }
+            }
         }
         f
     };

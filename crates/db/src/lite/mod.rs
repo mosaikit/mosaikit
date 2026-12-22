@@ -74,6 +74,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (33, "oidc_first_managers", include_str!("0033_oidc_first_managers.sql")),
     (34, "public_access", include_str!("0034_public_access.sql")),
     (35, "thumbnails", include_str!("0035_thumbnails.sql")),
+    (36, "resource_attrs", include_str!("0036_resource_attrs.sql")),
 ];
 
 /// Context of the transaction on the connection (read by `core_ctx_*()`).

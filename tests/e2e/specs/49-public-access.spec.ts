@@ -53,6 +53,12 @@ test.describe.serial('Public access', () => {
     await expect(v.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' })).toHaveCount(1)
     await expect(v.getByTestId('catalog-tile').filter({ hasText: 'Private sample note' })).toHaveCount(0)
     await expect(v.getByRole('button', { name: /person menu/ })).toHaveCount(0)
+    // PA-10: nothing to filter by source, owner or visibility when everything is public
+    await v.getByTestId('catalog-filters-toggle').click()
+    await expect(v.getByTestId('catalog-filters')).toBeVisible()
+    await expect(v.locator('[data-facet="plugin"]')).toBeVisible()
+    for (const k of ['source', 'owner', 'visibility']) await expect(v.locator(`[data-facet="${k}"]`)).toHaveCount(0)
+    await v.getByTestId('catalog-filters-toggle').click()
     // the server agrees: no write, no management
     const refused = await v.evaluate(async () => {
       const r = await Promise.all([

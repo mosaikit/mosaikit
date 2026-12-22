@@ -1,6 +1,7 @@
 //! Public access: published items are visible to everybody (also anonymous), read only, while the tenant allows it.
 
 use mosaikit_kernel::acl;
+use mosaikit_kernel::catalog::{catalog, CatalogQuery};
 use mosaikit_kernel::tenancy::{anonymous, set_settings};
 use mosaikit_kernel::testing::{start, TestKernel};
 use mosaikit_kernel::{crud, public_home, Caller, Kind};
@@ -142,7 +143,6 @@ async fn publishing_can_be_reserved_to_the_tenant_managers() {
 
 #[tokio::test]
 async fn the_catalog_is_the_same_page_for_a_visitor_and_a_person_with_other_content() {
-    use mosaikit_kernel::catalog::{catalog, CatalogQuery};
     let (t, mgr, anna, bruno) = setup().await;
     switch(&t, &mgr, true).await;
     let (anna, bruno) = (t.caller(&anna.user, "alfa").await, t.caller(&bruno.user, "alfa").await);
@@ -184,4 +184,40 @@ async fn the_catalog_is_the_same_page_for_a_visitor_and_a_person_with_other_cont
     let c = catalog(&t, &anna, &f("mine", "")).await.unwrap();
     let src = c.facets.iter().find(|f| f.key == "source").unwrap();
     assert!(src.values.iter().any(|v| v.value == "shared" && v.count == 1));
+    // a visitor has only public items: no source filter either
+    assert!(v.facets.iter().all(|f| f.key != "source"), "no source filter for a visitor");
+}
+
+#[tokio::test]
+async fn an_app_brings_filters_for_its_own_items() {
+    let t = start().await;
+    t.install("tasks").await;
+    let g = t.tenant("alfa").await;
+    let anna = t.member(&g, "anna").await;
+    let anna = t.home(&anna).await;
+    const TASKS: &str = "com.mosaikit.tasks";
+    for (title, priority) in [("a", "high"), ("b", "high"), ("c", "low")] {
+        let v = json!({ "title": title, "priority": priority });
+        crud::create(&t, &anna, TASKS, "tasks", v.as_object().unwrap(), None).await.unwrap();
+    }
+    let q = |plugin: &[&str], attr: &[&str]| CatalogQuery {
+        plugin: plugin.iter().map(|x| x.to_string()).collect(),
+        attr: attr.iter().map(|x| x.to_string()).collect(),
+        ..Default::default()
+    };
+    // the filters of an app appear once that app is chosen, with the count of every value
+    assert!(catalog(&t, &anna, &q(&[], &[])).await.unwrap().facets.iter().all(|f| !f.key.starts_with("attr:")));
+    let c = catalog(&t, &anna, &q(&[TASKS], &[])).await.unwrap();
+    let p = c.facets.iter().find(|f| f.key == "attr:priority").expect("priority filter");
+    assert_eq!(p.label, "Priority");
+    let counts: Vec<_> = p.values.iter().map(|v| (v.value.as_str(), v.count)).collect();
+    assert_eq!(counts, [("high", 2), ("low", 1)]);
+    // choosing a value narrows the list; the counts of that filter stay
+    let c = catalog(&t, &anna, &q(&[TASKS], &["priority=high"])).await.unwrap();
+    assert_eq!(c.total, 2);
+    let p = c.facets.iter().find(|f| f.key == "attr:priority").unwrap();
+    assert_eq!(p.values.len(), 2);
+    // two apps chosen: no filter of an app
+    let c = catalog(&t, &anna, &q(&[TASKS, NOTES], &[])).await.unwrap();
+    assert!(c.facets.iter().all(|f| !f.key.starts_with("attr:")));
 }

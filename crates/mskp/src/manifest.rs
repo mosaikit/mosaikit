@@ -315,6 +315,7 @@ impl ExtFieldDecl {
             // values of an extension live in the kernel, not in the search text of the base plugin
             search: Some(false),
             references: None,
+            filter: false,
         }
     }
 }
@@ -810,6 +811,10 @@ pub struct FieldDecl {
     /// trash and comes back keeps the relation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub references: Option<String>,
+    /// Offered as a filter of this app on the Home (a choice or a yes/no field): the Home lists the values in
+    /// use with their count when the app is chosen in the filters. Not for the other kinds.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub filter: bool,
 }
 
 impl FieldDecl {
@@ -1273,6 +1278,12 @@ impl Manifest {
         }
         for r in &self.resources {
             for f in &r.fields {
+                if f.filter && !matches!(f.kind, FieldKind::Choice | FieldKind::Bool) {
+                    return bad(format!(
+                        "the field '{}.{}' with `filter` must be a choice or a yes/no field",
+                        r.name, f.key
+                    ));
+                }
                 if let Some(to) = &f.references {
                     if f.kind != FieldKind::Text {
                         return bad(format!(
