@@ -52,6 +52,11 @@ test.describe.serial('Public access', () => {
     await expect(m.getByTestId('details-unpublish')).toBeVisible()
     await m.getByTestId('details-close').click()
     await expect(m.getByTestId('item-details')).toHaveCount(0)
+    // a click outside the panel closes it
+    await m.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' }).first().getByRole('link').first().click()
+    await expect(m.getByTestId('item-details')).toBeVisible()
+    await m.getByTestId('catalog-hero').click({ position: { x: 5, y: 5 } })
+    await expect(m.getByTestId('item-details')).toHaveCount(0)
 
     // PA-03: the visitor sees the same Home with the public item only, a Sign in button and no person menu
     const v = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
