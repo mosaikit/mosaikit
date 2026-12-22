@@ -2,7 +2,7 @@
 // metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
 // owner, publish it on the Home or take it off.
 import { Globe, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { errText } from '../api.ts'
 import type { HomeCatalogItem } from '../types.ts'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,18 @@ const enc = encodeURIComponent
 export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
   const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
   const [edit, setEdit] = useState(false)
+  const panel = useRef<HTMLElement>(null)
+  // a click outside the panel closes it (not while the metadata dialog is open, nor on dialogs, menus and messages)
+  useEffect(() => {
+    if (edit) return
+    const away = (e: PointerEvent) => {
+      const el = e.target as Element | null
+      if (!el || panel.current?.contains(el) || el.closest('[role="dialog"], [role="menu"], [data-sonner-toast], [data-radix-popper-content-wrapper]')) return
+      onClose()
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [edit, onClose])
   const owner = !anonymous && item.mine
   const canPublish = owner && item.level === 'manage' && publishing && !item.published
   const fields = q.data?.profile.fields ?? []
@@ -41,6 +53,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
   const plugin = rows('plugin')
   return (
     <aside
+      ref={panel}
       className="absolute inset-y-0 right-0 z-20 flex w-(--pw) max-w-full flex-col border-l bg-card shadow-2xl max-[820px]:w-full"
       style={{ '--pw': `${width}px` } as React.CSSProperties}
       aria-label={t('Details')}
