@@ -1008,7 +1008,10 @@ async fn catalog(
         owner,
         source: list("source"),
         visibility: list("visibility"),
-        attr: q.get("attr").map(|v| v.split('|').map(str::trim).filter(|x| x.contains('=')).map(String::from).collect()).unwrap_or_default(),
+        attr: q
+            .get("attr")
+            .map(|v| v.split('|').map(str::trim).filter(|x| x.contains('=')).map(String::from).collect())
+            .unwrap_or_default(),
         updated_days: num("updated_days"),
         size: q.get("size").cloned().unwrap_or_default(),
         sort: q.get("sort").cloned().unwrap_or_default(),

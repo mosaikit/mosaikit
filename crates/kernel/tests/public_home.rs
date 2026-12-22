@@ -206,7 +206,12 @@ async fn an_app_brings_filters_for_its_own_items() {
         ..Default::default()
     };
     // the filters of an app appear once that app is chosen, with the count of every value
-    assert!(catalog(&t, &anna, &q(&[], &[])).await.unwrap().facets.iter().all(|f| !f.key.starts_with("attr:")));
+    assert!(catalog(&t, &anna, &q(&[], &[]))
+        .await
+        .unwrap()
+        .facets
+        .iter()
+        .all(|f| !f.key.starts_with("attr:")));
     let c = catalog(&t, &anna, &q(&[TASKS], &[])).await.unwrap();
     let p = c.facets.iter().find(|f| f.key == "attr:priority").expect("priority filter");
     assert_eq!(p.label, "Priority");

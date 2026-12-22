@@ -176,19 +176,16 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
             if skip == format!("attr:{k}") {
                 return true;
             }
-            q.attr.iter().filter(|x| x.split_once('=').is_some_and(|(kk, _)| kk == k)).any(|x| {
-                x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| have == v))
-            })
+            q.attr
+                .iter()
+                .filter(|x| x.split_once('=').is_some_and(|(kk, _)| kk == k))
+                .any(|x| x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| have == v)))
         })
         && q.updated_days.is_none_or(|d| i.updated_at >= now - chrono::Duration::days(d))
         && (q.size.is_empty() || size_class(i.size_bytes) == q.size)
 }
 
-fn facet(
-    key: &str,
-    items: &[&CatalogItem],
-    value: impl Fn(&CatalogItem) -> Vec<(String, String)>,
-) -> Facet {
+fn facet(key: &str, items: &[&CatalogItem], value: impl Fn(&CatalogItem) -> Vec<(String, String)>) -> Facet {
     let mut map: std::collections::BTreeMap<String, (String, i64)> = Default::default();
     for i in items {
         for (v, l) in value(i) {
@@ -288,7 +285,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         })
         .collect();
     // the values of the fields the apps offer as filters, for the items that are here
-    if k.plugins.list().iter().any(|p| p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter))) {
+    if k.plugins.list().iter().any(|p| p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter)))
+    {
         let rows = mosaikit_db::query(
             "select a.resource_id, a.key, a.value from core.resource_attrs a
              join core.resources r on r.id = a.resource_id where r.tenant_id = $1",
@@ -354,7 +352,9 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                 .get(&fd.key)
                                 .map(|v| {
                                     let label = match fd.kind {
-                                        mosaikit_mskp::FieldKind::Bool => (if v == "true" { "Yes" } else { "No" }).to_string(),
+                                        mosaikit_mskp::FieldKind::Bool => {
+                                            (if v == "true" { "Yes" } else { "No" }).to_string()
+                                        }
                                         _ => fd.option_labels.get(v).cloned().unwrap_or_else(|| v.clone()),
                                     };
                                     vec![(v.clone(), label)]

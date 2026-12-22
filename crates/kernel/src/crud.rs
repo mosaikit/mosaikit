@@ -534,7 +534,10 @@ async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
         return;
     }
     let r = async {
-        mosaikit_db::query("delete from core.resource_attrs where resource_id = $1").bind(id).execute(&k.db).await?;
+        mosaikit_db::query("delete from core.resource_attrs where resource_id = $1")
+            .bind(id)
+            .execute(&k.db)
+            .await?;
         for f in fields {
             let text = match v.get(&f.key) {
                 Some(Value::String(s)) if !s.is_empty() => s.clone(),
@@ -542,12 +545,14 @@ async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
                 Some(Value::Number(n)) => n.to_string(),
                 _ => continue,
             };
-            mosaikit_db::query("insert into core.resource_attrs (resource_id, key, value) values ($1, $2, $3)")
-                .bind(id)
-                .bind(f.key.as_str())
-                .bind(text)
-                .execute(&k.db)
-                .await?;
+            mosaikit_db::query(
+                "insert into core.resource_attrs (resource_id, key, value) values ($1, $2, $3)",
+            )
+            .bind(id)
+            .bind(f.key.as_str())
+            .bind(text)
+            .execute(&k.db)
+            .await?;
         }
         Ok::<_, mosaikit_db::DbError>(())
     }
