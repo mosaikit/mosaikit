@@ -8,7 +8,12 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { api, errText } from '../api.ts'
 import type { TenantContext } from '../types.ts'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { StateBadge } from './ReviewState.tsx'
+import type { PublicationRequest } from './publication.ts'
+import { fmtDate } from '../api.ts'
 import { useApi } from './core.ts'
 import { t } from './i18n.ts'
 
@@ -19,6 +24,10 @@ interface State {
   enabled: boolean
   can_publish: boolean
   inside: number
+  /** a reviewer decides before the item goes on the Home */
+  review_required?: boolean
+  /** the latest request of the item */
+  review?: PublicationRequest | null
 }
 
 export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantContext; resourceId: string }) {
@@ -32,8 +41,8 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
   async function toggle(on: boolean) {
     setBusy(true)
     try {
-      await api(on ? 'PUT' : 'DELETE', url)
-      toast.success(on ? t('Published on the home') : t('Removed from the home'))
+      const r = await api<{ status?: 'published' | 'requested' }>(on ? 'PUT' : 'DELETE', url)
+      toast.success(on ? (r?.status === 'requested' ? t('Asked for review') : t('Published on the home')) : t('Removed from the home'))
       void qc.invalidateQueries({ queryKey: ['public-state', resourceId] })
       refresh()
     } catch (e) {
@@ -43,6 +52,10 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
     }
   }
   if (!s) return null
+  const rv = s.review ?? null
+  const asking = !s.published && !!s.review_required
+  const waiting = !s.published && rv?.state === 'requested'
+  const changing = s.published && rv?.state === 'requested' && rv.request_type === 'change'
   const reason = !s.enabled
     ? t('Public access is turned off for this tenant (Tenant settings › Public access).')
     : !s.can_publish && !s.published
@@ -57,12 +70,41 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
         {t('Anyone, listed in the Home')}
       </h3>
       <label className="flex items-start gap-3 text-sm">
-        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled} onCheckedChange={(v) => void toggle(v)} aria-label={t('Anyone, listed in the Home')} data-testid="public-home-switch" />
+        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled || waiting} onCheckedChange={(v) => void toggle(v)} aria-label={t('Anyone, listed in the Home')} data-testid="public-home-switch" />
         <span className="grid gap-0.5">
           <span>{t('Anybody, also without signing in, finds it listed on the Home and can read it. It is not the public link: the link stays a secret address and is never listed.')}</span>
+          {asking && <span className="text-xs text-muted-foreground">{t('A reviewer decides before it goes on the Home: switching it on asks for their approval.')}</span>}
           {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
         </span>
       </label>
+      {rv && (waiting || (!s.published && rv.state === 'refused') || (s.published && rv.state === 'approved')) && (
+        <div className="grid gap-1.5 rounded-md border p-2 text-xs" data-testid="public-home-review">
+          <span className="flex flex-wrap items-center gap-2">
+            <StateBadge state={rv.state} />
+            <span className="text-muted-foreground">{fmtDate(rv.decided_at ?? rv.created_at)}</span>
+            {waiting && (
+              <Button size="sm" variant="outline" className="ml-auto" disabled={busy} data-testid="public-home-takeback" onClick={() => void toggle(false)}>
+                {t('Take back the request')}
+              </Button>
+            )}
+          </span>
+          {rv.state === 'refused' && (
+            <span>
+              {rv.reason ? t('Refused: {reason}', { reason: rv.reason }) : t('Refused.')} {t('You can change the item and ask again.')}
+            </span>
+          )}
+          {rv.state === 'approved' && <span>{t('Approved by {name}.', { name: rv.decided_by ?? '' })}</span>}
+          {waiting && <span className="text-muted-foreground">{t('Waiting for a reviewer.')}</span>}
+        </div>
+      )}
+      {changing && (
+        <p role="note" className="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs" data-testid="public-home-changed">
+          <Badge variant="outline" className="font-normal">
+            {t('Requested')}
+          </Badge>
+          {t('Changed since it was approved: waiting for a reviewer; stays public meanwhile.')}
+        </p>
+      )}
       {!s.published && s.can_publish && s.inside > 0 && (
         <p role="note" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs" data-testid="public-home-inside">
           {t('It is a folder with {n} items. They become public too, and so will everything added to it later.', { n: s.inside })}

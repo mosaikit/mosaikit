@@ -16,6 +16,7 @@ import { fmtNumber, t } from './i18n.ts'
 import { Empty, Loading } from './kit.tsx'
 import { AreaChart, DayBars, Heatmap, SegmentBar } from './OverviewKit.tsx'
 import { to } from './router.ts'
+import { usePublicationSummary } from './publication.ts'
 import { about, describe } from './logtext.ts'
 import { useNoteList } from './notes.ts'
 import { NoteRow } from './notifications.tsx'
@@ -242,6 +243,20 @@ export function WaitingWidget({ slug, publicLinks }: { slug: string; publicLinks
         </>
       )}
     </Widget>
+  )
+}
+
+/** A reviewer is told that publications wait for a decision (nothing for anybody else, or when none waits). */
+export function ReviewsBox({ slug }: { slug: string }) {
+  const s = usePublicationSummary(slug).data
+  if (!s?.review_on || !s.is_reviewer || !s.pending) return null
+  return (
+    <div data-testid="ov-reviews" className="flex items-center gap-3 rounded-lg border border-warn/40 bg-warn/5 px-4 py-3 text-sm @xl:col-span-2 @4xl:col-span-3">
+      <span className="min-w-0 flex-1">{t('Publications waiting for review: {n}', { n: s.pending })}</span>
+      <Button variant="outline" size="sm" asChild>
+        <a href={to.tenant(slug, 'reviews')}>{t('Review')}</a>
+      </Button>
+    </div>
   )
 }
 

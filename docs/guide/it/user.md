@@ -118,6 +118,15 @@ Le persone fuori dall'organizzazione devono prima essere invitate dal Tenant Man
 
 La persona con cui condividi riceve una notifica con il link all'elemento.
 
+## Revisione delle pubblicazioni
+
+Se i Tenant Manager hanno acceso **Rivedi le pubblicazioni prima che vadano nella Home** (Impostazioni dell'organizzazione › Condivisione), attivare **Chiunque, elencato nella Home** non pubblica subito l'elemento: **lo chiede a un revisore**. L'elemento resta privato e la finestra di condivisione mostra **Richiesto**; **Ritira la richiesta** la annulla.
+
+- Un revisore trova le richieste in **Revisioni** (la voce indica quante sono in attesa). Ognuna dice cos'è, chi l'ha chiesta e cosa diventa pubblico. **Approva** mette l'elemento nella Home; **Rifiuta** richiede un motivo, che l'autore legge nella finestra di condivisione e può correggere prima di chiedere di nuovo.
+- I Tenant Manager rivedono sempre. Possono aggiungere persone e gruppi come revisori e scegliere se l'autore può decidere la propria richiesta (di default deve farlo un altro revisore).
+- Un elemento approvato e poi modificato resta pubblico, e una nuova richiesta segnata **Modificato dopo l'approvazione** attende un revisore.
+- **Decise** elenca tutto ciò che è stato deciso, con chi, quando e perché. I Tenant Manager vedono anche **Tutto il pubblicato**, dove un elemento si può togliere in via eccezionale. Chi non è revisore vede solo **Le mie richieste**.
+
 ## Chiedere l'accesso a un elemento
 
 Se apri l'indirizzo di un elemento che non puoi vedere, la pagina dice **Non puoi vedere questo elemento**.

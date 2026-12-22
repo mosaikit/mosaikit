@@ -141,13 +141,14 @@ export function PageHeader({ title, section: own, sub, crumbs, badge, lead, bar,
 }
 
 /** Horizontal tabs of the detail of an object (person, group, tenant, plugin). */
-export function Tabs({ tabs, current, href }: { tabs: { id: string; label: string; count?: number }[]; current: string; href: (id: string) => string }) {
+export function Tabs({ tabs, current, href }: { tabs: { id: string; label: string; count?: number; testid?: string }[]; current: string; href: (id: string) => string }) {
   return (
     <nav aria-label={t('Tabs')} className="msk-tabs sticky top-[calc(var(--msk-top)+var(--msk-head))] z-[9] flex gap-1 overflow-x-auto border-b bg-background px-6 max-[620px]:px-4">
       {tabs.map((t) => (
         <a
           key={t.id}
           href={href(t.id)}
+          data-testid={t.testid}
           aria-current={t.id === current ? 'page' : undefined}
           className={cn(
             'msk-tab relative flex h-10 shrink-0 items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground',

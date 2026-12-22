@@ -10,6 +10,7 @@ import PluginFrame from '../../components/PluginFrame.tsx'
 import { UiContext, useUi, type PickedPrincipal, type PickOptions, type SharePre, type Ui } from '../../ui-context.ts'
 import ShareDialog from '../ShareDialog.tsx'
 import PrincipalPicker from '../PrincipalPicker.tsx'
+import ReviewSettings from '../ReviewSettings.tsx'
 import CatalogHome from '../Catalog.tsx'
 import { SharedByMeSection } from './history.tsx'
 import type { AccessRequest, Group, HomeItem, ResourceStat, Invitation, LinkInfo, Member, Overview, Profile, ResetLink, ResourceRow, Revoked, Session, PublishedItem, TenantContext, TenantKpi, TenantSettings } from '../../types.ts'
@@ -40,7 +41,7 @@ import { LinkDialog, ProfilesSection, RequestsTable } from './people.tsx'
 import { AppShortcuts, Hero, HeroLink, KpiCard, WeekStrip } from '../OverviewKit.tsx'
 import { greeting, perDay } from '../overviewdata.ts'
 import { HBars } from '../Charts.tsx'
-import { ActivityWidget, KpiRow, NotesWidget, PeopleWidget, WaitingWidget, Widget, WidgetGrid } from '../Overview.tsx'
+import { ActivityWidget, KpiRow, NotesWidget, PeopleWidget, ReviewsBox, WaitingWidget, Widget, WidgetGrid } from '../Overview.tsx'
 import { describe } from '../logtext.ts'
 import { BulkBar, FilterColumn, ListPage, type FacetGroup } from '../listkit.tsx'
 import { ListTable } from '../ListTable.tsx'
@@ -230,6 +231,7 @@ function TenantDashboard({ session, slug }: { session: Session; slug: string }) 
           </Empty>
         )}
         <WidgetGrid>
+          <ReviewsBox slug={slug} />
           {manager && d?.tenant && (
             <>
               <KpiRow>
@@ -1791,7 +1793,7 @@ export function TenantSettingsPage({ session, slug, section }: { session: Sessio
 }
 
 /** The items published on the Home: search, app filter, pager, and the exception of removing one (with a reason). */
-function PublishedItems({ slug }: { slug: string }) {
+export function PublishedItems({ slug }: { slug: string }) {
   const [q, setQ] = useState('')
   const dq = useDeferredValue(q)
   const [plugin, setPlugin] = useState('')
@@ -1995,6 +1997,7 @@ function Policy({ slug }: { slug: string }) {
           </label>
         </CardContent>
       </Card>
+      <ReviewSettings slug={slug} s={s} setV={setV} />
       {!dirty && s.public_access_enabled && <PublishedItems slug={slug} />}
       <SaveBar dirty={dirty} busy={save.isPending} onSave={() => v && save.mutate(v, { onSuccess: () => setV(null) })} onCancel={() => setV(null)} />
     </div>

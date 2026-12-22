@@ -115,6 +115,15 @@ People outside the tenant must first be invited by the Tenant Manager.
 
 The person you share with gets a notification with a link to the item.
 
+## Review of publications
+
+If the Tenant Managers turned on **Review publications before they go on the Home** (Tenant settings › Sharing), switching on **Anyone, listed in the Home** does not publish the item at once: it **asks a reviewer**. The item stays private and its share dialog shows **Requested**; **Take back the request** cancels it.
+
+- A reviewer finds the requests in **Reviews** (the entry shows how many wait). Each one says what it is, who asked and what becomes public. **Approve** puts the item on the Home; **Refuse** needs a reason, which the author reads in the share dialog and may fix before asking again.
+- Tenant Managers always review. They may add people and groups as reviewers, and choose whether the author may decide their own request (by default another reviewer must).
+- An approved item that is changed afterwards stays public, and a new request marked **Changed since it was approved** waits for a reviewer.
+- **Decided** lists everything decided, with who, when and why. Tenant Managers also see **All published**, where an item can be removed as an exception. A person who is not a reviewer sees **My requests** only.
+
 ## Asking for access to an item
 
 If you open the address of an item you cannot see, the page says **You cannot see this item**.
