@@ -27,6 +27,7 @@ mod schedule_api;
 mod shell_api;
 mod ui;
 mod untrusted;
+mod visitors;
 
 use std::sync::Arc;
 
@@ -67,7 +68,11 @@ impl IntoResponse for ApiError {
         if let Some(c) = &self.0.plugin_code {
             body["plugin_code"] = serde_json::json!(c);
         }
-        (status, axum::Json(body)).into_response()
+        let mut res = (status, axum::Json(body)).into_response();
+        if matches!(self.0.kind, Kind::TooMany) {
+            res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("60"));
+        }
+        res
     }
 }
 

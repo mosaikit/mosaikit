@@ -141,7 +141,16 @@ impl FromRequestParts<AppState> for MaybeTenant {
             return Err(ApiError(denied.unwrap_or_else(|| Error::unauthorized("sign-in required"))));
         }
         match tenancy::anonymous(&state.k, &slug).await {
-            Ok(c) => Ok(MaybeTenant(c)),
+            Ok(c) => {
+                // a visitor is counted: per address and per minute (`visitor_rate_per_minute`)
+                let Ok(ClientIp(ip)) = ClientIp::from_request_parts(parts, state).await;
+                if let Err(wait) = crate::visitors::admit(&ip, state.k.cfg.visitor_rate_per_minute) {
+                    return Err(Error::new(Kind::TooMany, format!("too many requests: try again in {wait} seconds"))
+                        .with_code("visitor_rate_limit")
+                        .into());
+                }
+                Ok(MaybeTenant(c))
+            }
             Err(e) => Err(denied.unwrap_or(e).into()),
         }
     }

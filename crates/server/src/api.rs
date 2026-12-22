@@ -1100,8 +1100,9 @@ async fn resource_thumb(
 async fn catalog(
     State(s): State<AppState>,
     MaybeTenant(c): MaybeTenant,
+    headers: HeaderMap,
     Query(q): Query<HashMap<String, String>>,
-) -> ApiResult<Json<Value>> {
+) -> ApiResult<Response> {
     let list = |k: &str| -> Vec<String> {
         q.get(k)
             .map(|v| v.split(',').map(str::trim).filter(|x| !x.is_empty()).map(String::from).collect())
@@ -1135,7 +1136,33 @@ async fn catalog(
         offset: num("offset").unwrap_or(0),
         limit: num("limit").unwrap_or(0),
     };
-    Ok(Json(json!(mosaikit_kernel::catalog::catalog(&s.k, &c, &query).await?)))
+    let body = serde_json::to_vec(&json!(mosaikit_kernel::catalog::catalog(&s.k, &c, &query).await?))
+        .map_err(|e| mosaikit_kernel::Error::internal(e.to_string()))?;
+    Ok(cached_json(&headers, body, c.anon))
+}
+
+/// A JSON answer with an `ETag` (a hash of the body) and `Cache-Control`: a visitor's answer may be kept for half a
+/// minute by the browser and by a proxy (it is the same for everybody), a person's is private and revalidated at once.
+/// A request with the same `If-None-Match` gets 304 and no body.
+fn cached_json(req: &HeaderMap, body: Vec<u8>, public: bool) -> Response {
+    use sha2::{Digest, Sha256};
+    let etag = format!("\"{}\"", hex::encode(&Sha256::digest(&body)[..12]));
+    let control = if public { "public, max-age=30" } else { "private, no-cache" };
+    let same = req
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.split(',').any(|x| x.trim().trim_start_matches("W/") == etag));
+    let mut res = if same { StatusCode::NOT_MODIFIED.into_response() } else { (StatusCode::OK, body).into_response() };
+    let h = res.headers_mut();
+    if !same {
+        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    }
+    if let Ok(v) = HeaderValue::from_str(&etag) {
+        h.insert(header::ETAG, v);
+    }
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static(control));
+    h.insert(header::VARY, HeaderValue::from_static("Cookie, Accept-Language"));
+    res
 }
 
 async fn resource_grants(

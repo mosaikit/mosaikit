@@ -95,6 +95,10 @@ pub struct Config {
     /// trust the X-Forwarded-For header (only behind a reverse proxy)
     #[serde(default)]
     pub trust_proxy: bool,
+    /// requests per minute and per address that visitors (people who are not signed in) may make to the public
+    /// routes of a tenant; 0 turns the limit off
+    #[serde(default = "d_visitor_rate")]
+    pub visitor_rate_per_minute: u32,
     #[serde(default)]
     pub database: DatabaseConfig,
     #[serde(default)]
@@ -246,6 +250,9 @@ fn d_data_dir() -> PathBuf {
 }
 fn d_session_hours() -> i64 {
     12
+}
+fn d_visitor_rate() -> u32 {
+    300
 }
 fn d_admin_totp() -> bool {
     true
@@ -403,6 +410,7 @@ impl Config {
                 }
                 "MOSAIKIT_PREINSTALL" => self.preinstall = truthy(&v),
                 "MOSAIKIT_TRUST_PROXY" => self.trust_proxy = truthy(&v),
+                "MOSAIKIT_VISITOR_RATE" => self.visitor_rate_per_minute = v.trim().parse().unwrap_or(self.visitor_rate_per_minute),
                 "MOSAIKIT_OPEN_BROWSER" => self.open_browser = truthy(&v),
                 "MOSAIKIT_ADMIN_TOTP" => self.admin_totp = truthy(&v),
                 "MOSAIKIT_SECRET_KEY" => self.secret_key = Some(v).filter(|s| !s.is_empty()),

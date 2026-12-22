@@ -775,6 +775,56 @@ async fn fonts_and_theme_of_the_distribution() {
 }
 
 #[tokio::test]
+async fn the_catalog_for_visitors_is_cacheable_and_visitors_have_a_limit() {
+    let a = App::with(start_with(|c| c.visitor_rate_per_minute = 5).await);
+    let admin = a.admin().await;
+    let r = a
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/admin/tenants",
+            Some(json!({ "slug": "alfa", "name": "Alfa", "manager_username": "gestore", "manager_email": "g@example.org", "manager_password": PASSWORD })),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let g = a.login("alfa", "gestore", PASSWORD).await;
+    let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
+    s["public_access_enabled"] = json!(true);
+    assert_eq!(a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status, StatusCode::OK);
+
+    // a person: private, revalidated, with a validator
+    let r = a.call(Some(&g), Method::GET, "/api/t/alfa/catalog", None).await;
+    assert_eq!((r.status, r.header(header::CACHE_CONTROL).as_str()), (StatusCode::OK, "private, no-cache"));
+    assert!(!r.header(header::ETAG).is_empty());
+
+    // a visitor: public for half a minute; the same validator gets 304 and no body
+    let r = a.call(None, Method::GET, "/api/t/alfa/catalog", None).await;
+    assert_eq!((r.status, r.header(header::CACHE_CONTROL).as_str()), (StatusCode::OK, "public, max-age=30"));
+    let etag = r.header(header::ETAG);
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri("/api/t/alfa/catalog")
+        .header(header::IF_NONE_MATCH, &etag)
+        .body(Body::empty())
+        .unwrap();
+    let r = send(&a.app, req).await;
+    assert_eq!(r.status, StatusCode::NOT_MODIFIED);
+    assert!(r.body.is_empty());
+
+    // visitors are counted (2 of the 5 so far); the 6th request in the minute is refused with a wait
+    for _ in 0..3 {
+        assert_eq!(a.call(None, Method::GET, "/api/t/alfa/catalog", None).await.status, StatusCode::OK);
+    }
+    let r = a.call(None, Method::GET, "/api/t/alfa/catalog", None).await;
+    assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::TOO_MANY_REQUESTS, Some("visitor_rate_limit")));
+    assert_eq!(r.header(header::RETRY_AFTER), "60");
+    // a signed-in person is not counted
+    for _ in 0..8 {
+        assert_eq!(a.call(Some(&g), Method::GET, "/api/t/alfa/catalog", None).await.status, StatusCode::OK);
+    }
+}
+
+#[tokio::test]
 async fn administrator_sign_in_with_second_factor() {
     use mosaikit_kernel::totp;
     let a = App::with(start_with(|c| c.admin_totp = true).await);

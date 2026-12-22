@@ -769,6 +769,15 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
 
 **Metadata sheet.** `core.resource_metadata` keeps one JSON sheet per item (base profile: description, keywords, licence, contact, created, updated, language, bbox; plus the fields of `[[metadata]]` of the plugin), checked with the field rules of resources (`crud::coerce_fields`). `core.resource_metadata_published` holds the public version with a version number: a copy of the sheet taken in `public_home::insert_public` and when a `change` request is approved, removed when the item leaves the Home. A visitor reads only that copy; a change of the sheet of a public item is public at once, or opens a `change` request when the tenant reviews that kind. `required` plugin fields are checked in `publication_review::check_can_publish` (`metadata_incomplete`).
 
+- **Traffic of visitors.** The catalog answers with an `ETag` (a hash of the body) and `Cache-Control`: for a
+  visitor `public, max-age=30` (the answer is the same for everybody, so a browser or a proxy may keep it for half a
+  minute), for a person `private, no-cache`; a request with the same `If-None-Match` gets 304 and no body. Visitors
+  are counted per address and per minute (`visitor_rate_per_minute` in the configuration, `MOSAIKIT_VISITOR_RATE`,
+  default 300, 0 = off): past it the answer is 429 with code `visitor_rate_limit` and `Retry-After`. Signed-in
+  people are not counted. The count is in the memory of the process; behind a proxy turn on `trust_proxy` so the
+  address is the client's. Paid keys are never spent for a visitor (the AI assistant and the MCP routes need a
+  session).
+
 ## 6. KPIs
 
 **Kernel KPIs** (always available): resources per plugin and kind, bytes
