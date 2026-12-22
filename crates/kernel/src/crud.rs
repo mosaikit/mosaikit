@@ -463,10 +463,10 @@ pub fn coerce(d: &ResourceDecl, input: &Values, base: Option<&Values>) -> Result
             (FieldKind::Tags, Value::String(s)) => {
                 // a text is a list written with commas
                 tags_of(&s.split(',').map(|x| Value::String(x.to_string())).collect::<Vec<_>>())
-                    .map_err(&bad)?
+                    .map_err(bad)?
             }
-            (FieldKind::Tags, Value::Array(a)) => tags_of(&a).map_err(&bad)?,
-            (FieldKind::Bbox, Value::Array(a)) => bbox_of(&a).map_err(&bad)?,
+            (FieldKind::Tags, Value::Array(a)) => tags_of(&a).map_err(bad)?,
+            (FieldKind::Bbox, Value::Array(a)) => bbox_of(&a).map_err(bad)?,
             _ => return Err(bad("invalid type")),
         };
         out.insert(f.key.clone(), v);
