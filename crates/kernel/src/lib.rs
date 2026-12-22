@@ -42,6 +42,7 @@ pub mod plugins;
 pub mod product;
 pub mod profiles;
 pub mod public_home;
+pub mod publication_review;
 pub mod quotas;
 pub mod realtime;
 pub mod resource_list;
@@ -143,6 +144,17 @@ pub struct TenantSettings {
     /// Only the Tenant Managers may publish on the Home (otherwise anyone with the manage level on the item).
     #[serde(default)]
     pub public_publish_managers_only: bool,
+    /// Publishing on the Home needs the decision of a reviewer (a Tenant Manager or a person or group that holds
+    /// the permission to review publications). Off by default.
+    #[serde(default)]
+    pub publication_review_required: bool,
+    /// Per kind (`plugin_id/kind`) override of `publication_review_required`: `true` asks for review, `false`
+    /// publishes directly.
+    #[serde(default)]
+    pub publication_review_kinds: std::collections::BTreeMap<String, bool>,
+    /// The author of a request may decide it too (off by default: four eyes).
+    #[serde(default)]
+    pub publication_review_self: bool,
 }
 
 fn yes() -> bool {

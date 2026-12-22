@@ -758,6 +758,8 @@ pub async fn update(
     set_due(k, d, id, &values).await;
     set_thumb(k, d, id, &values).await;
     set_attrs(k, d, id, &values).await;
+    // a published item that changes asks the reviewers to confirm (the review is on for its type)
+    crate::publication_review::changed(k, c, id, &p.id, &d.name).await;
     events::record(
         k,
         Some(c.tenant.tenant_id),
