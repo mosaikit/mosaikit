@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import BboxMap, { type Box } from './BboxMap.tsx'
 import { useApi } from './core.ts'
 import { t } from './i18n.ts'
-import { Loading } from './kit.tsx'
+import { Empty, Loading } from './kit.tsx'
 import { setPublic } from './setpublic.ts'
 import { displayValue, type MetaSheet } from './metadataform.ts'
 import MetadataSheet from './MetadataSheet.tsx'
@@ -95,7 +95,21 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             )}
             {plugin.length > 0 && <h3 className="mt-1 text-sm font-semibold">{t('Fields of the app')}</h3>}
             {plugin.map(row)}
-            {base.length + plugin.length === 0 && !box && <p className="text-sm text-muted-foreground">{t('Nothing to show yet.')}</p>}
+            {base.length + plugin.length === 0 && !box && (
+              <Empty
+                art="documents"
+                title={t('No details yet')}
+                actions={
+                  q.data?.can_edit && (
+                    <Button size="sm" onClick={() => setEdit(true)}>
+                      {t('Metadata')}
+                    </Button>
+                  )
+                }
+              >
+                {t('This item has no description, keywords or area yet.')}
+              </Empty>
+            )}
           </>
         )}
       </div>

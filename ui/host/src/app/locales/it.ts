@@ -2512,4 +2512,6 @@ export const IT: Record<string, string> = {
   'Words separated by commas': 'Parole separate da virgole',
   'Nothing to show yet.': 'Ancora nulla da mostrare.',
   'Go to the item': 'Vai all\'elemento',
+  'No details yet': 'Ancora nessun dettaglio',
+  'This item has no description, keywords or area yet.': 'Questo elemento non ha ancora descrizione, parole chiave o area.',
 }
