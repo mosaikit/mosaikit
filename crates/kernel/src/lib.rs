@@ -155,6 +155,10 @@ pub struct TenantSettings {
     /// The author of a request may decide it too (off by default: four eyes).
     #[serde(default)]
     pub publication_review_self: bool,
+    /// The organization is listed on the sign-in page and in the tenant picker when the product lists only the
+    /// tenants that chose it (`[brand] tenant_directory = "opt_in"`).
+    #[serde(default)]
+    pub directory_listed: bool,
 }
 
 fn yes() -> bool {

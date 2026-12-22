@@ -103,6 +103,55 @@ async fn brand_file(s: &AppState, which: &str) -> Response {
     res
 }
 
+/// The tenant picker of the landing page (`<mosaikit-tenant-picker>`).
+const PICKER_JS: &str = include_str!("picker.js");
+
+/// The landing page of the product (`[brand] landing`) and its folder, when there are two or more tenants.
+async fn landing(s: &AppState, path: &str) -> Option<Response> {
+    let page = s.k.brand.landing.as_ref()?;
+    let dir = s.k.brand.dir.as_ref()?;
+    if path == "picker.js" {
+        let mut res = PICKER_JS.to_string().into_response();
+        let h = res.headers_mut();
+        h.insert(header::CONTENT_TYPE, HeaderValue::from_static("text/javascript; charset=utf-8"));
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=300"));
+        return Some(res);
+    }
+    let file = if let Some(rest) = path.strip_prefix("landing/") {
+        // files of the folder `landing/` of the brand: plain names, no way out of it
+        if rest.is_empty() || !rest.split('/').all(|p| !p.is_empty() && !p.starts_with('.')) {
+            return Some(StatusCode::NOT_FOUND.into_response());
+        }
+        dir.join("landing").join(rest)
+    } else if path.is_empty() || path == "index.html" {
+        // one tenant: no landing, the address leads to it
+        match mosaikit_kernel::tenancy::active_tenants(&s.k).await {
+            Ok(1) => return None,
+            _ => dir.join(page),
+        }
+    } else {
+        return None;
+    };
+    let Ok(data) = std::fs::read(&file) else { return Some(StatusCode::NOT_FOUND.into_response()) };
+    let mime = mime_guess::from_path(&file).first_or_octet_stream();
+    let mut res = data.into_response();
+    let h = res.headers_mut();
+    if let Ok(v) = HeaderValue::from_str(mime.as_ref()) {
+        h.insert(header::CONTENT_TYPE, v);
+    }
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; \
+             font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; \
+             base-uri 'self'; form-action 'self'",
+        ),
+    );
+    Some(res)
+}
+
 async fn serve(State(s): State<AppState>, method: Method, uri: Uri) -> Response {
     if method != Method::GET && method != Method::HEAD {
         return StatusCode::NOT_FOUND.into_response();
@@ -111,6 +160,14 @@ async fn serve(State(s): State<AppState>, method: Method, uri: Uri) -> Response 
     if path.contains("..") || path.contains('\\') {
         return StatusCode::NOT_FOUND.into_response();
     }
+    if s.k.brand.landing.is_some() {
+        if let Some(res) = landing(&s, path).await {
+            return res;
+        }
+    }
+    // with a landing page at `/`, the shell is also at `/app/` (its own addresses stay relative to the app address)
+    let at_app = s.k.brand.landing.is_some() && (path == "app" || path.starts_with("app/"));
+    let path = if at_app { path.strip_prefix("app").unwrap_or(path).trim_start_matches('/') } else { path };
     if let Some(which) = path.strip_prefix("brand/") {
         return brand_file(&s, which).await;
     }
@@ -137,7 +194,12 @@ async fn serve(State(s): State<AppState>, method: Method, uri: Uri) -> Response 
     let body = HostUi::get("index.html")
         .map(|f| String::from_utf8_lossy(&f.data).into_owned())
         .unwrap_or_else(|| MISSING.to_string());
-    let body = branded(&s.k.brand, &s.k.cfg.app_url, body);
+    let mut body = branded(&s.k.brand, &s.k.cfg.app_url, body);
+    if at_app {
+        // the shell asks for assets and the API at the address of the app, not under `/app/`
+        let base = format!("{}/", s.k.cfg.app_url.trim_end_matches('/'));
+        body = body.replacen("<head>", &format!("<head><base href=\"{}\">", esc(&base)), 1);
+    }
     let mut res = Html(body).into_response();
     let h = res.headers_mut();
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));

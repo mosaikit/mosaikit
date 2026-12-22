@@ -139,7 +139,8 @@ async fn callback(
     }
     match oidc::finish(&s.k, &slug, flow.as_deref(), &cb, &ip).await {
         Ok(lr) => {
-            let mut res = redirect(&format!("{}/#/t/{}/overview", s.k.cfg.app_url, slug.trim().to_lowercase()));
+            let mut res =
+                redirect(&format!("{}/#/t/{}/overview", s.k.cfg.app_url, slug.trim().to_lowercase()));
             let h = res.headers_mut();
             h.append(header::SET_COOKIE, session_cookie(&s, Some((&lr.token, lr.max_age))));
             h.append(header::SET_COOKIE, flow_cookie(&s, None));

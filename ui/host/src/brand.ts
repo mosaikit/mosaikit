@@ -33,6 +33,10 @@ export interface Brand {
   locale?: string
   /** default mode (light, dark, auto) for whoever did not choose one */
   mode?: string
+  /** the product has its own landing page at `/` (recent servers) */
+  landing?: boolean
+  /** who is listed on the sign-in page: all, opt_in (the organizations that chose it) or none (recent servers) */
+  tenant_directory?: 'all' | 'opt_in' | 'none'
   /** the style of the platform (`radius`, `density`... null: the default) and its band image (recent servers) */
   style?: Record<string, string | null>
   band_image?: { v?: string; scrim?: number } | null

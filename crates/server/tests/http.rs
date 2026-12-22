@@ -698,6 +698,59 @@ async fn brand_of_the_distribution() {
 }
 
 #[tokio::test]
+async fn landing_page_and_tenant_directory_of_the_distribution() {
+    let brand = tempfile::tempdir().unwrap();
+    std::fs::create_dir(brand.path().join("landing")).unwrap();
+    std::fs::write(brand.path().join("landing/index.html"), "<h1>Portal</h1>").unwrap();
+    std::fs::write(brand.path().join("landing/site.css"), "h1{color:red}").unwrap();
+    std::fs::write(
+        brand.path().join("brand.toml"),
+        "name = \"Atlas\"\nlanding = \"landing/index.html\"\ntenant_directory = \"opt_in\"\n",
+    )
+    .unwrap();
+    let dir = brand.path().to_path_buf();
+    let a = App::with(start_with(move |c| c.brand = Some(dir)).await);
+    a.t.tenant("alfa").await;
+    a.t.tenant("beta").await;
+
+    let b = a.call(None, Method::GET, "/api/brand", None).await.json();
+    assert_eq!((b["landing"].clone(), b["tenant_directory"].clone()), (json!(true), json!("opt_in")));
+    // two organizations: the landing page of the product
+    assert_eq!(a.call(None, Method::GET, "/", None).await.text(), "<h1>Portal</h1>");
+    let css = a.call(None, Method::GET, "/landing/site.css", None).await;
+    assert_eq!(css.status, StatusCode::OK);
+    assert!(css.header(header::CONTENT_TYPE).starts_with("text/css"));
+    assert_eq!(a.call(None, Method::GET, "/landing/../brand.toml", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(a.call(None, Method::GET, "/landing/.x", None).await.status, StatusCode::NOT_FOUND);
+    let js = a.call(None, Method::GET, "/picker.js", None).await;
+    assert!(js.header(header::CONTENT_TYPE).starts_with("text/javascript"));
+    // the shell is also at /app/, with its own base address
+    let shell = a.call(None, Method::GET, "/app/", None).await.text();
+    if shell.contains("<title>") && !shell.contains("UI not built") {
+        assert!(shell.contains("<base href="), "{shell}");
+    }
+
+    // opt-in directory: nobody lists itself, so the list is empty
+    let r = a.call(None, Method::GET, "/api/auth/tenants", None).await;
+    assert_eq!(r.json(), json!([]));
+    // an organization is found by its exact name or slug, never by a part of it
+    let r = a.call(None, Method::GET, "/api/auth/tenants/find?q=alfa", None).await;
+    assert_eq!((r.status, r.json()[0]["slug"].clone()), (StatusCode::OK, json!("alfa")));
+    let r = a.call(None, Method::GET, "/api/auth/tenants/find?q=alf", None).await;
+    assert_eq!((r.status, r.json()), (StatusCode::OK, json!([])));
+    // looking up is limited, so the list cannot be walked
+    let mut limited = false;
+    for _ in 0..40 {
+        let r = a.call(None, Method::GET, "/api/auth/tenants/find?q=zzz", None).await;
+        if r.status == StatusCode::TOO_MANY_REQUESTS {
+            limited = true;
+            break;
+        }
+    }
+    assert!(limited);
+}
+
+#[tokio::test]
 async fn administrator_sign_in_with_second_factor() {
     use mosaikit_kernel::totp;
     let a = App::with(start_with(|c| c.admin_totp = true).await);

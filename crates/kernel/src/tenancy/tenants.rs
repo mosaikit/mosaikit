@@ -49,6 +49,9 @@ pub struct LoginTenant {
     pub button: String,
     /// the roles come from the identity provider: they are not changed by hand
     pub idp_roles: bool,
+    /// the Tenant Manager chose to be listed (`tenant_directory = "opt_in"`)
+    #[serde(skip)]
+    pub listed: bool,
     /// the tenant lets people in who are not signed in (public access): the shell opens its Home without a session
     pub public: bool,
     /// theme in use: the one the Tenant Manager chose, otherwise the one of the platform (the
@@ -72,6 +75,47 @@ pub struct LoginTenant {
 /// Active tenants for the sign-in page (public: names, theme, logos and texts of the sign-in). The
 /// system tenant has a sign-in of its own.
 pub async fn login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
+    let all = all_login_tenants(k).await?;
+    // one active tenant: it is always the one (no landing, no choice); with more, the product decides who is listed
+    if all.len() <= 1 {
+        return Ok(all);
+    }
+    Ok(match k.brand.tenant_directory.as_str() {
+        "opt_in" => all.into_iter().filter(|t| t.listed).collect(),
+        "none" => Vec::new(),
+        _ => all,
+    })
+}
+
+/// The organization whose slug or name is exactly `q` (case does not matter), for the person who types it: the
+/// product may list nobody, and this is how a tenant is found without a list. At most 30 questions a minute
+/// from one address (`ip`).
+pub async fn find_login_tenant(k: &Kernel, ip: &str, q: &str) -> Result<Vec<LoginTenant>> {
+    if !k.limiter.hit(&format!("find-tenant:{ip}"), 30, std::time::Duration::from_secs(60)) {
+        return Err(Error::new(crate::Kind::TooMany, "too many attempts: try again in a minute"));
+    }
+    let q = q.trim().to_lowercase();
+    if q.is_empty() || q.len() > 100 {
+        return Ok(Vec::new());
+    }
+    Ok(all_login_tenants(k)
+        .await?
+        .into_iter()
+        .filter(|t| t.slug.to_lowercase() == q || t.name.to_lowercase() == q)
+        .take(1)
+        .collect())
+}
+
+/// How many active tenants the platform has (the system tenant apart).
+pub async fn active_tenants(k: &Kernel) -> Result<i64> {
+    Ok(mosaikit_db::query_scalar(
+        "select count(*) from core.tenants where status = 'active' and not is_system",
+    )
+    .fetch_one(&k.db)
+    .await?)
+}
+
+async fn all_login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
     let rows = mosaikit_db::query(
         "select slug, name, settings, id from core.tenants where status = 'active' and not is_system order by name",
     )
@@ -97,6 +141,7 @@ pub async fn login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
                 auth: if button.is_some() { "oidc" } else { "local" },
                 button: button.cloned().unwrap_or_default(),
                 idp_roles: idp_roles.contains(&r.get::<Uuid, _>(3)),
+                listed: own.get("directory_listed").and_then(serde_json::Value::as_bool).unwrap_or(false),
                 public: own
                     .get("public_access_enabled")
                     .and_then(serde_json::Value::as_bool)

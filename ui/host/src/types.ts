@@ -124,6 +124,8 @@ export interface TenantSettings {
   public_access_enabled: boolean
   /** only the Tenant Managers publish on the Home */
   public_publish_managers_only: boolean
+  /** the organization is listed on the sign-in page (when the product lists only those that chose it) */
+  directory_listed: boolean
   /** publications on the Home are reviewed first */
   publication_review_required: boolean
   /** per kind (`<plugin id>/<kind>`): true asks for review, false publishes directly */

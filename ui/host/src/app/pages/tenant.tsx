@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { PersonPicture } from '../picture.tsx'
 import { isApp, passwordMin, useAction, useApi, useConfig, useConfirm, usePaged, useTenantCtx, type PageOf } from '../core.ts'
+import { useBrand } from '../../brand.ts'
 import { fmtDay, t, useLang } from '../i18n.ts'
 import { Empty, ErrorBox, FormDialog, Kpi, Loading, MoreRows, PageHeader, PluginKpis, SaveBar, SelectAllRows, Sections, StatusBadge, Sliced, Tabs } from '../kit.tsx'
 import { go, to } from '../router.ts'
@@ -1912,6 +1913,7 @@ export function PublishedItems({ slug }: { slug: string }) {
 function Policy({ slug }: { slug: string }) {
   const path = `/api/t/${enc(slug)}/manage/settings`
   const q = useApi<TenantSettings>(['settings', slug], path)
+  const directory = useBrand().tenant_directory
   const [v, setV] = useState<TenantSettings | null>(null)
   const save = useAction((s: TenantSettings) => api('PUT', path, s), { ok: t('Settings saved'), invalidate: [['settings', slug], ['ctx', slug]] })
   if (q.isLoading) return <Loading />
@@ -1997,6 +1999,23 @@ function Policy({ slug }: { slug: string }) {
           </label>
         </CardContent>
       </Card>
+      {directory === 'opt_in' && (
+        <Card className="mt-6">
+          <CardHeader>
+            <CardTitle>{t('Sign-in page')}</CardTitle>
+            <CardDescription>{t('Whether people find this organization on the sign-in page of the product.')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex items-center justify-between gap-4">
+              <span>
+                <b className="block text-sm">{t('List this organization in the directory')}</b>
+                <span className="text-xs text-muted-foreground">{t('Otherwise people reach it only by typing its name or by its own address.')}</span>
+              </span>
+              <Switch data-testid="directory-listed-switch" checked={s.directory_listed} onCheckedChange={(x) => setV({ ...s, directory_listed: x })} aria-label={t('List this organization in the directory')} />
+            </label>
+          </CardContent>
+        </Card>
+      )}
       <ReviewSettings slug={slug} s={s} setV={setV} />
       {!dirty && s.public_access_enabled && <PublishedItems slug={slug} />}
       <SaveBar dirty={dirty} busy={save.isPending} onSave={() => v && save.mutate(v, { onSuccess: () => setV(null) })} onCancel={() => setV(null)} />
