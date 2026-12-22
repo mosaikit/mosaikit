@@ -4,7 +4,7 @@ import { translate, type Vars } from './text.ts'
 import { setBusy, withBusy } from './busy.ts'
 import { forwardActivity, makePresence, type PresenceApi } from './presence.ts'
 import { newUuid } from './uuid.ts'
-import type { AssistantApi, AssistantChatOptions, AssistantChatResult, AssistantModels, AssistantMessage, AssistantStreamEvent, AssistantSettings, AssistantStatus, AssistantTool, AssistantToken, RealtimeEvent, RealtimeMessage, RealtimePerson, RealtimeStatus, BandApi, BandState, DirectoryApi, EmbedsApi, Schedule, SchedulesApi, DirectorySearch, ExtensionView, FileEntry, Hello, HostEventName, ListResult, Listing, Notify, NotificationRef, SettingsChange, SettingsView, PublicLinkState, PublicResource, Rect, ResourceMeta, Row, SiteInfo, TabInfo, Unzipped, UploadProgress, FolderSuggestion, FileInfo, FileTicket, UiContext, Values, WebProbe, SharePreselect, SharePrincipal, PickPrincipalsOptions, ShareList } from './protocol.ts'
+import type { AssistantApi, AssistantChatOptions, AssistantChatResult, AssistantModels, AssistantMessage, AssistantStreamEvent, AssistantSettings, AssistantStatus, AssistantTool, AssistantToken, RealtimeEvent, RealtimeMessage, RealtimePerson, RealtimeStatus, BandApi, BandState, DirectoryApi, EmbedsApi, Schedule, SchedulesApi, DirectorySearch, ExtensionView, FileEntry, Hello, HostEventName, ListResult, Listing, Notify, NotificationRef, SettingsChange, SettingsView, PublicLinkState, ListingState, PublicResource, Rect, ResourceMeta, Row, SiteInfo, TabInfo, Unzipped, UploadProgress, FolderSuggestion, FileInfo, FileTicket, UiContext, Values, WebProbe, SharePreselect, SharePrincipal, PickPrincipalsOptions, ShareList } from './protocol.ts'
 
 /** The extensions of the plugin on a resource (fields and actions other plugins add to its items). */
 export interface ExtensionsClient {
@@ -475,6 +475,24 @@ export class Msk {
     },
     revoke: async (id: string): Promise<void> => {
       await this.bridge.call('publicLink.revoke', { id })
+    },
+  }
+
+  /** "Anyone, listed in the Home": an item shown on the Home of the tenant to everybody, also without signing in
+   *  (read only). It is a state of its own: the public link (`publicLink`) stays a secret address that is never
+   *  listed. A folder lists what is inside it, also what is added later.
+   * - `get(id)`: `{ listed, can_list, enabled, inside }` (`enabled`: the tenant turned public access on; `can_list`:
+   *   the person may change it; `inside`: items below a folder).
+   * - `set(id, on)`: lists or removes the item; refused when the tenant has public access off, the person lacks the
+   *   manage level, or the manifest keeps the type off the Home (`listable = false` / `public_read = false`).
+   */
+  listing = {
+    get: async (id: string): Promise<ListingState> => {
+      const r = await this.bridge.call<{ published: boolean; enabled: boolean; can_publish: boolean; inside: number }>('listing.get', { id })
+      return { listed: r.published, can_list: r.can_publish, enabled: r.enabled, inside: r.inside }
+    },
+    set: async (id: string, on: boolean): Promise<void> => {
+      await this.bridge.call('listing.set', { id, on })
     },
   }
 

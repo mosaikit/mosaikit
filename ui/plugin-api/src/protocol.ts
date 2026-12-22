@@ -408,6 +408,14 @@ export type PublicLinkState =
   | { active: true; id: string; expires_at?: string; has_password: boolean; views: number }
   | { active: false }
 
+/** An item in the Home of the tenant (`msk.listing.get`). */
+export interface ListingState {
+  listed: boolean
+  can_list: boolean
+  enabled: boolean
+  inside: number
+}
+
 /** A change of the settings of the tenant: a value `null` goes back to the default; a secret `null` is removed. */
 export interface SettingsChange {
   values?: Record<string, unknown>

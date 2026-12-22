@@ -1,4 +1,4 @@
-// «Public on the home»: publishing an item so that everybody sees it on the Home, also without signing in (read only).
+// «Anyone, listed in the Home»: publishing an item so that everybody sees it on the Home, also without signing in (read only).
 // One section of the share dialog; the item menu of the Home and the Tenant Manager's page use the same calls.
 
 import { usePublicRefresh } from './publicrefresh.ts'
@@ -54,12 +54,12 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
     <section className="grid gap-3" data-testid="share-public-home">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         <Globe className="size-4" />
-        {t('Public on the home')}
+        {t('Anyone, listed in the Home')}
       </h3>
       <label className="flex items-start gap-3 text-sm">
-        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled} onCheckedChange={(v) => void toggle(v)} aria-label={t('Public on the home')} data-testid="public-home-switch" />
+        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled} onCheckedChange={(v) => void toggle(v)} aria-label={t('Anyone, listed in the Home')} data-testid="public-home-switch" />
         <span className="grid gap-0.5">
-          <span>{t('Anybody, also without signing in, sees it on the home. Read only.')}</span>
+          <span>{t('Anybody, also without signing in, finds it listed on the Home and can read it. It is not the public link: the link stays a secret address and is never listed.')}</span>
           {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
         </span>
       </label>

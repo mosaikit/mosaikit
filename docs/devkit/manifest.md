@@ -104,6 +104,8 @@ CRUD, the search, sharing, trash and the `crud.*` calls of the UI.
 | `label` | string | shown in the UI |
 | `title_field` | string | a field of the resource; default the first `text` field |
 | `due_field` | string | a `date` field: the kernel copies it, and the Home of a person lists what is due soon |
+| `public_read` | bool | default `true`. `false`: items of this type are never readable by a visitor and cannot be published on the Home (credentials, connections). Needs `[requires] mosaikit = ">=1.7"` |
+| `listable` | bool | default `true`. `false`: items of this type never appear on the Home and cannot be published (types read through another item). Needs mosaikit >=1.7 |
 | `done_field` | string | a `bool` field: a done item is no longer due |
 | `actions` | array of names | actions a share of this resource type can carry besides read / write / manage (`download`, `run`...): lower case letters, digits and `_`, at most 32, not `see`/`read`/`write`/`manage`. Set per person or group on the share (`PUT /resources/{id}/grants` with `actions`); manage implies all of them. Ask with `ctx.can_on(id, "download")` or `resources().list_with_action(...)` |
 | `fields` | array, required | at least one; none is allowed only with `actions` (a kind the kernel keeps itself, like the files of the Documents app: no table is created) |
