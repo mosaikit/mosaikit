@@ -1075,7 +1075,16 @@ export interface HomeCatalogFacet {
   /** `attr:<field>` is a filter an app brings for its own items (the title is in `label`) */
   key: 'source' | 'plugin' | 'kind' | 'owner' | 'visibility' | `attr:${string}`
   label?: string
+  /** how a filter of an app is shown: values (`choice`, `bool`, `tags`), a from-to range (`number`, `date`) or a box (`bbox`) */
+  kind?: 'choice' | 'bool' | 'tags' | 'number' | 'date' | 'bbox'
+  /** the panel of the Home the filter belongs to */
+  group?: string
   values: { value: string; label: string; count: number }[]
+  /** smallest and largest value there are (`number`, `date`) */
+  min?: string
+  max?: string
+  /** the box that holds every box there is: west, south, east, north (`bbox`) */
+  extent?: [number, number, number, number]
 }
 
 export interface HomeCatalog {

@@ -1096,6 +1096,14 @@ async fn catalog(
             .get("attr")
             .map(|v| v.split('|').map(str::trim).filter(|x| x.contains('=')).map(String::from).collect())
             .unwrap_or_default(),
+        range: q
+            .get("range")
+            .map(|v| v.split('|').map(str::trim).filter(|x| x.contains('=')).map(String::from).collect())
+            .unwrap_or_default(),
+        bbox: q
+            .get("bbox")
+            .map(|v| v.split('|').map(str::trim).filter(|x| x.contains('=')).map(String::from).collect())
+            .unwrap_or_default(),
         updated_days: num("updated_days"),
         size: q.get("size").cloned().unwrap_or_default(),
         sort: q.get("sort").cloned().unwrap_or_default(),

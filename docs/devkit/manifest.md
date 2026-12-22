@@ -116,7 +116,7 @@ CRUD, the search, sharing, trash and the `crud.*` calls of the UI.
 |---|---|---|
 | `key` | identifier, required | unique in the resource; not `resource_id`, `tenant_id`, `id`, `owner`, `my_level` |
 | `label` | string | |
-| `kind` | `text`, `number`, `bool`, `date`, `choice`, required | SQL types: `text`, `double precision`, `boolean`, `date`, `text`. A field that already exists cannot change type |
+| `kind` | `text`, `number`, `bool`, `date`, `choice`, `tags`, `bbox`, required | SQL types: `text`, `double precision`, `boolean`, `date`, `text`, `text`, `text`. A field that already exists cannot change type. `tags` is a list of words and `bbox` a box `[west, south, east, north]` in degrees; both are kept as JSON in a `text` column and read and written as lists (kernel 1.7) |
 | `required` | bool | |
 | `multiline` | bool | for `text` |
 | `options` | array of strings | required (not empty) for `choice` |
@@ -124,7 +124,8 @@ CRUD, the search, sharing, trash and the `crud.*` calls of the UI.
 | `hidden` | bool | computed (for example by a hook): not shown in forms or sorted by the UI; kept for extensions |
 | `search` | bool | whether the search of the shell looks into it. Absent: yes for visible `text` fields, no otherwise |
 | `references` | resource name | a relation: the `text` field holds the id of an item of that resource of the same plugin. A value that is not the id of an item the person can read (made up, of another tenant, in the trash) is refused when it is set; a relation that does not change is not checked again, so an item that goes to the trash and comes back keeps what points at it |
-| `filter` | `true` | a `choice` or `bool` field offered as a filter of the app on the Home: once one app is chosen in the filters, the Home lists the values in use with their count (needs the kernel 1.6; the value of an item is kept when it is saved) |
+| `filter` | `true` | the field is offered as a filter of the app on the Home once one app is chosen: a `choice`, `bool` or `tags` field lists the values in use with their count (tags have a search box); a `number` or `date` field is a from-to range; a `bbox` field is a box, and items whose box intersects it are kept. Counts and ranges cover only what the person may see (kernel 1.6; `tags`, ranges and `bbox` need 1.7; the value of an item is kept when it is saved) |
+| `group` | text | with `filter`: the panel of the Home the filter sits in; filters of one app with the same group share one collapsible panel (kernel 1.7) |
 
 Adding a field to a resource of an installed plugin adds a column on update; the new key must not collide.
 

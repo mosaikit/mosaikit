@@ -58,7 +58,7 @@ fn order_of(d: &ResourceDecl, pg: &Paging) -> Result<Option<Order>> {
     let Some(field) = pg.sort.as_deref().filter(|f| !f.is_empty()) else { return Ok(None) };
     let unknown = || Error::bad(format!("cannot sort by {field}")).with_code("sort_unknown");
     let expr = match d.fields.iter().find(|f| f.key == field) {
-        Some(f) if f.hidden => return Err(unknown()),
+        Some(f) if f.hidden || matches!(f.kind, FieldKind::Tags | FieldKind::Bbox) => return Err(unknown()),
         Some(f) if matches!(f.kind, FieldKind::Text | FieldKind::Choice) => {
             format!("lower(t.{})", qi(&f.key))
         }
@@ -135,7 +135,15 @@ fn select_sql_limit(
             String::new(),
         ),
     };
-    let obj: Vec<String> = d.fields.iter().map(|f| format!("'{0}', t.{1}", f.key, qi(&f.key))).collect();
+    let obj: Vec<String> = d
+        .fields
+        .iter()
+        .map(|f| match f.kind {
+            // a list kept as JSON text goes out as a list
+            FieldKind::Tags | FieldKind::Bbox => format!("'{0}', t.{1}::json", f.key, qi(&f.key)),
+            _ => format!("'{0}', t.{1}", f.key, qi(&f.key)),
+        })
+        .collect();
     format!(
         "select coalesce({agg}, '[]'::json) from (
            select t.resource_id as id, v.parent_id, v.owner_id, v.owner_name, v.shared, v.created_at, v.updated_at,
@@ -183,6 +191,7 @@ fn select_sql_lite(
                 f.key,
                 qi(&f.key)
             ),
+            FieldKind::Tags | FieldKind::Bbox => format!("'{0}', json(t.{1})", f.key, qi(&f.key)),
             _ => format!("'{0}', t.{1}", f.key, qi(&f.key)),
         })
         .collect();
@@ -450,11 +459,61 @@ pub fn coerce(d: &ResourceDecl, input: &Values, base: Option<&Values>) -> Result
                 }
                 Value::String(s)
             }
+            (FieldKind::Tags, Value::String(s)) if s.trim().is_empty() => Value::Null,
+            (FieldKind::Tags, Value::String(s)) => {
+                // a text is a list written with commas
+                tags_of(&s.split(',').map(|x| Value::String(x.to_string())).collect::<Vec<_>>())
+                    .map_err(&bad)?
+            }
+            (FieldKind::Tags, Value::Array(a)) => tags_of(&a).map_err(&bad)?,
+            (FieldKind::Bbox, Value::Array(a)) => bbox_of(&a).map_err(&bad)?,
             _ => return Err(bad("invalid type")),
         };
         out.insert(f.key.clone(), v);
     }
     Ok(out)
+}
+
+/// Most words a `tags` field holds, and the longest one.
+const MAX_TAGS: usize = 64;
+const MAX_TAG: usize = 100;
+
+/// The words of a `tags` field: trimmed, without empty ones and repeats (the first spelling stays). An empty list is no value.
+fn tags_of(a: &[Value]) -> std::result::Result<Value, &'static str> {
+    let mut out: Vec<String> = Vec::new();
+    for v in a {
+        let Value::String(s) = v else { return Err("tags are words") };
+        let s = s.trim();
+        if s.is_empty() {
+            continue;
+        }
+        if s.chars().count() > MAX_TAG {
+            return Err("a tag is too long");
+        }
+        if !out.iter().any(|x| x.to_lowercase() == s.to_lowercase()) {
+            out.push(s.to_string());
+        }
+    }
+    if out.len() > MAX_TAGS {
+        return Err("too many tags");
+    }
+    Ok(if out.is_empty() { Value::Null } else { json!(out) })
+}
+
+/// The box of a `bbox` field: `[west, south, east, north]` in degrees (south and north between -90 and 90, west not after east,
+/// south not after north). Not meant to cross the antimeridian: such a box is given as two.
+fn bbox_of(a: &[Value]) -> std::result::Result<Value, &'static str> {
+    let n: Vec<f64> = a.iter().filter_map(Value::as_f64).filter(|x| x.is_finite()).collect();
+    if a.is_empty() {
+        return Ok(Value::Null);
+    }
+    if n.len() != 4 || a.len() != 4 {
+        return Err("a box is four numbers: west, south, east, north");
+    }
+    if n[0] > n[2] || n[1] > n[3] || n[1] < -90.0 || n[3] > 90.0 {
+        return Err("invalid box (west <= east, -90 <= south <= north <= 90)");
+    }
+    Ok(json!(n))
 }
 
 fn check_required(d: &ResourceDecl, v: &Values) -> Result<()> {
@@ -543,6 +602,7 @@ async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
                 Some(Value::String(s)) if !s.is_empty() => s.clone(),
                 Some(Value::Bool(b)) => b.to_string(),
                 Some(Value::Number(n)) => n.to_string(),
+                Some(v @ Value::Array(a)) if !a.is_empty() => v.to_string(),
                 _ => continue,
             };
             mosaikit_db::query(

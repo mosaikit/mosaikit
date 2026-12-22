@@ -320,6 +320,7 @@ impl ExtFieldDecl {
             search: Some(false),
             references: None,
             filter: false,
+            group: None,
         }
     }
 }
@@ -853,10 +854,15 @@ pub struct FieldDecl {
     /// trash and comes back keeps the relation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub references: Option<String>,
-    /// Offered as a filter of this app on the Home (a choice or a yes/no field): the Home lists the values in
-    /// use with their count when the app is chosen in the filters. Not for the other kinds.
+    /// Offered as a filter of this app on the Home once the app is chosen: the values in use with their count for a
+    /// choice, a yes/no field and tags (with a search box); a from-to range for a number and a date; the box of the
+    /// map (intersects) for a `bbox`. Not for a text field.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub filter: bool,
+    /// The panel of the Home the filter of this field belongs to (filters with the same group sit in one collapsible
+    /// panel). Only with `filter`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 impl FieldDecl {
@@ -874,12 +880,16 @@ pub enum FieldKind {
     Bool,
     Date,
     Choice,
+    /// Several words (a list of strings; stored as a JSON list in a `text` column).
+    Tags,
+    /// A box on the map: `[west, south, east, north]` (stored as a JSON list in a `text` column).
+    Bbox,
 }
 
 impl FieldKind {
     pub fn sql_type(self) -> &'static str {
         match self {
-            FieldKind::Text | FieldKind::Choice => "text",
+            FieldKind::Text | FieldKind::Choice | FieldKind::Tags | FieldKind::Bbox => "text",
             FieldKind::Number => "double precision",
             FieldKind::Bool => "boolean",
             FieldKind::Date => "date",
@@ -1320,11 +1330,20 @@ impl Manifest {
         }
         for r in &self.resources {
             for f in &r.fields {
-                if f.filter && !matches!(f.kind, FieldKind::Choice | FieldKind::Bool) {
+                if f.filter && f.kind == FieldKind::Text {
                     return bad(format!(
-                        "the field '{}.{}' with `filter` must be a choice or a yes/no field",
+                        "the field '{}.{}' with `filter` cannot be a text field (a choice, yes/no, number, date, tags or bbox field can)",
                         r.name, f.key
                     ));
+                }
+                if f.group.as_ref().is_some_and(|g| g.trim().is_empty() || g.len() > 60) {
+                    return bad(format!(
+                        "the `group` of '{}.{}' must be a name of 1 to 60 characters",
+                        r.name, f.key
+                    ));
+                }
+                if f.group.is_some() && !f.filter {
+                    return bad(format!("the field '{}.{}' has a `group` but no `filter`", r.name, f.key));
                 }
                 if let Some(to) = &f.references {
                     if f.kind != FieldKind::Text {

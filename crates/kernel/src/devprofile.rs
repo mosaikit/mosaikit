@@ -187,6 +187,8 @@ async fn sample_content(k: &Kernel) -> Result<()> {
                 Number => json!(1),
                 Bool => json!(false),
                 Date => json!("2030-01-01"),
+                Tags => json!(["sample"]),
+                Bbox => json!([-1, -1, 1, 1]),
                 Choice => match f.options.first() {
                     Some(o) => json!(o),
                     None => continue,
