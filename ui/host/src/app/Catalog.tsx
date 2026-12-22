@@ -319,7 +319,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
             </span>
           )}
         </div>
-        <div className="grid gap-1 p-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 p-4">
           <a href={to.item(slug, item.id)} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
             <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
@@ -329,11 +329,11 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
               {item.size_bytes > 0 && <> · {fmtBytes(item.size_bytes)}</>} · {fmtDate(item.updated_at)}
             </span>
             {!anonymous && (
-              <span className="inline-flex max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 font-medium text-primary-strong">
+              <span className="inline-flex min-w-0 max-w-[45%] shrink-0 items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-2.5 pl-0.5 font-medium text-primary-strong">
                 <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-primary/20 text-[10px] font-bold">
                   {(item.owner || '?').charAt(0).toUpperCase()}
                 </span>
-                <span className="truncate">{item.owner}</span>
+                <span className="min-w-0 truncate">{item.owner}</span>
               </span>
             )}
           </div>
