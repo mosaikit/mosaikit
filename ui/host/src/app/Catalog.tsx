@@ -307,13 +307,13 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
               {item.public && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-800" title={t('Visible to everybody, also without signing in')}>
                   <Globe className="size-3" />
-                  {t('Public')}
+                  {t('Public (item)', { defaultValue: 'Public' })}
                 </span>
               )}
               {item.shared_by_me && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-slate-800" title={t('Shared privately with people or groups')}>
                   <Users className="size-3" />
-                  {t('Shared')}
+                  {t('Shared (item)', { defaultValue: 'Shared' })}
                 </span>
               )}
             </span>
@@ -358,13 +358,13 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
           {item.public && (
             <Badge variant="secondary" className="gap-1" title={t('Visible to everybody, also without signing in')}>
               <Globe className="size-3" />
-              {t('Public')}
+              {t('Public (item)', { defaultValue: 'Public' })}
             </Badge>
           )}
           {item.shared_by_me && (
             <Badge variant="outline" className="gap-1" title={t('Shared privately with people or groups')}>
               <Users className="size-3" />
-              {t('Shared')}
+              {t('Shared (item)', { defaultValue: 'Shared' })}
             </Badge>
           )}
         </span>
