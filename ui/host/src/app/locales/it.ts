@@ -2514,4 +2514,5 @@ export const IT: Record<string, string> = {
   'Go to the item': 'Vai all\'elemento',
   'No details yet': 'Ancora nessun dettaglio',
   'This item has no description, keywords or area yet.': 'Questo elemento non ha ancora descrizione, parole chiave o area.',
+  'Edit metadata': 'Modifica metadati',
 }
