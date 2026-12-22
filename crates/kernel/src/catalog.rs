@@ -401,7 +401,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
     // the words of the metadata sheet are searched too: a visitor only on the public version, never on a draft
     if !q.q.trim().is_empty() {
         let table = if c.anon { "resource_metadata_published" } else { "resource_metadata" };
-        let rows = mosaikit_db::query(&format!(
+        let rows = mosaikit_db::query(format!(
             "select m.resource_id, m.data from core.{table} m join core.resources r on r.id = m.resource_id
              where r.tenant_id = $1"
         ))
