@@ -3,7 +3,7 @@
 // same model (slots.tsx, Shell.tsx, frames.tsx).
 
 import type { CSSProperties, ReactNode } from 'react'
-import { Activity, Building2, CalendarClock, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
+import { Activity, Building2, CalendarClock, ClipboardCheck, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
 import type { PluginView, Session } from '../types.ts'
 import { appUrl } from '../api.ts'
 import AppIcon from './AppIcon.tsx'
@@ -13,6 +13,7 @@ import type { SearchGroup } from './SearchBox.tsx'
 import { isApp, useTenantCtx } from './core.ts'
 import { lang, t } from './i18n.ts'
 import { to, type Route } from './router.ts'
+import { usePublicationSummary } from './publication.ts'
 
 
 /** An entry of the navigation: a page of the shell, an app or a page of an app (`[[nav]]` of its
@@ -42,6 +43,8 @@ export interface NavItem {
   children?: NavItem[]
   /** id of the plugin of an app (to place it in a group of the distribution) */
   plugin?: string
+  /** a number to show in a small pill (what waits for the person) */
+  count?: number
 }
 export interface NavGroup {
   id: string
@@ -89,6 +92,8 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   const brandDefs = useBrand().nav_groups
   const slug = route.area === 'tenant' ? route.tenant : ''
   const ctx = useTenantCtx(slug)
+  // publications waiting for review: an entry only for a reviewer, when review is on
+  const review = usePublicationSummary(slug, route.area === 'tenant' && !session.anonymous).data
   // the layout of the platform or of the tenant (Settings › Navigation), else the one of the distribution
   const own = ctx.data?.config?.['nav.layout']
   const defs = Array.isArray(own) ? (own as NonNullable<typeof brandDefs>) : brandDefs
@@ -122,6 +127,7 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   const manager = session.memberships.find((m) => m.slug === slug)?.role === 'tenant_manager'
   const hidden = new Set(ctx.data?.prefs.hidden ?? [])
   const page = route.page
+  const reviewer = !!review?.review_on && !!review.is_reviewer
   const apps: NavItem[] = (ctx.data?.plugins ?? [])
     .filter((p) => isApp(p) && !hidden.has(p.id) && !p.nav_hidden)
     .map((p) => {
@@ -152,6 +158,7 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
                 ? { label: t('Tenant overview'), short: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug, 'overview'), active: page === 'overview' }
                 : { label: t('Overview'), icon: <LayoutDashboard />, iconId: 'overview', href: to.tenant(slug, 'overview'), active: page === 'overview' },
             ]),
+        ...(reviewer ? [{ label: t('Reviews'), icon: <ClipboardCheck />, iconId: 'reviews', href: to.tenant(slug, 'reviews'), active: page === 'reviews', count: review?.pending }] : []),
       ],
     },
     ...appGroups(apps, grouped ? defs : undefined),

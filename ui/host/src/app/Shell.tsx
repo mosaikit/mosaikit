@@ -130,6 +130,11 @@ function RailEntry({ it }: { it: NavItem }) {
           {it.icon}
           {/* before the name: the rail styles (and hides) the LAST span, which must be the name */}
           {fresh && <span data-testid="app-dot" role="img" aria-label={t('new notifications')} className="absolute top-1.5 right-3 size-2 rounded-full bg-destructive group-data-[collapsible=icon]:right-4" />}
+          {!!it.count && (
+            <span data-testid="nav-count" className="absolute top-2 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white tabular-nums group-data-[collapsible=icon]:top-1.5 group-data-[collapsible=icon]:right-3" aria-label={t('{n} waiting', { n: it.count })}>
+              {it.count > 99 ? '99+' : it.count}
+            </span>
+          )}
           <span>{it.short ?? it.label}</span>
         </a>
       </SidebarMenuButton>

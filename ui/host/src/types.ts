@@ -124,6 +124,12 @@ export interface TenantSettings {
   public_access_enabled: boolean
   /** only the Tenant Managers publish on the Home */
   public_publish_managers_only: boolean
+  /** publications on the Home are reviewed first */
+  publication_review_required: boolean
+  /** per kind (`<plugin id>/<kind>`): true asks for review, false publishes directly */
+  publication_review_kinds: Record<string, boolean>
+  /** the author of a request may decide it too */
+  publication_review_self: boolean
 }
 
 export type PluginKind = 'app' | 'service' | 'extension' | 'layout' | 'language'

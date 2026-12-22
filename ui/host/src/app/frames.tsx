@@ -143,6 +143,7 @@ function TabItem({ it }: { it: NavItem }) {
       <a href={it.href} {...iconAttrs(it)} className={cls(it.active)} aria-current={it.active ? 'page' : undefined}>
         {it.icon}
         {it.label}
+        {!!it.count && <span className="rounded-full bg-destructive px-1.5 text-[10px] leading-4 font-semibold text-white tabular-nums">{it.count > 99 ? '99+' : it.count}</span>}
       </a>
     </li>
   )

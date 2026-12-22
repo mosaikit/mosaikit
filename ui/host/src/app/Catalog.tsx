@@ -242,8 +242,8 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   const url = `/api/t/${enc(slug)}/resources/${item.id}/public`
   async function publish(on: boolean) {
     try {
-      const r = await api<{ inside?: number }>(on ? 'PUT' : 'DELETE', url)
-      toast.success(on ? (r?.inside ? t('Published on the home, with the {n} items inside it', { n: r.inside }) : t('Published on the home')) : t('Removed from the home'))
+      const r = await api<{ inside?: number; status?: 'published' | 'requested' }>(on ? 'PUT' : 'DELETE', url)
+      toast.success(on ? (r?.status === 'requested' ? t('Asked for review') : r?.inside ? t('Published on the home, with the {n} items inside it', { n: r.inside }) : t('Published on the home')) : t('Removed from the home'))
       refresh()
     } catch (e) {
       toast.error(errText(e))

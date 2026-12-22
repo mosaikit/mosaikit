@@ -24,6 +24,7 @@ import { LogPage, TrashPage } from './pages/history.tsx'
 import { SchedulesPage } from './pages/schedules.tsx'
 import { MonitoringPage } from './pages/operations.tsx'
 import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAccessPage, RequestsPage, ResetPage } from './pages/people.tsx'
+import ReviewsPage from './Reviews.tsx'
 import { Manage, PluginPage, Shares, TenantHome, TenantOverview, TenantSettingsPage, Usage } from './pages/tenant.tsx'
 import { go, href, parse, to, useHash, type Route } from './router.ts'
 import Shell from './Shell.tsx'
@@ -112,6 +113,8 @@ function Page({ session, route }: { session: Session; route: Route }) {
     if (route.page === 'account') return <AccountPage session={session} route={route} />
     if (route.page === 'notifications') return <NotificationsPage session={session} route={route} />
     if (route.page === 'requests') return <RequestsPage slug={route.tenant} />
+    // before the gate: reviewers who are not Tenant Managers reach it
+    if (route.page === 'reviews') return <ReviewsPage slug={route.tenant} tab={route.section} />
     if (route.page === 'item') return <ItemPage slug={route.tenant} id={route.id!} />
     if (route.page === 'trash') return <TrashPage slug={route.tenant} />
     if (route.page !== 'home' && route.page !== 'overview' && !manager) return <Empty title={t('Reserved to Tenant Managers')} />
