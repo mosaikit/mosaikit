@@ -93,8 +93,9 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     // network error: the server is down or restarting
     throw unavailable()
   }
-  // 401 of the sign-in pages (wrong credentials or code): no session to close
-  if (r.status === 401 && onUnauthorized && !path.startsWith('/api/auth/')) onUnauthorized()
+  // 401 of the sign-in pages (wrong credentials or code): no session to close; the session probe decides by itself
+  // (a visitor session or the sign-in page), so no flash of the sign-in page in between
+  if (r.status === 401 && onUnauthorized && path !== '/api/session' && !path.startsWith('/api/auth/')) onUnauthorized()
   if (!r.ok) {
     // a gateway between browser and server (Vite, a reverse proxy) answers for a server that is not there
     if (r.status === 502 || r.status === 503 || r.status === 504) throw unavailable()
