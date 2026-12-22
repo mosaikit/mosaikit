@@ -162,6 +162,17 @@ pub fn level_for(u: &str, t: &str, rid: &str, anc: &str) -> String {
                   AND EXISTS (SELECT 1 FROM core_public_items msk_p WHERE msk_p.tenant_id = msk_a.t \
                        AND (msk_p.resource_id = msk_a.rid OR msk_p.resource_id IN (SELECT value FROM json_each(msk_a.anc)))) \
                   THEN 1 ELSE 0 END, \
+             CASE WHEN msk_a.u IS NOT NULL AND {member} \
+                  AND EXISTS (SELECT 1 FROM core_publication_requests msk_q WHERE msk_q.tenant_id = msk_a.t \
+                       AND msk_q.state = 'requested' \
+                       AND (msk_q.resource_id = msk_a.rid OR msk_q.resource_id IN (SELECT value FROM json_each(msk_a.anc)))) \
+                  AND (EXISTS (SELECT 1 FROM core_memberships msk_rm WHERE msk_rm.tenant_id = msk_a.t \
+                            AND msk_rm.user_id = msk_a.u AND msk_rm.role = 'tenant_manager') \
+                    OR EXISTS (SELECT 1 FROM core_publication_reviewers msk_rv WHERE msk_rv.tenant_id = msk_a.t \
+                            AND ((msk_rv.principal_type = 'user' AND msk_rv.principal_id = msk_a.u) \
+                              OR (msk_rv.principal_type = 'group' AND msk_rv.principal_id IN ( \
+                                    SELECT msk_rg.group_id FROM core_group_members msk_rg WHERE msk_rg.user_id = msk_a.u))))) \
+                  THEN 1 ELSE 0 END, \
              CASE \
                WHEN msk_a.u IS NULL OR NOT {member} THEN 0 \
                WHEN EXISTS (SELECT 1 FROM core_resources msk_o WHERE msk_o.owner_id = msk_a.u \

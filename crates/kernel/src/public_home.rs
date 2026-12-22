@@ -20,6 +20,8 @@ pub struct Published {
     pub resource_id: Uuid,
     /// items below it that are public now too (and so will be the ones added later)
     pub inside: i64,
+    /// `published`, or `requested`: the tenant asks for a review and a reviewer decides
+    pub status: crate::publication_review::Outcome,
 }
 
 /// The manifest lets items of this type be published on the Home (`public_read` and `listable` of the resource;
@@ -72,16 +74,19 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
         return Err(Error::forbidden("only the Tenant Managers publish on the Home")
             .with_code("public_managers_only"));
     }
-    let n = mosaikit_db::query(
-        "insert into core.public_items (resource_id, tenant_id, published_by) values ($1, $2, $3)
-         on conflict (resource_id) do nothing",
-    )
-    .bind(rid)
-    .bind(c.tenant.tenant_id)
-    .bind(c.user.user_id)
-    .execute(&k.db)
-    .await?
-    .rows_affected();
+    let published_already = is_published(k, c, rid).await?;
+    if !published_already && crate::publication_review::required_for(s, &m.plugin_id, &m.kind) {
+        crate::publication_review::request(k, c, rid, "publish").await?;
+        return Ok(Published {
+            resource_id: rid,
+            inside: inside(k, rid).await?,
+            status: crate::publication_review::Outcome::Requested,
+        });
+    }
+    if !published_already {
+        crate::publication_review::check_can_publish(k, c, &m.plugin_id, &m.kind, rid).await?;
+    }
+    let n = insert_public(k, c.tenant.tenant_id, rid, Some(c.user.user_id)).await?;
     let inside = inside(k, rid).await?;
     if n > 0 {
         events::record(
@@ -95,13 +100,33 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
         )
         .await;
     }
-    Ok(Published { resource_id: rid, inside })
+    Ok(Published { resource_id: rid, inside, status: crate::publication_review::Outcome::Published })
+}
+
+/// Puts the item on the Home (no check: the callers decide who may). Returns the rows inserted (0: it was public).
+pub(crate) async fn insert_public(k: &Kernel, tenant: Uuid, rid: Uuid, by: Option<Uuid>) -> Result<u64> {
+    Ok(mosaikit_db::query(
+        "insert into core.public_items (resource_id, tenant_id, published_by) values ($1, $2, $3)
+         on conflict (resource_id) do nothing",
+    )
+    .sqlite(
+        "insert into core_public_items (resource_id, tenant_id, published_by) values (?1, ?2, ?3)
+         on conflict (resource_id) do nothing",
+    )
+    .bind(rid)
+    .bind(tenant)
+    .bind(by)
+    .execute(&k.db)
+    .await?
+    .rows_affected())
 }
 
 /// Withdraws an item from the Home. The owner (anyone with the manage level) does it; the Tenant Manager does it
 /// as an exception, and the owner is told why.
 pub async fn unpublish(k: &Kernel, c: &Caller, rid: Uuid, reason: Option<&str>) -> Result<()> {
     not_anonymous(c)?;
+    // an open request is taken back first (the owner changed their mind)
+    let had_request = crate::publication_review::withdraw_open(k, c, rid).await.unwrap_or(false);
     let row = mosaikit_db::query(
         "select r.owner_id, r.title, r.plugin_id from core.public_items p
          join core.resources r on r.id = p.resource_id where p.resource_id = $1 and p.tenant_id = $2",
@@ -109,8 +134,13 @@ pub async fn unpublish(k: &Kernel, c: &Caller, rid: Uuid, reason: Option<&str>) 
     .bind(rid)
     .bind(c.tenant.tenant_id)
     .fetch_optional(&k.db)
-    .await?
-    .ok_or_else(|| Error::not_found("the item is not published on the Home"))?;
+    .await?;
+    let Some(row) = row else {
+        if had_request {
+            return Ok(());
+        }
+        return Err(Error::not_found("the item is not published on the Home"));
+    };
     let (owner, title, plugin): (Uuid, String, String) = (row.get(0), row.get(1), row.get(2));
     let by_manager = match require_level(k, c, rid, Level::Manage).await {
         Ok(_) => false,

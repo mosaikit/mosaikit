@@ -255,6 +255,17 @@ Settings the Administrator sets for the platform (Plugins › Configuration). Ex
 | `scope` | `"platform"` (default: the Administrator, in Plugins > Configuration) or `"tenant"`: each tenant chooses its own value, the Tenant Manager changes it in the settings of the tenant. The logic reads the value of the tenant that runs the command in `ctx.config`. A tenant setting cannot be `public`. Needs `[requires] mosaikit = ">=1.2"` |
 | `edit` | only with `scope = "tenant"`: key of a `[[user_permissions]]` whose holders may change the setting besides the Tenant Managers |
 
+## `[publication]`
+
+The plugin takes part in the review of publications on the Home (kernel 1.7). Needs `[requires] mosaikit = ">=1.7"`.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `can_publish` | bool | the logic answers the hook `can_publish` for an item of the plugin: `{ "ok": bool, "issues": [text] }`. The kernel asks before a request (and before a direct publication) and again before an approval; an item with issues is not published |
+| `describe` | bool | the logic answers the hook `describe_publication`: `{ "becomes_public": [text] }`, shown to the reviewer |
+
+The hooks arrive as `{ kind: "hook", hook: "can_publish" \| "describe_publication", resource, id, ctx }`, as the person who asks (the reviewer for the approval, who reads the item while the request is open). A plugin that does not declare the section is treated as ok.
+
 ## `[[public_commands]]`
 
 Commands of the logic that **any holder of a public link** may run, read only, on the shared item. **Sensitive**: the

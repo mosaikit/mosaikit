@@ -226,3 +226,87 @@ async fn an_app_brings_filters_for_its_own_items() {
     let c = catalog(&t, &anna, &q(&[TASKS, NOTES], &[])).await.unwrap();
     assert!(c.facets.iter().all(|f| !f.key.starts_with("attr:")));
 }
+
+#[tokio::test]
+async fn a_publication_waits_for_a_reviewer_when_the_tenant_asks_for_review() {
+    use mosaikit_kernel::publication_review::{self as review, ListFilter, Outcome};
+    let t = start().await;
+    t.install("notes").await;
+    let g = t.tenant("alfa").await;
+    let anna_u = t.member(&g, "anna").await;
+    let carla_u = t.member(&g, "carla").await;
+    let mut s = t.home(&g).await.tenant.settings.clone();
+    s.public_access_enabled = true;
+    s.publication_review_required = true;
+    set_settings(&t, &t.home(&g).await, &s).await.unwrap();
+    let (mgr, anna, carla) = (t.home(&g).await, t.home(&anna_u).await, t.home(&carla_u).await);
+    let anon = anonymous(&t, "alfa").await.unwrap();
+
+    // publishing asks: the item is not public and a request waits for the reviewers
+    let a = note(&t, &anna, "first").await;
+    assert_eq!(public_home::publish(&t, &anna, a).await.unwrap().status, Outcome::Requested);
+    assert!(acl::meta(&t, &anon, a).await.is_err(), "not public before the decision");
+    let todo = review::list(&t, &mgr, &ListFilter::default()).await.unwrap();
+    assert_eq!(
+        (todo.total, todo.items[0].title.as_str(), todo.items[0].state.as_str()),
+        (1, "first", "requested")
+    );
+    let id = todo.items[0].id;
+    assert_eq!(review::summary(&t, &mgr).await.unwrap().pending, 1);
+    // asking again changes nothing; the author sees their request, a stranger none
+    assert_eq!(public_home::publish(&t, &anna, a).await.unwrap().status, Outcome::Requested);
+    assert_eq!(review::list(&t, &anna, &ListFilter::default()).await.unwrap().total, 1);
+    assert_eq!(review::list(&t, &carla, &ListFilter::default()).await.unwrap().total, 0);
+
+    // only a reviewer decides; the manager reads the item while the request is open (and does not edit it)
+    assert_eq!(review::decide(&t, &anna, id, true, "").await.unwrap_err().code(), "not_a_reviewer");
+    assert_eq!(acl::meta(&t, &mgr, a).await.unwrap().my_level, "read");
+    assert!(crud::update(&t, &mgr, NOTES, "notes", a, json!({ "title": "x" }).as_object().unwrap())
+        .await
+        .is_err());
+
+    // a refusal needs a reason, and the item stays private
+    assert_eq!(review::decide(&t, &mgr, id, false, " ").await.unwrap_err().code(), "reason_required");
+    assert_eq!(review::decide(&t, &mgr, id, false, "personal data").await.unwrap().state, "refused");
+    assert!(acl::meta(&t, &anon, a).await.is_err());
+    assert_eq!(review::decide(&t, &mgr, id, true, "").await.unwrap_err().code(), "already_decided");
+    let decided =
+        review::list(&t, &mgr, &ListFilter { tab: "decided".into(), ..Default::default() }).await.unwrap();
+    assert_eq!((decided.total, decided.items[0].reason.as_str()), (1, "personal data"));
+
+    // asked again, approved: the item is public and the request is history
+    public_home::publish(&t, &anna, a).await.unwrap();
+    let id2 = review::list(&t, &mgr, &ListFilter::default()).await.unwrap().items[0].id;
+    assert_eq!(review::decide(&t, &mgr, id2, true, "").await.unwrap().state, "approved");
+    assert_eq!(acl::meta(&t, &anon, a).await.unwrap().title, "first");
+    assert_eq!(review::summary(&t, &mgr).await.unwrap().pending, 0);
+
+    // a change of the published item asks again, the item stays public meanwhile; refusing it withdraws the item
+    crud::update(&t, &anna, NOTES, "notes", a, json!({ "title": "first, changed" }).as_object().unwrap())
+        .await
+        .unwrap();
+    let ch = review::list(&t, &mgr, &ListFilter::default()).await.unwrap();
+    assert_eq!((ch.total, ch.items[0].request_type.as_str()), (1, "change"));
+    assert!(acl::meta(&t, &anon, a).await.is_ok(), "the published version stays visible");
+    assert_eq!(
+        review::decide(&t, &mgr, ch.items[0].id, false, "not what was approved").await.unwrap().state,
+        "refused"
+    );
+    assert!(acl::meta(&t, &anon, a).await.is_err());
+
+    // the author takes back an open request; a reviewer who is the author needs another reviewer (four eyes)
+    let b = note(&t, &mgr, "manager's own").await;
+    assert_eq!(public_home::publish(&t, &mgr, b).await.unwrap().status, Outcome::Requested);
+    let idb = review::list(&t, &mgr, &ListFilter::default()).await.unwrap().items[0].id;
+    assert_eq!(review::decide(&t, &mgr, idb, true, "").await.unwrap_err().code(), "own_request");
+    public_home::unpublish(&t, &mgr, b, None).await.unwrap();
+    assert_eq!(review::list(&t, &mgr, &ListFilter::default()).await.unwrap().total, 0);
+
+    // a per-kind override publishes directly
+    let mut s = mgr.tenant.settings.clone();
+    s.publication_review_kinds.insert(format!("{NOTES}/notes"), false);
+    set_settings(&t, &mgr, &s).await.unwrap();
+    let anna = t.home(&anna_u).await;
+    let c = note(&t, &anna, "direct").await;
+    assert_eq!(public_home::publish(&t, &anna, c).await.unwrap().status, Outcome::Published);
+}

@@ -96,6 +96,12 @@ pub fn router() -> Router<AppState> {
         .route("/api/t/{t}/catalog", get(catalog))
         .route("/api/t/{t}/resources/{rid}/thumb", get(resource_thumb))
         .route("/api/t/{t}/manage/public", get(m_public))
+        .route("/api/t/{t}/publication/summary", get(pub_summary))
+        .route("/api/t/{t}/publication/requests", get(pub_requests))
+        .route("/api/t/{t}/publication/requests/{id}/approve", post(pub_approve))
+        .route("/api/t/{t}/publication/requests/{id}/refuse", post(pub_refuse))
+        .route("/api/t/{t}/publication/requests/{id}/describe", get(pub_describe))
+        .route("/api/t/{t}/publication/reviewers", get(pub_reviewers).put(pub_set_reviewers))
         .route(
             "/api/t/{t}/resources/{rid}/links",
             get(resource_links).post(resource_link_create).delete(resource_links_revoke),
@@ -928,6 +934,9 @@ async fn resource_public(
         "enabled": st.public_access_enabled,
         "can_publish": st.public_access_enabled && m.level >= acl::Level::Manage
             && (!st.public_publish_managers_only || c.is_manager()),
+        // the review of publications: is it on for this item, and what became of the last request
+        "review_required": mosaikit_kernel::publication_review::required_for(st, &m.plugin_id, &m.kind),
+        "review": mosaikit_kernel::publication_review::latest(&s.k, &c, rid).await?,
     })))
 }
 
@@ -968,6 +977,70 @@ async fn m_public(
         limit: q.get("limit").and_then(|v| v.parse().ok()).unwrap_or(0),
     };
     Ok(Json(json!(mosaikit_kernel::public_home::published(&s.k, &c, &f).await?)))
+}
+
+/// What the page «Reviews» and the share dialog need: is the review on, am I a reviewer, how many requests wait.
+async fn pub_summary(State(s): State<AppState>, Tenant(c): Tenant) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(mosaikit_kernel::publication_review::summary(&s.k, &c).await?)))
+}
+
+/// The requests of the tenant (a reviewer sees all of them, anybody else their own).
+async fn pub_requests(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Query(f): Query<mosaikit_kernel::publication_review::ListFilter>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(mosaikit_kernel::publication_review::list(&s.k, &c, &f).await?)))
+}
+
+#[derive(Deserialize, Default)]
+struct DecideReq {
+    #[serde(default)]
+    reason: String,
+}
+
+async fn pub_approve(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, id)): Path<(String, String)>,
+    body: Option<Json<DecideReq>>,
+) -> ApiResult<Json<Value>> {
+    let reason = body.map(|b| b.0.reason).unwrap_or_default();
+    Ok(Json(json!(mosaikit_kernel::publication_review::decide(&s.k, &c, uuid(&id)?, true, &reason).await?)))
+}
+
+async fn pub_refuse(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, id)): Path<(String, String)>,
+    body: Option<Json<DecideReq>>,
+) -> ApiResult<Json<Value>> {
+    let reason = body.map(|b| b.0.reason).unwrap_or_default();
+    Ok(Json(json!(mosaikit_kernel::publication_review::decide(&s.k, &c, uuid(&id)?, false, &reason).await?)))
+}
+
+/// What becomes public when the request is approved, as the plugin of the item says.
+async fn pub_describe(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, id)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(
+        json!({ "becomes_public": mosaikit_kernel::publication_review::describe(&s.k, &c, uuid(&id)?).await? }),
+    ))
+}
+
+async fn pub_reviewers(State(s): State<AppState>, Tenant(c): Tenant) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(mosaikit_kernel::publication_review::reviewers(&s.k, &c).await?)))
+}
+
+async fn pub_set_reviewers(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Json(list): Json<Vec<mosaikit_kernel::publication_review::Reviewer>>,
+) -> ApiResult<Json<Value>> {
+    mosaikit_kernel::publication_review::set_reviewers(&s.k, &c, &list).await?;
+    Ok(ok())
 }
 
 /// The picture of an item for its card on the Home (the caller must be able to read the item).

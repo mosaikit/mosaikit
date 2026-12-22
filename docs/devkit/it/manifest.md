@@ -238,6 +238,15 @@ Impostazioni che l'Administrator fissa per la piattaforma (Plugin › Configuraz
 | `scope` | `"platform"` (predefinito: l'Administrator, in Plugin > Configurazione) oppure `"tenant"`: ogni tenant sceglie il proprio valore, il Tenant Manager lo cambia nelle impostazioni del tenant. La logica legge il valore del tenant che esegue il comando in `ctx.config`. Un'impostazione di tenant non può essere `public`. Richiede `[requires] mosaikit = ">=1.2"` |
 | `edit` | solo con `scope = "tenant"`: chiave di un `[[user_permissions]]` i cui titolari possono cambiare l'impostazione oltre ai Tenant Manager |
 
+## `[publication]`
+
+Il plugin partecipa alla revisione delle pubblicazioni nella Home (kernel 1.7). Richiede `[requires] mosaikit = ">=1.7"`.
+
+| Chiave | Tipo | Significato |
+|---|---|---|
+| `can_publish` | bool | la logica risponde all'hook `can_publish` per un elemento del plugin: `{ "ok": bool, "issues": [testo] }`. Il kernel lo chiede prima di una richiesta (e di una pubblicazione diretta) e di nuovo prima di un'approvazione; un elemento con problemi non si pubblica |
+| `describe` | bool | la logica risponde all'hook `describe_publication`: `{ "becomes_public": [testo] }`, mostrato al revisore |
+
 ## `[[public_commands]]`
 
 Comandi della logica che **chiunque abbia un link pubblico** può eseguire, in sola lettura, sull'elemento condiviso.

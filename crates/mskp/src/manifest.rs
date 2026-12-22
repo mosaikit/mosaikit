@@ -103,6 +103,10 @@ pub struct Manifest {
     /// Needs `[requires] mosaikit = ">=1.6"`: older hosts do not know the field and refuse the package.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub public_read: bool,
+    /// Hooks of the review of publications (`[publication]`): the kernel asks the plugin before a request and
+    /// again before an approval (`can_publish`), and asks what becomes public (`describe`).
+    #[serde(default, skip_serializing_if = "PublicationDecl::is_empty")]
+    pub publication: PublicationDecl,
     /// Commands the page of a public link may call (`[[public_commands]]`): read only, on the
     /// resource of the link, with no user. The Administrator sees them when the plugin is installed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -753,6 +757,26 @@ pub struct Contribution {
     pub icon: String,
     #[serde(default)]
     pub label: String,
+}
+
+/// `[publication]`: the plugin takes part in the review of publications on the Home. The kernel sends the
+/// message `{ kind: "hook", hook: "can_publish" | "describe_publication", resource, id }` to its logic
+/// (the same channel as the data hooks) and expects `{ ok, issues: [text] }` and `{ becomes_public: [text] }`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct PublicationDecl {
+    /// the logic answers `can_publish` (rules of its own metadata profile)
+    #[serde(default)]
+    pub can_publish: bool,
+    /// the logic answers `describe_publication` (what a reviewer sees will be exposed)
+    #[serde(default)]
+    pub describe: bool,
+}
+
+impl PublicationDecl {
+    pub fn is_empty(&self) -> bool {
+        !self.can_publish && !self.describe
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

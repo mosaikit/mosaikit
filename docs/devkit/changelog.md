@@ -4,6 +4,7 @@
 
 - Fixed: the `ui/src/main.ts` that `mosaikit-plugin new --model` writes could leave a page blank when the page was drawn twice (at the start and when the host sends the context) and the first draw finished last: it cleared the page of the second. Every draw now works in a box of its own. `main.ts` is yours, so a plugin made earlier keeps the old file: replace the `open` function with the one of the template (`crates/plugin-cli/templates/model/ui/src/main.ts`).
 - New: the model of `mosaikit-plugin gen` has the view `calendar` (a month grid placed by `calendar_field`, else `due_field`, else the first `date` field); `mosaikit-plugin wizard` offers it for an entity with a date.
+- New: `[publication]` with `can_publish` and `describe`: the plugin takes part in the review of publications on the Home (kernel 1.7).
 - New: `public_read = false` and `listable = false` on a `[[resources]]` type: it is never readable by a visitor, never listed on the Home and cannot be published (kernel 1.7).
 - New: `msk.listing.get(id)` / `set(id, on)`: "Anyone, listed in the Home" as a state of its own, apart from `msk.publicLink` (the secret link is never listed) (kernel 1.7).
 - New: `filter = true` on a `choice` or `bool` field of `[[resources]]`: the field becomes a filter of the app on the Home (kernel 1.6).

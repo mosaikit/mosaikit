@@ -747,6 +747,24 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   panel with counts (source, app, kind, owner, visibility, updated, size), chips, sorting. Filters work on the core
   data of an item only; fields declared by a plugin are not filterable yet. A member can switch to the old dashboard
   (view saved in `msk_home_view`).
+- **Types.** `[[resources]]` may say `public_read = false` (never readable by a visitor, never publishable) and
+  `listable = false` (never a card on the Home, never publishable); both default to true (needs mosaikit >= 1.7).
+  Publishing a refused type fails with the code `kind_not_public`. `msk.listing.get|set` is the plugin API for the
+  state «Anyone, listed in the Home», apart from the secret public link (never listed).
+- **Review of publications** (`crates/kernel/src/publication_review.rs`, migration 0039 / lite 0037). Tenant settings
+  `publication_review_required`, `publication_review_kinds` (`plugin_id/kind` -> true|false override) and
+  `publication_review_self` (the author may decide: off, four eyes). With review on, `publish` creates a row in
+  `core.publication_requests` (states `requested` -> `approved` | `refused` | `withdrawn`, type `publish` or `change`)
+  and notifies the reviewers; `core.public_items` still says what is public. Reviewers are the Tenant Managers and
+  `core.publication_reviewers` (people and groups; the permission `review_publications`). While a request is open the
+  reviewers read (level 1) the item: `core.is_reviewer` is part of `core.level_for` / `levels_for` and of the SQLite
+  template. A change of a published item opens a request of type `change` (the item stays public; refusing it
+  withdraws the item, since the content cannot return to the approved version). Refusing needs a reason (500
+  characters), which is sent to the requester. A plugin takes part with `[publication] can_publish = true` and
+  `describe = true`: its logic answers the hooks `can_publish` (`{ ok, issues }`, asked before the request and again
+  before the approval, also when there is no review) and `describe_publication` (`{ becomes_public: [text] }`).
+  Routes: `GET /publication/summary|requests|reviewers`, `POST /publication/requests/{id}/approve|refuse`,
+  `GET /publication/requests/{id}/describe`, `PUT /publication/reviewers`; the page is `#/t/<slug>/reviews`.
 - **Not done.** Self-registration; per-item visit counts.
 
 ## 6. KPIs
