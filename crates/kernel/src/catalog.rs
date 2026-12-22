@@ -289,7 +289,10 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                         or (g.principal_type = 'group' and g.principal_id in (
                               select gm.group_id from core.group_members gm where gm.user_id = $1)))),
                 exists (select 1 from core.grants g where g.resource_id = r.id),
-                $3 and exists (select 1 from core.public_items p where p.resource_id = any(r.ancestors || r.id)),
+                $3 and exists (select 1 from core.public_items p
+                              where p.resource_id = r.id
+                                 or (p.scope = 'tree' and p.resource_id = any(r.ancestors))
+                                 or (p.scope = 'level' and p.resource_id = r.parent_id)),
                 exists (select 1 from core.public_items p where p.resource_id = r.id),
                 exists (select 1 from core.resource_thumbs th where th.resource_id = r.id)
          from lv join core.resources r on r.id = lv.id join core.users u on u.id = r.owner_id
@@ -310,7 +313,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                   exists (select 1 from core_grants g where g.resource_id = r.id) as shared_by_me,
                   (?3 and exists (select 1 from core_public_items p
                                   where p.resource_id = r.id
-                                     or p.resource_id in (select value from json_each(r.ancestors)))) as public,
+                                     or (p.scope = 'tree' and p.resource_id in (select value from json_each(r.ancestors)))
+                                     or (p.scope = 'level' and p.resource_id = r.parent_id))) as public,
                   exists (select 1 from core_public_items p where p.resource_id = r.id) as published,
                   exists (select 1 from core_resource_thumbs th where th.resource_id = r.id) as thumb,
                   r.updated_at as ord

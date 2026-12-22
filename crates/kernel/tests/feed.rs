@@ -199,3 +199,58 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
     feed::revoke_key(&t, &mgr, binfo.id).await.unwrap();
     assert!(feed::list_keys(&t, &mgr).await.unwrap().iter().any(|k| k.id == binfo.id && k.revoked));
 }
+
+#[tokio::test]
+async fn a_folder_is_published_with_its_subfolders_or_for_its_own_level_only() {
+    use mosaikit_kernel::files;
+    use mosaikit_kernel::public_home::Scope;
+    let t = start_with(|c| c.allow_private_fetch = true).await;
+    t.install("files").await;
+    let g = t.tenant("alfa").await;
+    let anna = t.member(&g, "anna").await;
+    let (mgr, anna) = (t.home(&g).await, t.home(&anna).await);
+    let mut s = mgr.tenant.settings.clone();
+    s.public_access_enabled = true;
+    set_settings(&t, &mgr, &s).await.unwrap();
+    let anna = t.caller(&anna.user, "alfa").await;
+    let tenant = mgr.tenant.tenant_id;
+    const FILES: &str = "com.mosaikit.files";
+
+    let top = files::mkdir(&t, &anna, FILES, None, "Top").await.unwrap();
+    let sub = files::mkdir(&t, &anna, FILES, Some(top.id), "Sub").await.unwrap();
+    let a = files::upload(&t, &anna, FILES, Some(top.id), "a.txt", b"a", false).await.unwrap();
+    let b = files::upload(&t, &anna, FILES, Some(sub.id), "b.txt", b"b", false).await.unwrap();
+
+    async fn ids(t: &TestKernel, tenant: Uuid) -> Vec<Uuid> {
+        let snap = feed::snapshot(t, tenant, 0, 100).await.unwrap();
+        snap["items"].as_array().unwrap().iter().map(|i| i["id"].as_str().unwrap().parse().unwrap()).collect()
+    }
+
+    // the whole tree
+    public_home::publish_scoped(&t, &anna, top.id, Scope::Tree).await.unwrap();
+    let all = ids(&t, tenant).await;
+    for id in [top.id, sub.id, a.id, b.id] {
+        assert!(all.contains(&id), "tree covers {id}");
+    }
+    public_home::unpublish(&t, &anna, top.id, None).await.unwrap();
+    assert!(ids(&t, tenant).await.is_empty());
+
+    // this level only: the files and folders directly in it, not what is in the subfolder
+    public_home::publish_scoped(&t, &anna, top.id, Scope::Level).await.unwrap();
+    let lvl = ids(&t, tenant).await;
+    for id in [top.id, sub.id, a.id] {
+        assert!(lvl.contains(&id), "level covers {id}");
+    }
+    assert!(!lvl.contains(&b.id), "level does not cover the content of the subfolder");
+    assert_eq!(public_home::scope_of(&t, top.id).await.unwrap(), Some(Scope::Level));
+    // a file added later at that level is covered, one in the subfolder is not
+    let c = files::upload(&t, &anna, FILES, Some(top.id), "c.txt", b"c", false).await.unwrap();
+    let d = files::upload(&t, &anna, FILES, Some(sub.id), "d.txt", b"d", false).await.unwrap();
+    let lvl = ids(&t, tenant).await;
+    assert!(lvl.contains(&c.id) && !lvl.contains(&d.id));
+
+    // widening to the tree
+    public_home::publish_scoped(&t, &anna, top.id, Scope::Tree).await.unwrap();
+    let all = ids(&t, tenant).await;
+    assert!(all.contains(&b.id) && all.contains(&d.id));
+}

@@ -78,6 +78,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (37, "publication_review", include_str!("0037_publication_review.sql")),
     (38, "metadata_sheet", include_str!("0038_metadata_sheet.sql")),
     (39, "feed_keys_and_feed", include_str!("0039_feed_keys_and_feed.sql")),
+    (40, "public_scope", include_str!("0040_public_scope.sql")),
 ];
 
 /// Context of the transaction on the connection (read by `core_ctx_*()`).

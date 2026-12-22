@@ -339,18 +339,23 @@ async fn fingerprint(k: &Kernel, rid: Uuid) -> Result<Option<String>> {
 }
 
 /// The items below `rid` and `rid` itself, for the changes of a folder that is published or withdrawn.
-pub async fn with_descendants(k: &Kernel, rid: Uuid) -> Vec<Uuid> {
+pub async fn with_descendants(k: &Kernel, rid: Uuid, scope: crate::public_home::Scope) -> Vec<Uuid> {
     let mut all = vec![rid];
-    let rows =
+    let level = scope == crate::public_home::Scope::Level;
+    let rows = if level {
+        mosaikit_db::query("select id from core.resources where parent_id = $1 and deleted_at is null")
+            .sqlite("select id from core_resources where deleted_at is null and parent_id = ?1")
+    } else {
         mosaikit_db::query("select id from core.resources where $1 = any(ancestors) and deleted_at is null")
             .sqlite(
                 "select id from core_resources where deleted_at is null
            and ?1 in (select value from json_each(ancestors))",
             )
-            .bind(rid)
-            .fetch_all(&k.db)
-            .await
-            .unwrap_or_default();
+    }
+    .bind(rid)
+    .fetch_all(&k.db)
+    .await
+    .unwrap_or_default();
     all.extend(rows.iter().map(|r| r.get::<Uuid, _>(0)));
     all
 }

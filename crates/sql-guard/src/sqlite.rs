@@ -160,7 +160,9 @@ pub fn level_for(u: &str, t: &str, rid: &str, anc: &str) -> String {
                        FROM core_tenants msk_pt WHERE msk_pt.id = msk_a.t AND msk_pt.status = 'active' \
                          AND msk_pt.is_system = 0), 0) \
                   AND EXISTS (SELECT 1 FROM core_public_items msk_p WHERE msk_p.tenant_id = msk_a.t \
-                       AND (msk_p.resource_id = msk_a.rid OR msk_p.resource_id IN (SELECT value FROM json_each(msk_a.anc)))) \
+                       AND (msk_p.resource_id = msk_a.rid \
+                         OR (msk_p.scope = 'tree' AND msk_p.resource_id IN (SELECT value FROM json_each(msk_a.anc))) \
+                         OR (msk_p.scope = 'level' AND msk_p.resource_id = (SELECT msk_pr.parent_id FROM core_resources msk_pr WHERE msk_pr.id = msk_a.rid)))) \
                   THEN 1 ELSE 0 END, \
              CASE WHEN msk_a.u IS NOT NULL AND {member} \
                   AND EXISTS (SELECT 1 FROM core_publication_requests msk_q WHERE msk_q.tenant_id = msk_a.t \

@@ -40,24 +40,79 @@ fn not_anonymous(c: &Caller) -> Result<()> {
     Ok(())
 }
 
-/// Items below a resource that are not in the trash.
-pub async fn inside(k: &Kernel, rid: Uuid) -> Result<i64> {
-    let n: i64 = mosaikit_db::query_scalar(
-        "select count(*) from core.resources where $1 = any(ancestors) and deleted_at is null",
-    )
-    .sqlite(
-        "select count(*) from core_resources
-         where deleted_at is null and exists (select 1 from json_each(ancestors) where value = ?1)",
-    )
-    .bind(rid)
-    .fetch_one(&k.db)
-    .await?;
+/// How a published folder covers what is in it: the whole `tree` below it (default) or only the items directly in it
+/// (`level`). What is added to it later is covered all the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Scope {
+    #[default]
+    Tree,
+    Level,
+}
+
+impl Scope {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Scope::Tree => "tree",
+            Scope::Level => "level",
+        }
+    }
+
+    /// `level` or `tree` (anything else: `tree`).
+    pub fn parse(s: &str) -> Scope {
+        if s.trim().eq_ignore_ascii_case("level") {
+            Scope::Level
+        } else {
+            Scope::Tree
+        }
+    }
+}
+
+/// How an item is published (`None`: it is not published itself).
+pub async fn scope_of(k: &Kernel, rid: Uuid) -> Result<Option<Scope>> {
+    let s: Option<String> =
+        mosaikit_db::query_scalar("select scope from core.public_items where resource_id = $1")
+            .bind(rid)
+            .fetch_optional(&k.db)
+            .await?;
+    Ok(s.map(|s| Scope::parse(&s)))
+}
+
+/// Items below a resource that are not in the trash (`level`: only the ones directly in it).
+pub async fn inside(k: &Kernel, rid: Uuid, scope: Scope) -> Result<i64> {
+    let n: i64 = match scope {
+        Scope::Tree => {
+            mosaikit_db::query_scalar(
+                "select count(*) from core.resources where $1 = any(ancestors) and deleted_at is null",
+            )
+            .sqlite(
+                "select count(*) from core_resources
+                 where deleted_at is null and exists (select 1 from json_each(ancestors) where value = ?1)",
+            )
+            .bind(rid)
+            .fetch_one(&k.db)
+            .await?
+        }
+        Scope::Level => {
+            mosaikit_db::query_scalar(
+                "select count(*) from core.resources where parent_id = $1 and deleted_at is null",
+            )
+            .bind(rid)
+            .fetch_one(&k.db)
+            .await?
+        }
+    };
     Ok(n)
 }
 
 /// Publishes an item (and with it what is inside it) on the Home. Needs the manage level on the item, and the
 /// Tenant Manager role when the tenant keeps publishing for the managers.
 pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
+    publish_scoped(k, c, rid, Scope::Tree).await
+}
+
+/// Like [`publish`], choosing how a folder covers what is in it. Publishing again with the other scope changes it.
+pub async fn publish_scoped(k: &Kernel, c: &Caller, rid: Uuid, scope: Scope) -> Result<Published> {
     not_anonymous(c)?;
     let m = require_level(k, c, rid, Level::Manage).await?;
     if !type_publishable(k, &m.plugin_id, &m.kind) {
@@ -76,20 +131,20 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
     }
     let published_already = is_published(k, c, rid).await?;
     if !published_already && crate::publication_review::required_for(s, &m.plugin_id, &m.kind) {
-        crate::publication_review::request(k, c, rid, "publish").await?;
+        crate::publication_review::request(k, c, rid, "publish", scope).await?;
         return Ok(Published {
             resource_id: rid,
-            inside: inside(k, rid).await?,
+            inside: inside(k, rid, scope).await?,
             status: crate::publication_review::Outcome::Requested,
         });
     }
     if !published_already {
         crate::publication_review::check_can_publish(k, c, &m.plugin_id, &m.kind, rid).await?;
     }
-    let n = insert_public(k, c.tenant.tenant_id, rid, Some(c.user.user_id)).await?;
-    let inside = inside(k, rid).await?;
+    let n = insert_public(k, c.tenant.tenant_id, rid, Some(c.user.user_id), scope).await?;
+    let inside = inside(k, rid, scope).await?;
     if n > 0 {
-        let all = crate::feed::with_descendants(k, rid).await;
+        let all = crate::feed::with_descendants(k, rid, scope).await;
         crate::feed::record_by(k, c, &m.plugin_id, &m.kind, &all, crate::feed::Op::Upsert, "publish").await;
         events::record(
             k,
@@ -106,18 +161,25 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
 }
 
 /// Puts the item on the Home (no check: the callers decide who may). Returns the rows inserted (0: it was public).
-pub(crate) async fn insert_public(k: &Kernel, tenant: Uuid, rid: Uuid, by: Option<Uuid>) -> Result<u64> {
+pub(crate) async fn insert_public(
+    k: &Kernel,
+    tenant: Uuid,
+    rid: Uuid,
+    by: Option<Uuid>,
+    scope: Scope,
+) -> Result<u64> {
     let inserted = mosaikit_db::query(
-        "insert into core.public_items (resource_id, tenant_id, published_by) values ($1, $2, $3)
-         on conflict (resource_id) do nothing",
+        "insert into core.public_items (resource_id, tenant_id, published_by, scope) values ($1, $2, $3, $4)
+         on conflict (resource_id) do update set scope = excluded.scope where core.public_items.scope <> excluded.scope",
     )
     .sqlite(
-        "insert into core_public_items (resource_id, tenant_id, published_by) values (?1, ?2, ?3)
-         on conflict (resource_id) do nothing",
+        "insert into core_public_items (resource_id, tenant_id, published_by, scope) values (?1, ?2, ?3, ?4)
+         on conflict (resource_id) do update set scope = excluded.scope where core_public_items.scope <> excluded.scope",
     )
     .bind(rid)
     .bind(tenant)
     .bind(by)
+    .bind(scope.as_str())
     .execute(&k.db)
     .await?
     .rows_affected();
@@ -155,7 +217,12 @@ pub async fn unpublish(k: &Kernel, c: &Caller, rid: Uuid, reason: Option<&str>) 
         Err(e) => return Err(e),
     };
     let reason = reason.map(str::trim).filter(|r| !r.is_empty());
-    let covered = crate::feed::with_descendants(k, rid).await;
+    let scope: String =
+        mosaikit_db::query_scalar("select scope from core.public_items where resource_id = $1")
+            .bind(rid)
+            .fetch_one(&k.db)
+            .await?;
+    let covered = crate::feed::with_descendants(k, rid, Scope::parse(&scope)).await;
     mosaikit_db::query("delete from core.public_items where resource_id = $1")
         .bind(rid)
         .execute(&k.db)
