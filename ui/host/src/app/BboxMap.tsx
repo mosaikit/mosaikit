@@ -170,7 +170,7 @@ export default function BboxMap({ box, onChange, readOnly, testid }: { box: Box 
       </div>
       <div ref={host} className="z-0 aspect-2/1 min-h-56 w-full overflow-hidden rounded-md border" role="application" aria-label={t('Map of the area')} data-testid="bbox-map-canvas" />
       <p className="text-xs text-muted-foreground">
-        {readOnly || !draw ? t('Drag to move the map, wheel to zoom.') : t('Drag on the map to draw the area, drag the rectangle to move it or a corner to resize it; the numbers below follow.')}
+        {readOnly || !draw ? t('Drag to move the map, wheel to zoom.') : t('Drag on the map to draw the area, drag the rectangle to move it or a corner to resize it.')}
       </p>
     </div>
   )
