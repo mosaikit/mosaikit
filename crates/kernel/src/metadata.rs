@@ -100,9 +100,12 @@ fn check(fields: &[FieldDecl], input: &Map<String, Value>) -> Result<Map<String,
         }
     }
     if let Some(l) = data.get("language").and_then(Value::as_str) {
-        if !is_language(l) {
-            return Err(bad("language: use a language tag such as it, en or pt-BR"));
+        // one or more language tags, separated by commas or spaces; kept as `it, en`
+        let tags: Vec<&str> = l.split([',', ' ']).filter(|x| !x.is_empty()).collect();
+        if tags.is_empty() || tags.len() > 10 || !tags.iter().all(|t| is_language(t)) {
+            return Err(bad("language: use language tags such as it, en or pt-BR, separated by commas"));
         }
+        data.insert("language".into(), json!(tags.join(", ")));
     }
     if let Some(e) = data.get("contact_email").and_then(Value::as_str) {
         let ok = e.split_once('@').is_some_and(|(a, b)| {
@@ -177,7 +180,8 @@ pub async fn put(k: &Kernel, c: &Caller, rid: Uuid, input: &Map<String, Value>) 
         return Err(Error::forbidden("sign in to change the metadata"));
     }
     let m = acl::require_level(k, c, rid, Level::Write).await?;
-    let data = check(&all_fields(k, &m.plugin_id, &m.kind), input)?;
+    let data =
+        check(&all_fields(k, &m.plugin_id, &m.kind), input).map_err(|e| e.with_code("metadata_invalid"))?;
     mosaikit_db::query(
         "insert into core.resource_metadata (resource_id, data, updated_by) values ($1, $2, $3)
          on conflict (resource_id) do update set data = excluded.data, updated_at = now(), updated_by = excluded.updated_by",

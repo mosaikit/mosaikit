@@ -87,7 +87,7 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
 
     // checks: language, email, address, a bad box, an unknown field, an option that does not exist
     for bad in [
-        json!({ "language": "Italian" }),
+        json!({ "language": "Italian, English" }),
         json!({ "contact_email": "nobody" }),
         json!({ "contact_url": "ftp://x" }),
         json!({ "bbox": [1, 2, 3] }),
@@ -96,10 +96,11 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
     ] {
         assert_eq!(metadata::put(&t, &anna, id, &obj(bad)).await.unwrap_err().kind, Kind::BadRequest);
     }
-    let sheet = json!({ "description": "All the roads", "keywords": "roads, transport", "language": "it",
+    let sheet = json!({ "description": "All the roads", "keywords": "roads, transport", "language": "it en",
         "contact_email": "gis@example.org", "created": "2024-01-31", "bbox": [6, 36, 19, 47], "scale": 25000 });
     let m = metadata::put(&t, &anna, id, &obj(sheet)).await.unwrap();
     assert_eq!(m["data"]["keywords"], json!(["roads", "transport"]));
+    assert_eq!(m["data"]["language"], "it, en");
 
     // a field the plugin marks required has to be filled before the item is published
     assert_eq!(public_home::publish(&t, &anna, id).await.unwrap_err().code(), "metadata_incomplete");
