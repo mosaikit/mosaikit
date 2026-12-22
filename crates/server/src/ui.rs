@@ -19,7 +19,7 @@ pub fn router() -> Router<AppState> {
 
 pub fn host_csp(s: &AppState) -> String {
     format!(
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; \
          font-src 'self' data:; connect-src 'self'; frame-src {} {}; frame-ancestors 'none'; \
          object-src 'none'; base-uri 'self'; form-action 'self'",
         s.k.cfg.plugin_origin(),
