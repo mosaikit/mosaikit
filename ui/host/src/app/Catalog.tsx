@@ -150,7 +150,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
       <label className="grid gap-1">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Sort')}</span>
         <Select value={f.sort} onValueChange={(v) => set({ ...f, sort: v })}>
-          <SelectTrigger aria-label={t('Sort')}>
+          <SelectTrigger className="w-full" aria-label={t('Sort')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -170,7 +170,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>
         <Select value={f.updated_days || 'any'} onValueChange={(v) => set({ ...f, updated_days: v === 'any' ? '' : v })}>
-          <SelectTrigger aria-label={t('Updated')} data-testid="catalog-updated">
+          <SelectTrigger className="w-full" aria-label={t('Updated')} data-testid="catalog-updated">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -184,7 +184,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Size')}</span>
         <Select value={f.size || 'any'} onValueChange={(v) => set({ ...f, size: v === 'any' ? '' : v })}>
-          <SelectTrigger aria-label={t('Size')}>
+          <SelectTrigger className="w-full" aria-label={t('Size')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
