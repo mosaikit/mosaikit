@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { useApi } from './core.ts'
 import { t } from './i18n.ts'
 import { Loading } from './kit.tsx'
+import BboxMap from './BboxMap.tsx'
+import type { Box } from './bboxmap.ts'
 import { bboxParts, bodyFromForm, displayValue, formFromData, type MetaField, type MetaForm, type MetaSheet as Sheet } from './metadataform.ts'
 
 const enc = encodeURIComponent
@@ -43,8 +45,12 @@ function Control({ f, form, set }: { f: MetaField; form: MetaForm; set: (v: stri
       )
     case 'bbox': {
       const p = bboxParts(v)
+      const nums = p.map((x) => (x.trim() === '' ? NaN : Number(x)))
+      const box: Box | null = nums.every(Number.isFinite) ? (nums as Box) : null
       return (
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid gap-2">
+          <BboxMap box={box} onChange={(b) => set(b ? b.join(',') : ',,,')} />
+          <div className="grid grid-cols-4 gap-2">
           {BBOX_LABELS.map((l, i) => (
             <Input
               key={l}
@@ -56,6 +62,7 @@ function Control({ f, form, set }: { f: MetaField; form: MetaForm; set: (v: stri
               onChange={(e) => set(p.map((x, j) => (j === i ? e.target.value : x)).join(','))}
             />
           ))}
+          </div>
         </div>
       )
     }
@@ -66,7 +73,7 @@ function Control({ f, form, set }: { f: MetaField; form: MetaForm; set: (v: stri
     case 'tags':
       return <Input id={id} value={v} placeholder={t('Words separated by commas')} onChange={(e) => set(e.target.value)} />
     default:
-      return f.multiline ? <Textarea id={id} rows={4} value={v} onChange={(e) => set(e.target.value)} /> : <Input id={id} value={v} onChange={(e) => set(e.target.value)} />
+      return f.multiline ? <Textarea id={id} rows={4} value={v} onChange={(e) => set(e.target.value)} /> : <Input id={id} value={v} placeholder={f.key === 'language' ? 'it, en, pt-BR' : undefined} onChange={(e) => set(e.target.value)} />
   }
 }
 

@@ -16,6 +16,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppIcon from './AppIcon.tsx'
+import BboxMap from './BboxMap.tsx'
+import type { Box } from './bboxmap.ts'
 import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
@@ -123,11 +125,16 @@ function BboxBody({ facet, f, set }: { facet: HomeCatalogFacet; f: Filters; set:
   }
   const [draft, setDraft] = useState<string[]>(['', '', '', ''])
   const shown = cur.length === 4 ? cur : draft
+  const nums = shown.map((x) => (x.trim() === '' ? NaN : Number(x)))
+  const box = nums.length === 4 && nums.every(Number.isFinite) ? (nums as Box) : null
   return (
-    <div className="grid grid-cols-2 gap-2" data-testid={`bbox-${field}`}>
+    <div className="grid gap-2" data-testid={`bbox-${field}`}>
+      <BboxMap box={box} onChange={(b) => set({ ...f, bbox: withEntry(f.bbox, field, b ? b.join(',') : '') })} testid={`bbox-map-${field}`} />
+      <div className="grid grid-cols-2 gap-2">
       {names.map((n, i) => (
         <Input key={n} type="number" step="any" value={shown[i] ?? ''} placeholder={facet.extent ? String(facet.extent[i]) : n} aria-label={`${facetTitle(facet)}: ${n}`} data-testid={`bbox-${field}-${i}`} onChange={(e) => { setDraft(draft.map((d, k) => (k === i ? e.target.value : d))); put(i, e.target.value) }} />
       ))}
+      </div>
     </div>
   )
 }
