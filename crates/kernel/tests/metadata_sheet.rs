@@ -144,6 +144,19 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
         (Some("Roads, revised"), json!(3))
     );
 
+    // the Home search reads the title and the sheet: a visitor the public version, never a draft
+    let n = |c: &mosaikit_kernel::Caller, q: &str| {
+        let (t, c, q) = (&t, c.clone(), q.to_string());
+        async move {
+            let query = mosaikit_kernel::catalog::CatalogQuery { q, ..Default::default() };
+            mosaikit_kernel::catalog::catalog(t, &c, &query).await.unwrap().total
+        }
+    };
+    assert_eq!((n(&anon, "roads").await, n(&anon, "transport").await, n(&anon, "revised").await), (1, 1, 1));
+    full.insert("description".into(), json!("secret draft words"));
+    metadata::put(&t, &anna, id, &full).await.unwrap();
+    assert_eq!((n(&anon, "secret").await, n(&anna, "secret").await), (0, 1));
+
     // withdrawn from the Home: no public version, and the visitor cannot see the item
     public_home::unpublish(&t, &anna, id, None).await.unwrap();
     assert_eq!(metadata::get(&t, &anon, id).await.unwrap_err().kind, Kind::NotFound);

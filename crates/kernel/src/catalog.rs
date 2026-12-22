@@ -87,6 +87,9 @@ pub struct CatalogItem {
     /// the values of the fields declared with `filter = true` (field -> value)
     #[serde(skip)]
     pub attrs: std::collections::BTreeMap<String, String>,
+    /// description and keywords of the metadata sheet, for the search (a visitor: the public version only)
+    #[serde(skip)]
+    pub sheet: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -176,7 +179,7 @@ fn size_class(b: i64) -> &'static str {
 fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> bool {
     let has = |list: &[String], v: &str| list.is_empty() || list.iter().any(|x| x == v);
     if !q.q.trim().is_empty() {
-        let hay = format!("{} {} {}", i.title, i.owner, i.plugin).to_lowercase();
+        let hay = format!("{} {} {} {}", i.title, i.owner, i.plugin, i.sheet).to_lowercase();
         if !q.q.to_lowercase().split_whitespace().all(|w| hay.contains(w)) {
             return false;
         }
@@ -352,6 +355,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 published: r.get(14),
                 thumb: r.get(15),
                 attrs: Default::default(),
+                sheet: String::new(),
             }
         })
         .collect();
@@ -391,6 +395,34 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         for i in &mut items {
             if let Some(list) = by.remove(&i.id) {
                 i.attrs = list.into_iter().collect();
+            }
+        }
+    }
+    // the words of the metadata sheet are searched too: a visitor only on the public version, never on a draft
+    if !q.q.trim().is_empty() {
+        let table = if c.anon { "resource_metadata_published" } else { "resource_metadata" };
+        let rows = mosaikit_db::query(&format!(
+            "select m.resource_id, m.data from core.{table} m join core.resources r on r.id = m.resource_id
+             where r.tenant_id = $1"
+        ))
+        .bind(c.tenant.tenant_id)
+        .fetch_all(&k.db)
+        .await?;
+        let mut by: std::collections::HashMap<Uuid, String> = Default::default();
+        for r in &rows {
+            let data: serde_json::Value = r.get(1);
+            let mut text = data.get("description").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            if let Some(w) = data.get("keywords").and_then(|v| v.as_array()) {
+                for x in w.iter().filter_map(|x| x.as_str()) {
+                    text.push(' ');
+                    text.push_str(x);
+                }
+            }
+            by.insert(r.get(0), text);
+        }
+        for i in &mut items {
+            if let Some(t) = by.remove(&i.id) {
+                i.sheet = t;
             }
         }
     }
