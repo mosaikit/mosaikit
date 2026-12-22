@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, FileText, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtBytes, fmtDate } from '../api.ts'
@@ -339,7 +339,6 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setMeta(true)} data-testid="catalog-metadata">
-            <FileText />
             {anonymous ? t('Details') : t('Metadata')}
           </DropdownMenuItem>
           {!anonymous && item.published && (
