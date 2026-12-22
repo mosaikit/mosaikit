@@ -410,7 +410,9 @@ impl Config {
                 }
                 "MOSAIKIT_PREINSTALL" => self.preinstall = truthy(&v),
                 "MOSAIKIT_TRUST_PROXY" => self.trust_proxy = truthy(&v),
-                "MOSAIKIT_VISITOR_RATE" => self.visitor_rate_per_minute = v.trim().parse().unwrap_or(self.visitor_rate_per_minute),
+                "MOSAIKIT_VISITOR_RATE" => {
+                    self.visitor_rate_per_minute = v.trim().parse().unwrap_or(self.visitor_rate_per_minute)
+                }
                 "MOSAIKIT_OPEN_BROWSER" => self.open_browser = truthy(&v),
                 "MOSAIKIT_ADMIN_TOTP" => self.admin_totp = truthy(&v),
                 "MOSAIKIT_SECRET_KEY" => self.secret_key = Some(v).filter(|s| !s.is_empty()),

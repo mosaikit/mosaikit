@@ -790,7 +790,10 @@ async fn the_catalog_for_visitors_is_cacheable_and_visitors_have_a_limit() {
     let g = a.login("alfa", "gestore", PASSWORD).await;
     let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
     s["public_access_enabled"] = json!(true);
-    assert_eq!(a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status, StatusCode::OK);
+    assert_eq!(
+        a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status,
+        StatusCode::OK
+    );
 
     // a person: private, revalidated, with a validator
     let r = a.call(Some(&g), Method::GET, "/api/t/alfa/catalog", None).await;
@@ -816,7 +819,10 @@ async fn the_catalog_for_visitors_is_cacheable_and_visitors_have_a_limit() {
         assert_eq!(a.call(None, Method::GET, "/api/t/alfa/catalog", None).await.status, StatusCode::OK);
     }
     let r = a.call(None, Method::GET, "/api/t/alfa/catalog", None).await;
-    assert_eq!((r.status, r.json()["code"].as_str()), (StatusCode::TOO_MANY_REQUESTS, Some("visitor_rate_limit")));
+    assert_eq!(
+        (r.status, r.json()["code"].as_str()),
+        (StatusCode::TOO_MANY_REQUESTS, Some("visitor_rate_limit"))
+    );
     assert_eq!(r.header(header::RETRY_AFTER), "60");
     // a signed-in person is not counted
     for _ in 0..8 {
@@ -842,10 +848,15 @@ async fn a_service_key_reads_the_feed_of_its_own_tenant_only() {
     let g = a.login("alfa", "gestore", PASSWORD).await;
     let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
     s["public_access_enabled"] = json!(true);
-    assert_eq!(a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status, StatusCode::OK);
+    assert_eq!(
+        a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status,
+        StatusCode::OK
+    );
 
     // a person who is not a manager cannot make a key; the manager does and sees the secret once
-    let r = a.call(Some(&g), Method::POST, "/api/t/alfa/manage/service-keys", Some(json!({ "name": "catalog" }))).await;
+    let r = a
+        .call(Some(&g), Method::POST, "/api/t/alfa/manage/service-keys", Some(json!({ "name": "catalog" })))
+        .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text());
     let secret = r.json()["secret"].as_str().unwrap().to_string();
     let id = r.json()["key"]["id"].as_str().unwrap().to_string();
@@ -865,13 +876,20 @@ async fn a_service_key_reads_the_feed_of_its_own_tenant_only() {
     let r = send(&a.app, feed("/api/feed/alfa/changes?cursor=0", Some(&secret))).await;
     assert_eq!((r.status, r.json()["changes"].clone()), (StatusCode::OK, json!([])));
     // no key, a wrong key, the key of another tenant: refused alike
-    for (path, key) in [("/api/feed/alfa/items", None), ("/api/feed/alfa/items", Some("msk_svc_nope")), ("/api/feed/beta/items", Some(secret.as_str()))] {
+    for (path, key) in [
+        ("/api/feed/alfa/items", None),
+        ("/api/feed/alfa/items", Some("msk_svc_nope")),
+        ("/api/feed/beta/items", Some(secret.as_str())),
+    ] {
         assert_eq!(send(&a.app, feed(path, key)).await.status, StatusCode::UNAUTHORIZED, "{path}");
     }
     // revoked: refused
     let r = a.call(Some(&g), Method::DELETE, &format!("/api/t/alfa/manage/service-keys/{id}"), None).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text());
-    assert_eq!(send(&a.app, feed("/api/feed/alfa/items", Some(&secret))).await.status, StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        send(&a.app, feed("/api/feed/alfa/items", Some(&secret))).await.status,
+        StatusCode::UNAUTHORIZED
+    );
 }
 
 #[tokio::test]

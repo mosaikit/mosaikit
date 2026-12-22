@@ -81,7 +81,12 @@ pub async fn list_keys(k: &Kernel, c: &Caller) -> Result<Vec<KeyInfo>> {
 }
 
 /// Makes a key. The secret is returned once and never stored (only its hash).
-pub async fn create_key(k: &Kernel, c: &Caller, name: &str, webhook_url: Option<&str>) -> Result<(KeyInfo, String)> {
+pub async fn create_key(
+    k: &Kernel,
+    c: &Caller,
+    name: &str,
+    webhook_url: Option<&str>,
+) -> Result<(KeyInfo, String)> {
     manager(c)?;
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 80 {
@@ -109,8 +114,16 @@ pub async fn create_key(k: &Kernel, c: &Caller, name: &str, webhook_url: Option<
     .bind(c.user.user_id)
     .execute(&k.db)
     .await?;
-    events::record(k, Some(c.tenant.tenant_id), Some(c.user.user_id), None, None, "feed_key.create", json!({ "name": name }))
-        .await;
+    events::record(
+        k,
+        Some(c.tenant.tenant_id),
+        Some(c.user.user_id),
+        None,
+        None,
+        "feed_key.create",
+        json!({ "name": name }),
+    )
+    .await;
     let row = mosaikit_db::query(&format!("select {KEY_COLS} from core.feed_keys where id = $1"))
         .bind(id)
         .fetch_one(&k.db)
@@ -136,8 +149,16 @@ pub async fn revoke_key(k: &Kernel, c: &Caller, id: Uuid) -> Result<()> {
         .bind(id)
         .execute(&k.db)
         .await?;
-    events::record(k, Some(c.tenant.tenant_id), Some(c.user.user_id), None, None, "feed_key.revoke", json!({ "id": id }))
-        .await;
+    events::record(
+        k,
+        Some(c.tenant.tenant_id),
+        Some(c.user.user_id),
+        None,
+        None,
+        "feed_key.revoke",
+        json!({ "id": id }),
+    )
+    .await;
     Ok(())
 }
 
@@ -191,7 +212,15 @@ pub async fn record(k: &Kernel, tenant: Uuid, plugin_id: &str, rids: &[Uuid], op
 
 /// Like [`record`] for a change somebody made: the plugin that owns the item is told too, when its manifest has
 /// `[publication] on_change = true` (the logic answers the hook `public_changed` with `values: { op, reason }`).
-pub async fn record_by(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rids: &[Uuid], op: Op, reason: &str) {
+pub async fn record_by(
+    k: &Kernel,
+    c: &Caller,
+    plugin_id: &str,
+    kind: &str,
+    rids: &[Uuid],
+    op: Op,
+    reason: &str,
+) {
     record(k, c.tenant.tenant_id, plugin_id, rids, op, reason).await;
     let Some(p) = k.plugins.get(plugin_id) else { return };
     if !p.manifest.publication.on_change || p.module.is_none() {
@@ -214,7 +243,14 @@ pub async fn record_by(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rids
     }
 }
 
-async fn try_record(k: &Kernel, tenant: Uuid, plugin_id: &str, rids: &[Uuid], op: Op, reason: &str) -> Result<()> {
+async fn try_record(
+    k: &Kernel,
+    tenant: Uuid,
+    plugin_id: &str,
+    rids: &[Uuid],
+    op: Op,
+    reason: &str,
+) -> Result<()> {
     if rids.is_empty() {
         return Ok(());
     }
@@ -262,15 +298,20 @@ async fn try_record(k: &Kernel, tenant: Uuid, plugin_id: &str, rids: &[Uuid], op
 
 /// Keeps what the feed said about an item (a fingerprint while it is public, nothing once it is withdrawn).
 async fn mark(k: &Kernel, tenant: Uuid, rid: Uuid, op: Op) -> Result<()> {
-    mosaikit_db::query("delete from core.public_state where resource_id = $1").bind(rid).execute(&k.db).await?;
+    mosaikit_db::query("delete from core.public_state where resource_id = $1")
+        .bind(rid)
+        .execute(&k.db)
+        .await?;
     if op == Op::Upsert {
         if let Some(f) = fingerprint(k, rid).await? {
-            mosaikit_db::query("insert into core.public_state (resource_id, tenant_id, fingerprint) values ($1, $2, $3)")
-                .bind(rid)
-                .bind(tenant)
-                .bind(f)
-                .execute(&k.db)
-                .await?;
+            mosaikit_db::query(
+                "insert into core.public_state (resource_id, tenant_id, fingerprint) values ($1, $2, $3)",
+            )
+            .bind(rid)
+            .bind(tenant)
+            .bind(f)
+            .execute(&k.db)
+            .await?;
         }
     }
     Ok(())
@@ -278,35 +319,38 @@ async fn mark(k: &Kernel, tenant: Uuid, rid: Uuid, op: Op) -> Result<()> {
 
 /// What makes the public face of an item change: its title and date, its public sheet.
 async fn fingerprint(k: &Kernel, rid: Uuid) -> Result<Option<String>> {
-    let Some(r) = mosaikit_db::query("select title, updated_at from core.resources where id = $1 and deleted_at is null")
-        .bind(rid)
-        .fetch_optional(&k.db)
-        .await?
+    let Some(r) = mosaikit_db::query(
+        "select title, updated_at from core.resources where id = $1 and deleted_at is null",
+    )
+    .bind(rid)
+    .fetch_optional(&k.db)
+    .await?
     else {
         return Ok(None);
     };
     let (title, at): (String, DateTime<Utc>) = (r.get(0), r.get(1));
-    let v: Option<i32> = mosaikit_db::query_scalar("select version from core.resource_metadata_published where resource_id = $1")
-        .bind(rid)
-        .fetch_optional(&k.db)
-        .await?;
+    let v: Option<i32> = mosaikit_db::query_scalar(
+        "select version from core.resource_metadata_published where resource_id = $1",
+    )
+    .bind(rid)
+    .fetch_optional(&k.db)
+    .await?;
     Ok(Some(hex::encode(sha256(format!("{title}|{}|{}", at.to_rfc3339(), v.unwrap_or(0)).as_bytes()))))
 }
 
 /// The items below `rid` and `rid` itself, for the changes of a folder that is published or withdrawn.
 pub async fn with_descendants(k: &Kernel, rid: Uuid) -> Vec<Uuid> {
     let mut all = vec![rid];
-    let rows = mosaikit_db::query(
-        "select id from core.resources where $1 = any(ancestors) and deleted_at is null",
-    )
-    .sqlite(
-        "select id from core_resources where deleted_at is null
+    let rows =
+        mosaikit_db::query("select id from core.resources where $1 = any(ancestors) and deleted_at is null")
+            .sqlite(
+                "select id from core_resources where deleted_at is null
            and ?1 in (select value from json_each(ancestors))",
-    )
-    .bind(rid)
-    .fetch_all(&k.db)
-    .await
-    .unwrap_or_default();
+            )
+            .bind(rid)
+            .fetch_all(&k.db)
+            .await
+            .unwrap_or_default();
     all.extend(rows.iter().map(|r| r.get::<Uuid, _>(0)));
     all
 }
@@ -345,10 +389,11 @@ async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>> {
     let (plugin, kind, title): (String, String, String) = (r.get(0), r.get(1), r.get(2));
     let (created, updated): (DateTime<Utc>, DateTime<Utc>) = (r.get(3), r.get(4));
     let mut attrs = Map::new();
-    for a in mosaikit_db::query("select key, value from core.resource_attrs where resource_id = $1 order by key")
-        .bind(rid)
-        .fetch_all(&k.db)
-        .await?
+    for a in
+        mosaikit_db::query("select key, value from core.resource_attrs where resource_id = $1 order by key")
+            .bind(rid)
+            .fetch_all(&k.db)
+            .await?
     {
         let v: String = a.get(1);
         if !v.is_empty() {
@@ -376,10 +421,11 @@ async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>> {
             dcat.insert(to.into(), v);
         }
     }
-    let contact: Map<String, Value> = [("name", "vcard:fn"), ("email", "vcard:hasEmail"), ("url", "vcard:hasURL")]
-        .iter()
-        .filter_map(|(f, t)| text(&format!("contact_{f}")).map(|v| ((*t).to_string(), v)))
-        .collect();
+    let contact: Map<String, Value> =
+        [("name", "vcard:fn"), ("email", "vcard:hasEmail"), ("url", "vcard:hasURL")]
+            .iter()
+            .filter_map(|(f, t)| text(&format!("contact_{f}")).map(|v| ((*t).to_string(), v)))
+            .collect();
     if !contact.is_empty() {
         dcat.insert("dcat:contactPoint".into(), Value::Object(contact));
     }
@@ -392,11 +438,13 @@ async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>> {
 
 /// The cursor now: the `seq` after which the changes are still to come.
 async fn head(k: &Kernel, tenant: Uuid) -> Result<i64> {
-    Ok(mosaikit_db::query_scalar::<Option<i64>>("select max(seq) from core.public_changes where tenant_id = $1")
-        .bind(tenant)
-        .fetch_one(&k.db)
-        .await?
-        .unwrap_or(0))
+    Ok(mosaikit_db::query_scalar::<Option<i64>>(
+        "select max(seq) from core.public_changes where tenant_id = $1",
+    )
+    .bind(tenant)
+    .fetch_one(&k.db)
+    .await?
+    .unwrap_or(0))
 }
 
 /// All that is public, a page at a time (`offset`, `limit` of at most [`MAX_PAGE`]). The `cursor` of the first page is
@@ -405,7 +453,9 @@ pub async fn snapshot(k: &Kernel, tenant: Uuid, offset: i64, limit: i64) -> Resu
     let limit = limit.clamp(1, MAX_PAGE);
     let cursor = head(k, tenant).await?;
     let Some(anon) = anonymous_of(k, tenant).await? else {
-        return Ok(json!({ "enabled": false, "cursor": cursor, "items": [], "total": 0, "next_offset": null }));
+        return Ok(
+            json!({ "enabled": false, "cursor": cursor, "items": [], "total": 0, "next_offset": null }),
+        );
     };
     let q = crate::catalog::CatalogQuery { deep: true, sort: "title".into(), ..Default::default() };
     let all = crate::catalog::catalog(k, &anon, &q).await?;
@@ -453,7 +503,9 @@ pub async fn changes(k: &Kernel, tenant: Uuid, cursor: i64, limit: i64) -> Resul
             None => None,
         };
         out.push(match now {
-            Some(i) => json!({ "seq": seq, "op": "upsert", "id": rid, "reason": r.get::<String, _>(2), "item": i }),
+            Some(i) => {
+                json!({ "seq": seq, "op": "upsert", "id": rid, "reason": r.get::<String, _>(2), "item": i })
+            }
             None => json!({ "seq": seq, "op": "delete", "id": rid, "reason": r.get::<String, _>(2) }),
         });
     }
@@ -484,10 +536,11 @@ pub async fn reconcile(k: &Kernel) -> Result<usize> {
             }
             None => Vec::new(),
         };
-        let known = mosaikit_db::query("select resource_id, fingerprint from core.public_state where tenant_id = $1")
-            .bind(tenant)
-            .fetch_all(&k.db)
-            .await?;
+        let known =
+            mosaikit_db::query("select resource_id, fingerprint from core.public_state where tenant_id = $1")
+                .bind(tenant)
+                .fetch_all(&k.db)
+                .await?;
         let known: std::collections::HashMap<Uuid, String> =
             known.iter().map(|r| (r.get::<Uuid, _>(0), r.get::<String, _>(1))).collect();
         for rid in &now {
@@ -539,7 +592,10 @@ pub async fn deliver(k: &Kernel) -> Result<usize> {
         let (id, payload, attempts): (i64, String, i32) = (d.get(0), d.get(1), d.get(2));
         let (url, key_hash, seq, key): (String, String, i64, Uuid) = (d.get(3), d.get(4), d.get(5), d.get(6));
         // the events of an item go in order: one that waits for its retry holds back the later ones of the same item
-        let rid = serde_json::from_str::<Value>(&payload).ok().and_then(|v| v["id"].as_str().map(str::to_string)).unwrap_or_default();
+        let rid = serde_json::from_str::<Value>(&payload)
+            .ok()
+            .and_then(|v| v["id"].as_str().map(str::to_string))
+            .unwrap_or_default();
         if stuck.iter().any(|(kid, r)| *kid == key && *r == rid) {
             continue;
         }
@@ -561,10 +617,17 @@ pub async fn deliver(k: &Kernel) -> Result<usize> {
             ("X-Mosaikit-Delivery".to_string(), format!("{id}")),
             ("Content-Type".to_string(), "application/json".to_string()),
         ];
-        let sent_ok = crate::webfetch::request(k, reqwest::Method::POST, &url, &headers, Some(payload), 64 * 1024, &[])
-            .await
-            .map_err(|e| e.message)
-            .and_then(|r| if (200..300).contains(&r.status) { Ok(()) } else { Err(format!("the receiver answered {}", r.status)) });
+        let sent_ok =
+            crate::webfetch::request(k, reqwest::Method::POST, &url, &headers, Some(payload), 64 * 1024, &[])
+                .await
+                .map_err(|e| e.message)
+                .and_then(|r| {
+                    if (200..300).contains(&r.status) {
+                        Ok(())
+                    } else {
+                        Err(format!("the receiver answered {}", r.status))
+                    }
+                });
         match sent_ok {
             Ok(()) => {
                 mosaikit_db::query("update core.event_deliveries set delivered_at = $2, attempts = attempts + 1, last_error = null where id = $1")

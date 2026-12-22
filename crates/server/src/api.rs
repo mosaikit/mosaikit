@@ -1153,7 +1153,8 @@ fn cached_json(req: &HeaderMap, body: Vec<u8>, public: bool) -> Response {
         .get(header::IF_NONE_MATCH)
         .and_then(|v| v.to_str().ok())
         .is_some_and(|v| v.split(',').any(|x| x.trim().trim_start_matches("W/") == etag));
-    let mut res = if same { StatusCode::NOT_MODIFIED.into_response() } else { (StatusCode::OK, body).into_response() };
+    let mut res =
+        if same { StatusCode::NOT_MODIFIED.into_response() } else { (StatusCode::OK, body).into_response() };
     let h = res.headers_mut();
     if !same {
         h.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));

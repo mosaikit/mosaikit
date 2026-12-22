@@ -37,6 +37,8 @@ export interface Brand {
   landing?: boolean
   /** who is listed on the sign-in page: all, opt_in (the organizations that chose it) or none (recent servers) */
   tenant_directory?: 'all' | 'opt_in' | 'none'
+  /** the source of the tiles of the map (default OpenStreetMap) */
+  map?: { tiles: string; attribution: string; max_zoom: number }
   /** the style of the platform (`radius`, `density`... null: the default) and its band image (recent servers) */
   style?: Record<string, string | null>
   band_image?: { v?: string; scrim?: number } | null

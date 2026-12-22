@@ -206,7 +206,8 @@ pub async fn put(k: &Kernel, c: &Caller, rid: Uuid, input: &Map<String, Value>) 
             crate::publication_review::changed(k, c, rid, &m.plugin_id, &m.kind).await;
         } else {
             snapshot(k, rid).await?;
-            crate::feed::record_by(k, c, &m.plugin_id, &m.kind, &[rid], crate::feed::Op::Upsert, "sheet").await;
+            crate::feed::record_by(k, c, &m.plugin_id, &m.kind, &[rid], crate::feed::Op::Upsert, "sheet")
+                .await;
         }
     }
     get(k, c, rid).await

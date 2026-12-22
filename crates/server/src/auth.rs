@@ -145,9 +145,12 @@ impl FromRequestParts<AppState> for MaybeTenant {
                 // a visitor is counted: per address and per minute (`visitor_rate_per_minute`)
                 let Ok(ClientIp(ip)) = ClientIp::from_request_parts(parts, state).await;
                 if let Err(wait) = crate::visitors::admit(&ip, state.k.cfg.visitor_rate_per_minute) {
-                    return Err(Error::new(Kind::TooMany, format!("too many requests: try again in {wait} seconds"))
-                        .with_code("visitor_rate_limit")
-                        .into());
+                    return Err(Error::new(
+                        Kind::TooMany,
+                        format!("too many requests: try again in {wait} seconds"),
+                    )
+                    .with_code("visitor_rate_limit")
+                    .into());
                 }
                 Ok(MaybeTenant(c))
             }

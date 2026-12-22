@@ -8,6 +8,7 @@
 - New: `[publication] on_change = true`: the logic answers the hook `public_changed` when an item is published, withdrawn or its public sheet changes (kernel 1.7).
 - New: `[publication]` with `can_publish` and `describe`: the plugin takes part in the review of publications on the Home (kernel 1.7).
 - New: `public_read = false` and `listable = false` on a `[[resources]]` type: it is never readable by a visitor, never listed on the Home and cannot be published (kernel 1.7).
+- New: `[map]` in `branding/brand.toml` (`tiles`, `attribution`, `max_zoom`): the source of the tiles of the map where an area is drawn; default OpenStreetMap (kernel 1.7).
 - New: visitors of a tenant are limited per address and per minute (`visitor_rate_per_minute`, `MOSAIKIT_VISITOR_RATE`, default 300) and the catalog has an `ETag` and `Cache-Control` (kernel 1.7).
 - New: `msk.listing.get(id)` / `set(id, on)`: "Anyone, listed in the Home" as a state of its own, apart from `msk.publicLink` (the secret link is never listed) (kernel 1.7).
 - New: `[fonts]` (`display`, `mono`: woff2 files served by the platform) and `[theme]` with `[theme.light]` / `[theme.dark]` (a palette of the product for the shell, checked for contrast, the default theme of the platform) in `branding/brand.toml` (kernel 1.7).

@@ -10,9 +10,9 @@ pub(crate) mod api;
 mod assistant_api;
 mod auth;
 mod comments_api;
-mod feed_api;
 mod dev_api;
 pub mod fake_idp;
+mod feed_api;
 mod history_api;
 mod oauth_mcp_api;
 mod oidc_api;
@@ -71,7 +71,8 @@ impl IntoResponse for ApiError {
         }
         let mut res = (status, axum::Json(body)).into_response();
         if matches!(self.0.kind, Kind::TooMany) {
-            res.headers_mut().insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("60"));
+            res.headers_mut()
+                .insert(axum::http::header::RETRY_AFTER, axum::http::HeaderValue::from_static("60"));
         }
         res
     }

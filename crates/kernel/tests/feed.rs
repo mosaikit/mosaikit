@@ -43,15 +43,26 @@ async fn receiver(status: u16) -> (String, Arc<Mutex<Vec<(String, String)>>>) {
                 if let Some(i) = text.find("\r\n\r\n") {
                     let len = text
                         .lines()
-                        .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                        })
                         .unwrap_or(0);
                     if n >= i + 4 + len {
-                        keep.lock().unwrap().push((text[..i].to_string(), text[i + 4..i + 4 + len].to_string()));
+                        keep.lock()
+                            .unwrap()
+                            .push((text[..i].to_string(), text[i + 4..i + 4 + len].to_string()));
                         break;
                     }
                 }
             }
-            let _ = s.write_all(format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await;
+            let _ = s
+                .write_all(
+                    format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                        .as_bytes(),
+                )
+                .await;
         }
     });
     (url, got)
@@ -99,15 +110,25 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
     // changes after a cursor: nothing, then the sheet changes (at once, no review), then a rename (found by the reconciler)
     let none = feed::changes(&t, tenant, cursor, 50).await.unwrap();
     assert_eq!(none["changes"], json!([]));
-    metadata::put(&t, &anna, open, json!({ "description": "the open one", "keywords": ["a", "b"] }).as_object().unwrap())
-        .await
-        .unwrap();
+    metadata::put(
+        &t,
+        &anna,
+        open,
+        json!({ "description": "the open one", "keywords": ["a", "b"] }).as_object().unwrap(),
+    )
+    .await
+    .unwrap();
     let ch = feed::changes(&t, tenant, cursor, 50).await.unwrap();
-    assert_eq!((ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()), (json!("upsert"), json!("sheet")));
+    assert_eq!(
+        (ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()),
+        (json!("upsert"), json!("sheet"))
+    );
     assert_eq!(ch["changes"][0]["item"]["dcat"]["dct:description"], "the open one");
     assert_eq!(ch["changes"][0]["item"]["dcat"]["dcat:keyword"], json!(["a", "b"]));
     let cursor = ch["cursor"].as_i64().unwrap();
-    crud::update(&t, &anna, NOTES, "notes", open, json!({ "title": "open (renamed)" }).as_object().unwrap()).await.unwrap();
+    crud::update(&t, &anna, NOTES, "notes", open, json!({ "title": "open (renamed)" }).as_object().unwrap())
+        .await
+        .unwrap();
     assert_eq!(feed::reconcile(&t).await.unwrap(), 1);
     assert_eq!(feed::reconcile(&t).await.unwrap(), 0, "a second pass finds nothing new");
     let ch = feed::changes(&t, tenant, cursor, 50).await.unwrap();
@@ -118,7 +139,10 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
     public_home::unpublish(&t, &anna, open, None).await.unwrap();
     let ch = feed::changes(&t, tenant, 0, 50).await.unwrap();
     assert_eq!(ch["changes"].as_array().unwrap().len(), 1, "one line per item: its last state");
-    assert_eq!((ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()), (json!("delete"), json!("unpublish")));
+    assert_eq!(
+        (ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()),
+        (json!("delete"), json!("unpublish"))
+    );
     assert!(ch["changes"][0].get("item").is_none());
     assert_eq!(feed::snapshot(&t, tenant, 0, 50).await.unwrap()["total"], 0);
 
@@ -128,7 +152,10 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
     crud::delete(&t, &anna, NOTES, "notes", closed).await.unwrap();
     assert_eq!(feed::reconcile(&t).await.unwrap(), 1);
     let ch = feed::changes(&t, tenant, before, 50).await.unwrap();
-    assert_eq!((ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()), (json!("delete"), json!("gone")));
+    assert_eq!(
+        (ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()),
+        (json!("delete"), json!("gone"))
+    );
 
     // the webhook: a signed POST per change, the same number of the change for every try
     let (url, got) = receiver(200).await;
@@ -144,8 +171,16 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
         let got = got.lock().unwrap();
         let (head, body) = &got[0];
         let body_json: Value = serde_json::from_str(body).unwrap();
-        assert_eq!((body_json["op"].clone(), body_json["id"].clone(), body_json["tenant"].clone()), (json!("upsert"), json!(third), json!("alfa")));
-        let sig = head.lines().find_map(|l| l.strip_prefix("x-mosaikit-signature: ").or_else(|| l.strip_prefix("X-Mosaikit-Signature: "))).unwrap();
+        assert_eq!(
+            (body_json["op"].clone(), body_json["id"].clone(), body_json["tenant"].clone()),
+            (json!("upsert"), json!(third), json!("alfa"))
+        );
+        let sig = head
+            .lines()
+            .find_map(|l| {
+                l.strip_prefix("x-mosaikit-signature: ").or_else(|| l.strip_prefix("X-Mosaikit-Signature: "))
+            })
+            .unwrap();
         use hmac::{Hmac, Mac};
         let mut m = Hmac::<sha2::Sha256>::new_from_slice(key_hash.as_bytes()).unwrap();
         m.update(body.as_bytes());
