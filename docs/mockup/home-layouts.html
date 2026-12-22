@@ -1,0 +1,177 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Massimo Antonini -->
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaikit Home layouts mockup</title>
+<style>
+:root{--bg:#fff;--soft:#f5f6f8;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e4e7ec;--pri:#4f46e5;--pribg:#eceafd;--band:#41409a;--rail:#ececec;--ok:#12805c}
+@media (prefers-color-scheme:dark){:root{--bg:#0f131a;--soft:#151a23;--card:#181d27;--ink:#e8ebf2;--mut:#98a2b3;--line:#2a3140;--pri:#8b85ff;--pribg:#252a4a;--band:#2b2a6b;--rail:#1c212b}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--soft);color:var(--ink)}
+.review{padding:10px 20px;background:var(--ink);color:var(--bg);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;position:sticky;top:0;z-index:10}
+.review b{margin-right:6px}
+.review button{border:1px solid transparent;background:transparent;color:inherit;padding:5px 11px;border-radius:99px;cursor:pointer;font:inherit;opacity:.75}
+.review button.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+.note{padding:10px 20px;background:#fff4e5;color:#8a4b00;font-size:13px;border-bottom:1px solid var(--line)}
+.note b{color:#5c3200}
+/* the shell */
+.shell{display:grid;grid-template-columns:64px 1fr;grid-template-rows:50px 1fr;height:calc(100vh - 100px);min-height:640px;background:var(--bg)}
+.band{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 16px;background:var(--band);color:#fff}
+.band .logo{font-weight:800;letter-spacing:.02em}.band .tn{font-weight:600}
+.band .search{flex:1;max-width:420px;margin:0 auto;border-radius:8px;padding:6px 14px;color:#667085;background:#e8e9f8;font-size:13px}
+.band .av{width:30px;height:30px;border-radius:99px;background:#0e8a64;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;font-size:10px;color:var(--mut)}
+.rail div{width:56px;text-align:center;padding:6px 0;border-radius:6px}
+.rail div.on{color:var(--pri);background:var(--bg);font-weight:600;box-shadow:inset 3px 0 0 var(--pri)}
+.rail i{display:block;font-style:normal;font-size:17px;line-height:1.2}
+.main>*{flex-shrink:0}
+.main{overflow:auto;padding:22px 26px 28px;display:flex;flex-direction:column;gap:16px;min-width:0}
+/* common */
+.hero{border-radius:14px;color:#fff;padding:18px 24px;background:linear-gradient(110deg,#2b2a6b,#4a4db0 55%,#2b7f92);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 20% 120%,transparent 0 22px,rgba(255,255,255,.05) 23px 24px);pointer-events:none}
+.hero small{letter-spacing:.08em;text-transform:uppercase;opacity:.85;font-size:11px}
+.hero h1{margin:2px 0 4px;font-size:24px}.hero p{margin:0;opacity:.92;max-width:760px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;cursor:default;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.ghost{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.35);color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 12px;background:var(--card);cursor:default;white-space:nowrap}
+.chip.on{background:var(--pribg);border-color:var(--pri);color:var(--pri);font-weight:600}
+.chip em{font-style:normal;color:var(--mut);font-size:12px}.chip.on em{color:var(--pri)}
+.mut{color:var(--mut)}
+.h2{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:16px;font-weight:700}.h2 span{font-size:12px;font-weight:400;color:var(--mut)}
+.h2 a{margin-left:auto;font-size:12px;font-weight:500;color:var(--pri)}
+/* the cards (same family as the current ones) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.08);display:flex;flex-direction:column}
+.pic{position:relative;height:104px;display:flex;align-items:center;justify-content:center;color:#fff;overflow:hidden}
+.pic::after{content:"";position:absolute;right:-26px;top:-30px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.16)}
+.pic svg{position:relative;z-index:1;width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pic.sites{background:linear-gradient(#162033,#0f172a)}.pic.sites::after{display:none}.pic.sites svg{display:none}
+.pic.sites::before{content:"";position:absolute;inset:14% 8% 0;border-radius:6px 6px 0 0;background:linear-gradient(#10b981 0 0) 8% 70%/38% 36% no-repeat,linear-gradient(#3b82f6 0 0) 92% 70%/38% 36% no-repeat,linear-gradient(#1e293b 0 0) 0 0/100% 20% no-repeat,#162033}
+.pic.maps{background:linear-gradient(135deg,#a3b81f,#3f9b1e)}.pic.notes{background:linear-gradient(135deg,#9333ea,#a21caf)}.pic.boards{background:linear-gradient(135deg,#6d3fe0,#4527a8)}
+.pic.tasks{background:linear-gradient(135deg,#0ea5e9,#0369a1)}.pic.files{background:linear-gradient(135deg,#f59e0b,#b45309)}
+.pic .app{position:absolute;top:8px;left:8px;z-index:2;font-size:11px;font-weight:600;border-radius:99px;padding:2px 9px;background:rgba(15,23,42,.5);color:#fff}
+.pic .pill{position:absolute;bottom:8px;left:8px;z-index:2;font-size:11px;font-weight:600;border-radius:99px;padding:2px 9px;background:rgba(255,255,255,.92);color:#1e293b}
+.card .t{padding:11px 14px 3px;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .m{padding:0 14px 12px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.card .m span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.own{display:inline-flex;align-items:center;gap:5px;font-weight:500;color:var(--pri);background:var(--pribg);border-radius:99px;padding:1px 9px 1px 2px;font-size:12px}
+.own i{width:18px;height:18px;border-radius:99px;background:rgba(79,70,229,.22);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:700}
+/* small card for shelves */
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:210px;gap:14px;overflow:hidden}
+.shelf .pic{height:84px}
+/* panel layouts */
+.split{display:flex;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;flex:1;min-height:420px}
+.split .side{width:260px;border-right:1px solid var(--line);padding:14px;display:grid;gap:12px;align-content:start}
+.split .cont{flex:1;padding:16px 18px;min-width:0}
+.fld{border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--mut)}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--mut);margin-bottom:4px}
+.ck{display:flex;gap:8px;align-items:center;padding:2px 0}.ck b{width:14px;height:14px;border:1.5px solid var(--mut);border-radius:3px;display:inline-block}.ck .n{margin-left:auto;color:var(--mut);font-size:12px}
+.ck.on b{background:var(--pri);border-color:var(--pri)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 14px;display:flex;gap:12px;align-items:center}
+.stat.on{border-color:var(--pri);box-shadow:0 0 0 2px var(--pribg)}
+.stat .ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.stat b{font-size:22px;display:block;line-height:1.1}.stat span{color:var(--mut);font-size:12px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.tabs div{padding:8px 14px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs div.on{color:var(--pri);border-color:var(--pri);font-weight:600}
+.tabs div em{font-style:normal;font-size:12px;margin-left:4px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:1fr 300px;gap:16px}
+.list{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.list .li{display:flex;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line)}
+.list .li:last-child{border:0}.list .li .sq{width:34px;height:34px;border-radius:9px;flex:none}
+.list .li .tx{flex:1;min-width:0}.list .li .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</head>
+<body>
+<div class="review" id="sel"><b>Home layout</b></div>
+<div class="note" id="note"></div>
+<div class="shell" id="shell"></div>
+<script>
+const IC = {
+  sites: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>',
+  maps: '<svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>',
+  notes: '<svg viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zM9 3v18M13 8h3M13 12h3"/></svg>',
+  boards: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>',
+  tasks: '<svg viewBox="0 0 24 24"><path d="M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7"/></svg>',
+  files: '<svg viewBox="0 0 24 24"><path d="M4 5h6l2 2h8v12H4z"/></svg>'
+}
+const ITEMS = [
+  ['sites', 'Sites', 'AGMS', '98 MB · 22/12/26', 'Public'],
+  ['maps', 'Maps', 'Mappa senza titolo', '21/12/26', 'Public'],
+  ['notes', 'Notes', 'Ciao sono una nota', '21/12/26', 'Public'],
+  ['boards', 'Dashboard', 'La mia dashboard', '21/12/26', 'Public'],
+  ['tasks', 'Tasks', 'Sprint 12', '20/12/26', ''],
+  ['files', 'Files', 'Contratti 2026', '12 files · 18/12/26', 'Shared']
+]
+const own = '<span class="own"><i>M</i>Massimo</span>'
+const card = (x, small) => `<div class="card"><div class="pic ${x[0]}" ${small ? '' : ''}>${IC[x[0]]}<span class="app">${x[1]}</span>${x[4] ? `<span class="pill">${x[4] === 'Public' ? '🌐 Public' : '👥 Shared'}</span>` : ''}</div><div class="t" title="${x[2]}">${x[2]}</div><div class="m"><span>${x[1]} · ${x[3]}</span>${own}</div></div>`
+const grid = (n = 6) => `<div class="grid">${ITEMS.slice(0, n).map((x) => card(x)).join('')}</div>`
+const hero = (extra = '', title = 'Your home starts here', sub = 'Create items in the apps at the left. They show up here, with what others share with you and what is published for everybody, ready to search and filter.') =>
+  `<div class="hero"><small>Development</small><h1>${title}</h1><p>${sub}</p>${extra}</div>`
+const side = () => `<div class="side"><div class="fld">🔍 Title, owner, app…</div><div><div class="lbl">Sort</div><div class="fld">Recently updated ⌄</div></div>
+ <div><div class="lbl">Source</div><div class="ck"><b></b>Mine<span class="n">6</span></div><div class="ck"><b></b>Shared with me<span class="n">1</span></div><div class="ck"><b></b>Public<span class="n">4</span></div></div>
+ <div><div class="lbl">App</div><div class="ck"><b></b>Dashboard<span class="n">1</span></div><div class="ck"><b></b>Maps<span class="n">1</span></div><div class="ck"><b></b>Notes<span class="n">1</span></div><div class="ck"><b></b>Sites<span class="n">1</span></div></div></div>`
+const chips = (on = 0) => ['All', 'Notes', 'Maps', 'Sites', 'Tasks', 'Files'].map((c, i) => `<span class="chip ${i === on ? 'on' : ''}">${c} <em>${[6, 1, 1, 1, 1, 1][i]}</em></span>`).join('')
+
+const V = {
+  A: {
+    n: 'A · Current, refined',
+    note: '<b>Same structure as now, polished.</b> A slimmer hero with the quick actions (New note, New map…), the panel with a search that sits in the content header, a count with the active filters as removable chips, and the cards of the family «framed picture».',
+    h: () => hero('<div class="bar" style="margin-top:12px"><span class="btn ghost">＋ New note</span><span class="btn ghost">＋ New map</span><span class="btn ghost">＋ New task</span><span class="btn ghost">⋯ More apps</span></div>') +
+      `<div class="split">${side()}<div class="cont"><div class="bar" style="margin-bottom:12px"><span class="btn">⇤</span><b>6 items</b><span class="mut">your items, shared with you and public</span><span style="flex:1"></span><span class="chip on">App: Notes ✕</span><span class="btn">▦ ☰</span></div>${grid(4)}</div></div>`
+  },
+  B: {
+    n: 'B · Filters on top',
+    note: '<b>No side panel.</b> One row of app chips with counts (the most used filter), a search, and a «Filters» button that opens the rest in a popover. The content gets the whole width: six cards per row on a wide screen.',
+    h: () => hero('', 'Your home starts here', 'Everything you can see in one place: yours, shared with you and published for everybody.') +
+      `<div class="bar"><span class="fld" style="min-width:260px">🔍 Search by title, owner, app…</span>${chips(0)}<span style="flex:1"></span><span class="btn">⚙ Filters <em class="mut">2</em></span><span class="btn">Recent ⌄</span><span class="btn">▦ ☰</span></div>` + grid(6)
+  },
+  C: {
+    n: 'C · Shelves',
+    note: '<b>Sections instead of one long grid</b> (like a streaming home): Recent, Shared with me, Published. Each shelf shows a row of small cards with «See all», which applies the filter. The filters live in a drawer opened from the button. Best when there are many items.',
+    h: () => hero('<div class="bar" style="margin-top:12px"><span class="btn ghost">＋ New</span><span class="btn ghost">⚙ Filters</span></div>') +
+      ['Recent|your latest changes', 'Shared with me|from the people of the organization', 'Published|visible to everybody, also without signing in'].map((s, i) => { const [a, b] = s.split('|'); return `<div><div class="h2">${a} <span>${b}</span><a>See all →</a></div><div class="shelf">${ITEMS.slice(i, i + 5).concat(ITEMS).slice(0, 5).map((x) => card(x, true)).join('')}</div></div>` }).join('')
+  },
+  D: {
+    n: 'D · App tabs',
+    note: '<b>Tabs per app</b> under a minimal hero: All · Notes · Maps · Sites… with counts. The filters that remain (owner, date, size, the filters of the app) are a compact bar above the grid, so the page reads like the page of the app.',
+    h: () => hero('', 'Your home starts here', 'Create items in the apps at the left. They show up here.') +
+      `<div class="tabs"><div class="on">All <em>6</em></div><div>Notes <em>1</em></div><div>Maps <em>1</em></div><div>Sites <em>1</em></div><div>Tasks <em>1</em></div><div>Files <em>1</em></div></div>
+      <div class="bar"><span class="fld" style="min-width:240px">🔍 Search…</span><span class="chip">Source ⌄</span><span class="chip">Owner ⌄</span><span class="chip">Updated ⌄</span><span class="chip">Size ⌄</span><span class="chip on">Priority: High ✕</span><span style="flex:1"></span><span class="btn">▦ ☰</span></div>` + grid(6)
+  },
+  E: {
+    n: 'E · Counters as filters',
+    note: '<b>Four tiles that filter:</b> My items, Shared with me, Published, Updated this week. Clicking one applies the filter (the selected one has a frame). Under them the grid, and at the right a column with the latest activity. The hero becomes a greeting.',
+    h: () => hero('', 'Good morning, Massimo', 'You have 6 items, 1 shared with you and 4 published.') +
+      `<div class="stats"><div class="stat on"><div class="ic" style="background:#eceafd">📁</div><div><b>6</b><span>My items</span></div></div><div class="stat"><div class="ic" style="background:#e6f6ef">👥</div><div><b>1</b><span>Shared with me</span></div></div><div class="stat"><div class="ic" style="background:#e0f2fe">🌐</div><div><b>4</b><span>Published</span></div></div><div class="stat"><div class="ic" style="background:#fff4e5">🕒</div><div><b>3</b><span>Updated this week</span></div></div></div>
+      <div class="row2"><div><div class="bar" style="margin-bottom:10px">${chips(0)}<span style="flex:1"></span><span class="btn">⚙ Filters</span><span class="btn">▦ ☰</span></div>${grid(4).replace('minmax(220px','minmax(200px')}</div>
+      <div><div class="h2">Latest activity</div><div class="list">${ITEMS.slice(0, 5).map((x) => `<div class="li"><span class="sq pic ${x[0]}" style="height:34px;width:34px"></span><div class="tx"><b>${x[2]}</b><span class="mut" style="font-size:12px">${x[1]} · ${x[3]}</span></div></div>`).join('')}</div></div></div>`
+  },
+  F: {
+    n: 'F · Compact list first',
+    note: '<b>Dense table</b> for people with many items: a thumbnail of 34px, the name, app, owner, date, size, access (pills) and a menu, with the side panel kept. Cards stay as the alternative view, as now.',
+    h: () => `<div class="hero" style="padding:12px 20px"><small>Development</small><h1 style="font-size:19px;margin:0">Your home</h1></div>
+      <div class="split">${side()}<div class="cont"><div class="bar" style="margin-bottom:10px"><span class="btn">⇤</span><b>6 items</b><span style="flex:1"></span><span class="btn">▦ ☰</span></div>
+      <div class="list">${ITEMS.map((x) => `<div class="li"><span class="sq pic ${x[0]}" style="height:34px;width:34px"></span><div class="tx"><b>${x[2]}</b><span class="mut" style="font-size:12px">${x[1]}</span></div><span class="mut" style="width:110px">${x[3].split(' · ').pop()}</span>${own}<span class="chip" style="width:92px;justify-content:center">${x[4] ? (x[4] === 'Public' ? '🌐 Public' : '👥 Shared') : 'Only me'}</span><span class="mut">⋯</span></div>`).join('')}</div></div></div>`
+  }
+}
+const sel = document.getElementById('sel')
+const show = (k) => {
+  document.getElementById('note').innerHTML = V[k].note
+  document.getElementById('shell').innerHTML = `<div class="band"><span class="logo">▦</span><span class="tn">Development</span><span class="search">🔍 Search everywhere</span><span style="flex:1"></span><span>Massimo ·</span><span class="av">M</span></div>
+    <div class="rail"><div class="on"><i>⌂</i>Home</div><div><i>▤</i>Overview</div><div><i>📖</i>Information</div><div><i>💼</i>Work</div><div><i>💬</i>Social</div><div><i>👥</i>People</div></div>
+    <div class="main">${V[k].h()}</div>`
+  sel.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === k))
+  location.hash = k
+}
+Object.entries(V).forEach(([k, v]) => { const b = document.createElement('button'); b.textContent = v.n; b.dataset.k = k; b.onclick = () => show(k); sel.appendChild(b) })
+show(location.hash.slice(1) in V ? location.hash.slice(1) : 'A')
+</script>
+</body>
+</html>
