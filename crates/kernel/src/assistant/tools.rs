@@ -202,6 +202,13 @@ pub fn resource_schema(d: &ResourceDecl, action: AssistantAction) -> Value {
             FieldKind::Bool => json!({ "type": "boolean", "description": label }),
             FieldKind::Date => json!({ "type": "string", "description": format!("{label} (YYYY-MM-DD)") }),
             FieldKind::Choice => json!({ "type": "string", "enum": f.options, "description": label }),
+            FieldKind::Tags => {
+                json!({ "type": "array", "items": { "type": "string" }, "description": label })
+            }
+            FieldKind::Bbox => json!({
+                "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4,
+                "description": format!("{label} (west, south, east, north)")
+            }),
         };
         props.insert(f.key.clone(), def);
         if f.required && action == AssistantAction::Create {

@@ -374,7 +374,7 @@ async fn check_requirements(k: &Kernel, tx: &mut mosaikit_db::Tx, m: &Manifest) 
 fn same_type(pg: &str, kind: FieldKind) -> bool {
     matches!(
         (pg, kind),
-        ("text", FieldKind::Text | FieldKind::Choice)
+        ("text", FieldKind::Text | FieldKind::Choice | FieldKind::Tags | FieldKind::Bbox)
             | ("double precision", FieldKind::Number)
             | ("boolean", FieldKind::Bool)
             | ("date", FieldKind::Date)

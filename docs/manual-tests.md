@@ -1589,3 +1589,4 @@ One Home for visitors and people (docs/architecture.md, «Public access»; mocku
 | PA-17 | Product with `tenant_directory = "opt_in"` and two organizations: open the sign-in page | No list; an "Organization" field; typing the exact name or slug finds it; a part of the name does not | manual |
 | PA-18 | Tenant settings of an `opt_in` product: turn on «List this organization in the directory» | The organization now appears in the list of the sign-in page; off again and it is gone | manual |
 | PA-19 | Open `#/t/<slug>/notes` while signed out, sign in as a member of that organization | After signing in you land on the page you asked for, not on the Overview | manual |
+| PA-20 | An app with `tags`, `number`, `date` and `bbox` fields with `filter = true` and a `group`: choose that app on the Home | The filters sit in collapsible panels named by group; tags can be searched; ranges and the box narrow the list and the counts | manual |

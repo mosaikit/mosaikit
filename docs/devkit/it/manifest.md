@@ -116,7 +116,7 @@ condivisione, cestino e le chiamate `crud.*` della UI.
 |---|---|---|
 | `key` | identificatore, obbligatorio | unico nella risorsa; non `resource_id`, `tenant_id`, `id`, `owner`, `my_level` |
 | `label` | stringa | |
-| `kind` | `text`, `number`, `bool`, `date`, `choice`, obbligatorio | tipi SQL: `text`, `double precision`, `boolean`, `date`, `text`. Un campo già esistente non può cambiare tipo |
+| `kind` | `text`, `number`, `bool`, `date`, `choice`, `tags`, `bbox`, obbligatorio | tipi SQL: `text`, `double precision`, `boolean`, `date`, `text`, `text`, `text`. Un campo già esistente non può cambiare tipo. `tags` è un elenco di parole e `bbox` un riquadro `[ovest, sud, est, nord]` in gradi; entrambi stanno come JSON in una colonna `text` e si leggono e scrivono come elenchi (kernel 1.7) |
 | `required` | bool | |
 | `multiline` | bool | per `text` |
 | `options` | array di stringhe | obbligatorio (non vuoto) per `choice` |
@@ -124,7 +124,8 @@ condivisione, cestino e le chiamate `crud.*` della UI.
 | `hidden` | bool | calcolato (per esempio da un hook): non appare nei moduli né nell'ordinamento della UI; tenuto per le estensioni |
 | `search` | bool | se la ricerca della shell guarda nel campo. Se manca: sì per i campi `text` visibili, no per gli altri |
 | `references` | nome di risorsa | una relazione: il campo `text` contiene l'id di un elemento di quella risorsa dello stesso plugin. Un valore che non è l'id di un elemento leggibile dalla persona (inventato, di un altro tenant, nel cestino) viene rifiutato quando lo si imposta; una relazione che non cambia non viene ricontrollata, quindi un elemento che va nel cestino e torna conserva ciò che lo punta |
-| `filter` | `true` | un campo `choice` o `bool` offerto come filtro dell'app nella Home: scelta un'app nei filtri, la Home elenca i valori in uso con il loro numero (richiede il kernel 1.6; il valore di un elemento viene registrato al salvataggio) |
+| `filter` | `true` | il campo è offerto come filtro dell'app nella Home, scelta un'app: un campo `choice`, `bool` o `tags` elenca i valori in uso con il loro numero (i tag hanno una casella di ricerca); un campo `number` o `date` è un intervallo da-a; un campo `bbox` è un riquadro e restano gli elementi il cui riquadro lo interseca. I conteggi e gli intervalli riguardano solo ciò che la persona può vedere (kernel 1.6; `tags`, intervalli e `bbox` richiedono 1.7) |
+| `group` | testo | con `filter`: il pannello della Home in cui sta il filtro; i filtri di un'app con lo stesso gruppo condividono un pannello comprimibile (kernel 1.7) |
 
 Aggiungere un campo a una risorsa di un plugin installato aggiunge una colonna all'aggiornamento; la nuova chiave non deve
 entrare in conflitto.

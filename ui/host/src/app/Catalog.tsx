@@ -39,12 +39,16 @@ interface Filters {
   visibility: string[]
   /** values of the filters of an app, `field=value` */
   attr: string[]
+  /** ranges of a number or date filter of an app, `field=from..to` */
+  range: string[]
+  /** boxes of a map filter of an app, `field=west,south,east,north` */
+  bbox: string[]
   updated_days: string
   size: string
   sort: string
 }
 
-const NONE: Filters = { q: '', plugin: [], kind: [], owner: [], source: [], visibility: [], attr: [], updated_days: '', size: '', sort: 'updated' }
+const NONE: Filters = { q: '', plugin: [], kind: [], owner: [], source: [], visibility: [], attr: [], range: [], bbox: [], updated_days: '', size: '', sort: 'updated' }
 const LISTS = ['source', 'plugin', 'kind', 'owner', 'visibility'] as const
 
 function query(f: Filters): string {
@@ -52,6 +56,8 @@ function query(f: Filters): string {
   if (f.q.trim()) p.set('q', f.q.trim())
   for (const k of LISTS) if (f[k].length) p.set(k, f[k].join(','))
   if (f.attr.length) p.set('attr', f.attr.join('|'))
+  if (f.range.length) p.set('range', f.range.join('|'))
+  if (f.bbox.length) p.set('bbox', f.bbox.join('|'))
   if (f.updated_days) p.set('updated_days', f.updated_days)
   if (f.size) p.set('size', f.size)
   if (f.sort !== 'updated') p.set('sort', f.sort)
@@ -59,7 +65,7 @@ function query(f: Filters): string {
   return p.toString()
 }
 
-const active = (f: Filters): number => LISTS.reduce((n, k) => n + f[k].length, 0) + f.attr.length + (f.q.trim() ? 1 : 0) + (f.updated_days ? 1 : 0) + (f.size ? 1 : 0)
+const active = (f: Filters): number => LISTS.reduce((n, k) => n + f[k].length, 0) + f.attr.length + f.range.length + f.bbox.length + (f.q.trim() ? 1 : 0) + (f.updated_days ? 1 : 0) + (f.size ? 1 : 0)
 
 /** The chosen values of a filter: the lists of the host, or the values `field=value` of an app's filter. */
 function chosenOf(f: Filters, key: HomeCatalogFacet['key']): string[] {
@@ -86,34 +92,103 @@ function valueLabel(key: HomeCatalogFacet['key'], v: { value: string; label: str
 /** «1 item» / «N items». */
 const count = (n: number): string => (n === 1 ? t('1 item') : t('{n} items', { n }))
 
-function FacetGroup({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filters; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
-  const [open, setOpen] = useState(true)
+/** The entry of a range or box filter of `field` in `list` (`field=<value>`), or ''. */
+const entryOf = (list: string[], field: string): string => list.find((x) => x.startsWith(`${field}=`))?.slice(field.length + 1) ?? ''
+const withEntry = (list: string[], field: string, value: string): string[] => [...list.filter((x) => !x.startsWith(`${field}=`)), ...(value ? [`${field}=${value}`] : [])]
+
+/** From and to of a number or a date; the smallest and largest there are are the hints. */
+function RangeBody({ facet, f, set }: { facet: HomeCatalogFacet; f: Filters; set: (f: Filters) => void }) {
+  const field = facet.key.slice(5)
+  const [from, to] = entryOf(f.range, field).split('..')
+  const type = facet.kind === 'date' ? 'date' : 'number'
+  const put = (a: string, b: string) => set({ ...f, range: withEntry(f.range, field, a || b ? `${a}..${b}` : '') })
+  return (
+    <div className="grid grid-cols-2 gap-2" data-testid={`range-${field}`}>
+      <Input type={type} value={from ?? ''} placeholder={facet.min} aria-label={`${facetTitle(facet)}: ${t('From')}`} data-testid={`range-${field}-from`} onChange={(e) => put(e.target.value, to ?? '')} />
+      <Input type={type} value={to ?? ''} placeholder={facet.max} aria-label={`${facetTitle(facet)}: ${t('To')}`} data-testid={`range-${field}-to`} onChange={(e) => put(from ?? '', e.target.value)} />
+    </div>
+  )
+}
+
+/** The box of the map: west, south, east, north; what there is stays as a hint. */
+function BboxBody({ facet, f, set }: { facet: HomeCatalogFacet; f: Filters; set: (f: Filters) => void }) {
+  const field = facet.key.slice(5)
+  const cur = entryOf(f.bbox, field).split(',')
+  const names = [t('West'), t('South'), t('East'), t('North')]
+  const put = (i: number, v: string) => {
+    const next = [0, 1, 2, 3].map((k) => (k === i ? v : (cur[k] ?? '')))
+    // a box is asked for once its four sides are there; a part of it is kept on the page only
+    set({ ...f, bbox: withEntry(f.bbox, field, next.every((x) => x.trim() !== '' && Number.isFinite(Number(x))) ? next.join(',') : '') })
+  }
+  const [draft, setDraft] = useState<string[]>(['', '', '', ''])
+  const shown = cur.length === 4 ? cur : draft
+  return (
+    <div className="grid grid-cols-2 gap-2" data-testid={`bbox-${field}`}>
+      {names.map((n, i) => (
+        <Input key={n} type="number" step="any" value={shown[i] ?? ''} placeholder={facet.extent ? String(facet.extent[i]) : n} aria-label={`${facetTitle(facet)}: ${n}`} data-testid={`bbox-${field}-${i}`} onChange={(e) => { setDraft(draft.map((d, k) => (k === i ? e.target.value : d))); put(i, e.target.value) }} />
+      ))}
+    </div>
+  )
+}
+
+/** The values of a filter with their count; tags have a search box, as there may be many. */
+function ValuesBody({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filters; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
+  const [find, setFind] = useState('')
   const chosen = chosenOf(f, facet.key)
   // a value that was chosen stays on the list even when its count is zero, so it can be unticked
   const values = [...facet.values]
   for (const c of chosen) if (!values.some((v) => v.value === c)) values.push({ value: c, label: c, count: 0 })
-  if (values.length === 0) return null
+  const shown = facet.kind === 'tags' && find.trim() ? values.filter((v) => v.label.toLowerCase().includes(find.trim().toLowerCase())) : values
   return (
-    <div className="grid gap-1 border-t pt-2" data-facet={facet.key}>
+    <>
+      {facet.kind === 'tags' && values.length > 6 && <Input value={find} placeholder={t('Search…')} aria-label={`${facetTitle(facet)}: ${t('Search…')}`} data-testid={`tags-find-${facet.key.slice(5)}`} onChange={(e) => setFind(e.target.value)} />}
+      <ul className="grid gap-1">
+        {shown.map((v) => {
+          const id = `cf-${facet.key}-${v.value}`
+          return (
+            <li key={v.value} className="flex items-center gap-2 text-sm">
+              <Checkbox id={id} checked={chosen.includes(v.value)} onCheckedChange={() => onToggle(facet.key, v.value)} />
+              <label htmlFor={id} className="min-w-0 flex-1 truncate">
+                {valueLabel(facet.key, v)}
+              </label>
+              <span className="text-xs text-muted-foreground">{v.count}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+function FacetBody({ facet, f, set, onToggle }: { facet: HomeCatalogFacet; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
+  if (facet.kind === 'number' || facet.kind === 'date') return <RangeBody facet={facet} f={f} set={set} />
+  if (facet.kind === 'bbox') return <BboxBody facet={facet} f={f} set={set} />
+  return <ValuesBody facet={facet} f={f} onToggle={onToggle} />
+}
+
+const hasContent = (facet: HomeCatalogFacet, f: Filters): boolean =>
+  facet.kind === 'number' || facet.kind === 'date' || facet.kind === 'bbox' || facet.values.length > 0 || chosenOf(f, facet.key).length > 0
+
+/** One filter, or several of an app that share a `group`, in one collapsible panel. */
+function FacetGroup({ title, facets, f, set, onToggle }: { title: string; facets: HomeCatalogFacet[]; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
+  const [open, setOpen] = useState(true)
+  const shown = facets.filter((x) => hasContent(x, f))
+  if (shown.length === 0) return null
+  return (
+    <div className="grid gap-1 border-t pt-2" data-facet={facets[0].key} data-group={facets[0].group ?? undefined}>
       <button type="button" className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{facetTitle(facet)}</span>
+        <span>{title}</span>
         {open ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronRight className="size-4 text-muted-foreground" />}
       </button>
       {open && (
-        <ul className="grid gap-1">
-          {values.map((v) => {
-            const id = `cf-${facet.key}-${v.value}`
-            return (
-              <li key={v.value} className="flex items-center gap-2 text-sm">
-                <Checkbox id={id} checked={chosen.includes(v.value)} onCheckedChange={() => onToggle(facet.key, v.value)} />
-                <label htmlFor={id} className="min-w-0 flex-1 truncate">
-                  {valueLabel(facet.key, v)}
-                </label>
-                <span className="text-xs text-muted-foreground">{v.count}</span>
-              </li>
-            )
-          })}
-        </ul>
+        <div className="grid gap-3">
+          {shown.map((x) => (
+            <div key={x.key} className="grid gap-1" data-facet-field={x.key}>
+              {shown.length > 1 && <span className="text-xs font-medium">{facetTitle(x)}</span>}
+              <FacetBody facet={x} f={f} set={set} onToggle={onToggle} />
+            </div>
+          ))}
+        </div>
       )}
     </div>
   )
@@ -130,7 +205,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
     const k = key as (typeof LISTS)[number]
     const next = f[k].includes(value) ? f[k].filter((x) => x !== value) : [...f[k], value]
     // the filters of an app belong to the one app chosen: another choice of apps drops them
-    set({ ...f, [k]: next, ...(k === 'plugin' ? { attr: [] } : {}) })
+    set({ ...f, [k]: next, ...(k === 'plugin' ? { attr: [], range: [], bbox: [] } : {}) })
   }
   return (
     <aside className="flex min-h-0 w-(--pw) shrink-0 flex-col max-[820px]:max-h-[45%] max-[820px]:w-auto max-[820px]:border-b" style={{ '--pw': `${width}px` } as CSSProperties} data-testid="catalog-filters" aria-label={t('Filters')}>
@@ -164,8 +239,15 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
       {facets
         // no Kind while every app has only one (it would repeat App); kept when a kind is chosen, to clear it
         .filter((x) => x.key !== 'kind' || f.kind.length > 0 || x.values.length > (facets.find((y) => y.key === 'plugin')?.values.length ?? 0))
-        .map((x) => (
-          <FacetGroup key={x.key} facet={x} f={f} onToggle={toggle} />
+        .reduce<HomeCatalogFacet[][]>((rows, x) => {
+          // the filters of an app with the same group share a panel (the first one places it)
+          const same = x.group ? rows.find((r) => r[0].group === x.group) : undefined
+          if (same) same.push(x)
+          else rows.push([x])
+          return rows
+        }, [])
+        .map((row) => (
+          <FacetGroup key={row[0].key} title={row[0].group || facetTitle(row[0])} facets={row} f={f} set={set} onToggle={toggle} />
         ))}
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>

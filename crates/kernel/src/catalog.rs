@@ -35,6 +35,12 @@ pub struct CatalogQuery {
     /// values of the fields an app offers as filters, `field=value` (the app is chosen in `plugin`)
     #[serde(default)]
     pub attr: Vec<String>,
+    /// ranges of a number or date field an app offers as filter, `field=from..to` (either side may be left out)
+    #[serde(default)]
+    pub range: Vec<String>,
+    /// boxes: items whose `bbox` field intersects, `field=west,south,east,north`
+    #[serde(default)]
+    pub bbox: Vec<String>,
     /// changed in the last N days
     #[serde(default)]
     pub updated_days: Option<i64>,
@@ -97,7 +103,21 @@ pub struct Facet {
     /// the title of the filter of an app (the others have a title of the host)
     #[serde(skip_serializing_if = "String::is_empty")]
     pub label: String,
+    /// how the filter of an app is shown: `choice`, `bool`, `tags` (values), `number`, `date` (`min`, `max`), `bbox` (`extent`)
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub kind: String,
+    /// the panel the filter of an app belongs to
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub group: String,
     pub values: Vec<FacetValue>,
+    /// smallest and largest value there are (number, date) among the items that pass the other filters
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<String>,
+    /// the box that holds all the boxes there are (`bbox`): west, south, east, north
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extent: Option<[f64; 4]>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -179,10 +199,52 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
             q.attr
                 .iter()
                 .filter(|x| x.split_once('=').is_some_and(|(kk, _)| kk == k))
-                .any(|x| x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| have == v)))
+                .any(|x| x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| holds(have, v))))
+        })
+        && q.range.iter().all(|a| {
+            let Some((k, r)) = a.split_once('=') else { return true };
+            skip == format!("attr:{k}") || i.attrs.get(k).is_some_and(|have| in_range(have, r))
+        })
+        && q.bbox.iter().all(|a| {
+            let Some((k, b)) = a.split_once('=') else { return true };
+            if skip == format!("attr:{k}") {
+                return true;
+            }
+            let want = parse_box(b);
+            let have = i.attrs.get(k).and_then(|h| parse_box(h));
+            matches!((want, have), (Some(w), Some(h)) if w[0] <= h[2] && h[0] <= w[2] && w[1] <= h[3] && h[1] <= w[3])
         })
         && q.updated_days.is_none_or(|d| i.updated_at >= now - chrono::Duration::days(d))
         && (q.size.is_empty() || size_class(i.size_bytes) == q.size)
+}
+
+/// Does the value kept for a filter hold the wanted one (the same text, or one of the tags of a list)?
+fn holds(have: &str, want: &str) -> bool {
+    have == want
+        || (have.starts_with('[')
+            && serde_json::from_str::<Vec<serde_json::Value>>(have)
+                .is_ok_and(|l| l.iter().any(|x| x.as_str().is_some_and(|s| s.eq_ignore_ascii_case(want)))))
+}
+
+/// `from..to` over numbers or dates (`YYYY-MM-DD`): a side that is left out is open. A range that does not read is no filter.
+fn in_range(have: &str, range: &str) -> bool {
+    let Some((from, to)) = range.split_once("..") else { return true };
+    let (from, to) = (from.trim(), to.trim());
+    if let Ok(h) = have.parse::<f64>() {
+        return from.parse::<f64>().map_or(from.is_empty(), |f| h >= f)
+            && to.parse::<f64>().map_or(to.is_empty(), |t| h <= t);
+    }
+    (from.is_empty() || have >= from) && (to.is_empty() || have <= to)
+}
+
+/// Four numbers, as a list in JSON (`[w,s,e,n]`) or separated by commas.
+fn parse_box(s: &str) -> Option<[f64; 4]> {
+    let n: Vec<f64> = if s.trim_start().starts_with('[') {
+        serde_json::from_str::<Vec<f64>>(s).ok()?
+    } else {
+        s.split(',').map(|x| x.trim().parse::<f64>()).collect::<std::result::Result<Vec<f64>, _>>().ok()?
+    };
+    (n.len() == 4 && n.iter().all(|x| x.is_finite())).then(|| [n[0], n[1], n[2], n[3]])
 }
 
 fn facet(key: &str, items: &[&CatalogItem], value: impl Fn(&CatalogItem) -> Vec<(String, String)>) -> Facet {
@@ -197,7 +259,16 @@ fn facet(key: &str, items: &[&CatalogItem], value: impl Fn(&CatalogItem) -> Vec<
     values.sort_by(|a, b| {
         b.count.cmp(&a.count).then_with(|| a.label.to_lowercase().cmp(&b.label.to_lowercase()))
     });
-    Facet { key: key.to_string(), label: String::new(), values }
+    Facet {
+        key: key.to_string(),
+        label: String::new(),
+        kind: String::new(),
+        group: String::new(),
+        values,
+        min: None,
+        max: None,
+        extent: None,
+    }
 }
 
 pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog> {
@@ -354,10 +425,56 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             if let Some(p) = k.plugins.get(only) {
                 for r in &p.manifest.resources {
                     for fd in r.fields.iter().filter(|fd| fd.filter) {
+                        use mosaikit_mskp::FieldKind as K;
                         let key = format!("attr:{}", fd.key);
+                        let title = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
+                        let group = fd.group.clone().unwrap_or_default();
+                        if matches!(fd.kind, K::Number | K::Date | K::Bbox) {
+                            // a range or a box: the extent of what there is, among the items that pass the other filters
+                            let here = of(&key);
+                            let have = here
+                                .iter()
+                                .filter(|i| i.plugin_id == *only)
+                                .filter_map(|i| i.attrs.get(&fd.key));
+                            let mut x = facet(&key, &[], |_| vec![]);
+                            x.label = title;
+                            x.group = group;
+                            if fd.kind == K::Bbox {
+                                x.kind = "bbox".into();
+                                x.extent = have.filter_map(|h| parse_box(h)).reduce(|a, b| {
+                                    [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
+                                });
+                                if x.extent.is_some() {
+                                    f.push(x);
+                                }
+                            } else {
+                                let num = fd.kind == K::Number;
+                                x.kind = if num { "number" } else { "date" }.into();
+                                let vals: Vec<&String> = have.collect();
+                                let by =
+                                    |a: &&&String, b: &&&String| match (a.parse::<f64>(), b.parse::<f64>()) {
+                                        (Ok(p), Ok(q)) => p.total_cmp(&q),
+                                        _ => a.cmp(b),
+                                    };
+                                x.min = vals.iter().min_by(by).map(|s| s.to_string());
+                                x.max = vals.iter().max_by(by).map(|s| s.to_string());
+                                if x.min.is_some() {
+                                    f.push(x);
+                                }
+                            }
+                            continue;
+                        }
                         let mut x = facet(&key, &of(&key), |i| {
                             if i.plugin_id != *only {
                                 return vec![];
+                            }
+                            if fd.kind == K::Tags {
+                                let l: Vec<String> = i
+                                    .attrs
+                                    .get(&fd.key)
+                                    .and_then(|v| serde_json::from_str(v).ok())
+                                    .unwrap_or_default();
+                                return l.into_iter().map(|t| (t.clone(), t)).collect();
                             }
                             i.attrs
                                 .get(&fd.key)
@@ -372,7 +489,14 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                 })
                                 .unwrap_or_default()
                         });
-                        x.label = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
+                        x.label = title;
+                        x.group = group;
+                        x.kind = match fd.kind {
+                            K::Bool => "bool",
+                            K::Tags => "tags",
+                            _ => "choice",
+                        }
+                        .into();
                         if !x.values.is_empty() {
                             f.push(x);
                         }
