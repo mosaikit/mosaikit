@@ -63,6 +63,9 @@ pub(crate) struct KernelHost {
     deferred: Deferred,
 }
 
+/// Filter values of one item: field, value (`None` removes it).
+pub(crate) type AttrValues = Vec<(String, Option<String>)>;
+
 /// What the logic asked for during an operation and that happens once the operation has committed
 /// (a rolled back operation does nothing): notifications and run tickets.
 #[derive(Default)]
@@ -73,7 +76,7 @@ pub(crate) struct Deferred {
     pub(crate) done_allowed: Vec<String>,
     pub(crate) tickets: Vec<crate::run_tickets::Prepared>,
     /// filter values of items (`resource.set_attrs`): item, field, value (`None` removes it)
-    pub(crate) attrs: Vec<(uuid::Uuid, Vec<(String, Option<String>)>)>,
+    pub(crate) attrs: Vec<(uuid::Uuid, AttrValues)>,
     /// pictures of items for the cards of the Home (`resource.set_thumbnail`): item, `data:` image (`None` removes it)
     pub(crate) thumbs: Vec<(uuid::Uuid, Option<String>)>,
 }
