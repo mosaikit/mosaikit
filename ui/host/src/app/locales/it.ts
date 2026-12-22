@@ -2094,7 +2094,7 @@ export const IT: Record<string, string> = {
   'Clear area': 'Cancella area',
   'Map of the area': 'Mappa dell’area',
   'Drag to move the map, wheel to zoom.': 'Trascina per spostare la mappa, rotella per ingrandire.',
-  'Choose "Draw area" and drag a rectangle on the map; the numbers below follow.': 'Scegli «Disegna area» e trascina un rettangolo sulla mappa; i numeri sotto lo seguono.',
+  'Drag on the map to draw the area, drag the rectangle to move it or a corner to resize it; the numbers below follow.': 'Trascina sulla mappa per disegnare l\'area, trascina il rettangolo per spostarlo o un angolo per ridimensionarlo; i numeri sotto lo seguono.',
   'West': 'Ovest',
   'South': 'Sud',
   'East': 'Est',
