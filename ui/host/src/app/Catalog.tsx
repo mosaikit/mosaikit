@@ -4,7 +4,7 @@
 // signed in and sees only what is published (mockup: docs/mockup/public-access.html).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
+import { ChevronDown, ChevronRight, FileText, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { api, errText, fmtBytes, fmtDate } from '../api.ts'
@@ -20,6 +20,7 @@ import { useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
 import { ViewSwitch } from './ListTable.tsx'
+import MetadataSheet from './MetadataSheet.tsx'
 import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { go, to } from './router.ts'
@@ -321,6 +322,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   const refresh = usePublicRefresh(slug)
   // the picture of the item, unless it cannot be loaded: then the cover of the app
   const [broken, setBroken] = useState(false)
+  const [meta, setMeta] = useState(false)
   const url = `/api/t/${enc(slug)}/resources/${item.id}/public`
   async function publish(on: boolean) {
     try {
@@ -332,28 +334,35 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
     }
   }
   const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
-  const menuEl = (cls: string) =>
-    (canPublish || item.published) && !anonymous ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className={cls} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
-                ⋯
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
-              {item.published ? (
-                <DropdownMenuItem onSelect={() => void publish(false)} data-testid="catalog-unpublish">
-                  {t('Remove from the home')}
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onSelect={() => void publish(true)} data-testid="catalog-publish">
-                  {t('Publish on the home')}
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-    ) : null
+  const menuEl = (cls: string) => (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className={cls} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
+            ⋯
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setMeta(true)} data-testid="catalog-metadata">
+            <FileText />
+            {anonymous ? t('Details') : t('Metadata')}
+          </DropdownMenuItem>
+          {!anonymous && item.published && (
+            <DropdownMenuItem onSelect={() => void publish(false)} data-testid="catalog-unpublish">
+              {t('Remove from the home')}
+            </DropdownMenuItem>
+          )}
+          {!anonymous && !item.published && canPublish && (
+            <DropdownMenuItem onSelect={() => void publish(true)} data-testid="catalog-publish">
+              {t('Publish on the home')}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {meta && <MetadataSheet slug={slug} id={item.id} title={item.title} open={meta} onOpenChange={setMeta} />}
+    </>
+  )
   const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
   // the whole text of the card, for the tooltip: what is cut with an ellipsis can be read in full
   const full = [

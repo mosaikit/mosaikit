@@ -405,13 +405,22 @@ pub async fn get(k: &Kernel, c: &Caller, plugin: &str, resource: &str, id: Uuid)
 /// Converts and validates the values according to the manifest. `base` gives the values
 /// of the fields not present in `input` (partial updates, output of the hooks).
 pub fn coerce(d: &ResourceDecl, input: &Values, base: Option<&Values>) -> Result<Values> {
+    coerce_fields(&d.fields, input, base)
+}
+
+/// `coerce` over a list of fields (the metadata sheet has its own).
+pub(crate) fn coerce_fields(
+    fields: &[mosaikit_mskp::FieldDecl],
+    input: &Values,
+    base: Option<&Values>,
+) -> Result<Values> {
     for k in input.keys() {
-        if !d.fields.iter().any(|f| &f.key == k) {
+        if !fields.iter().any(|f| &f.key == k) {
             return Err(Error::bad(format!("unknown field: {k}")));
         }
     }
     let mut out = Map::new();
-    for f in &d.fields {
+    for f in fields {
         let raw =
             input.get(&f.key).or_else(|| base.and_then(|b| b.get(&f.key))).cloned().unwrap_or(Value::Null);
         let label = if f.label.is_empty() { &f.key } else { &f.label };

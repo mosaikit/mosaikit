@@ -751,6 +751,30 @@ async fn landing_page_and_tenant_directory_of_the_distribution() {
 }
 
 #[tokio::test]
+async fn fonts_and_theme_of_the_distribution() {
+    let brand = tempfile::tempdir().unwrap();
+    std::fs::write(brand.path().join("d.woff2"), b"wOF2-data").unwrap();
+    std::fs::write(
+        brand.path().join("brand.toml"),
+        "name = \"Atlas\"\n[fonts]\ndisplay = \"d.woff2\"\n[theme]\nname = \"Atlas\"\n[theme.light]\nbackground = \"#ffffff\"\nforeground = \"#111111\"\nprimary = \"#0b5ed7\"\nprimary-foreground = \"#ffffff\"\nband = \"#0b5ed7\"\nband-foreground = \"#ffffff\"\n[theme.dark]\nbackground = \"#101418\"\nforeground = \"#f2f2f2\"\nprimary = \"#6ea8fe\"\nprimary-foreground = \"#101418\"\nband = \"#16202c\"\nband-foreground = \"#f2f2f2\"\n",
+    )
+    .unwrap();
+    let dir = brand.path().to_path_buf();
+    let a = App::with(start_with(move |c| c.brand = Some(dir)).await);
+    let f = a.call(None, Method::GET, "/brand/font/display", None).await;
+    assert_eq!(f.status, StatusCode::OK);
+    assert_eq!(f.header(header::CONTENT_TYPE), "font/woff2");
+    assert_eq!(f.header(header::X_CONTENT_TYPE_OPTIONS), "nosniff");
+    assert_eq!(a.call(None, Method::GET, "/brand/font/mono", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(a.call(None, Method::GET, "/brand/font/other", None).await.status, StatusCode::NOT_FOUND);
+    // the theme of the product is a theme of the platform, and the one in use until another is chosen
+    let themes = mosaikit_kernel::tenancy::themes::public(&a.t.k).await.unwrap();
+    let t = themes.iter().find(|t| t.id == "brand").expect("theme of the product");
+    assert_eq!((t.name.as_str(), t.dark["--primary"].as_str()), ("Atlas", "#6ea8fe"));
+    assert_eq!(mosaikit_kernel::tenancy::platform_theme(&a.t.k).await.unwrap(), "brand");
+}
+
+#[tokio::test]
 async fn administrator_sign_in_with_second_factor() {
     use mosaikit_kernel::totp;
     let a = App::with(start_with(|c| c.admin_totp = true).await);

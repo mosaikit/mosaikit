@@ -8,6 +8,8 @@
 - New: `[publication]` with `can_publish` and `describe`: the plugin takes part in the review of publications on the Home (kernel 1.7).
 - New: `public_read = false` and `listable = false` on a `[[resources]]` type: it is never readable by a visitor, never listed on the Home and cannot be published (kernel 1.7).
 - New: `msk.listing.get(id)` / `set(id, on)`: "Anyone, listed in the Home" as a state of its own, apart from `msk.publicLink` (the secret link is never listed) (kernel 1.7).
+- New: `[fonts]` (`display`, `mono`: woff2 files served by the platform) and `[theme]` with `[theme.light]` / `[theme.dark]` (a palette of the product for the shell, checked for contrast, the default theme of the platform) in `branding/brand.toml` (kernel 1.7).
+- New: `[[metadata]]`: fields a plugin adds to the metadata sheet of its items (base profile: description, keywords, licence, contact, dates, language, area); `required` ones are needed before publication; the public version of the sheet follows the publication (kernel 1.7).
 - New: `ctx.set_attrs(resource, id, attrs)` and `ctx.set_thumbnail(id, data)`: a plugin that keeps its metadata in tables of its own refreshes the filter values and the card picture of an item outside the save of the item (kernel 1.7).
 - New: field kinds `tags` (a list of words) and `bbox` (a box `[west, south, east, north]`); `filter = true` also on `number`, `date`, `tags` and `bbox` (a from-to range, tags with a search box, a box that intersects); `group` puts the filters of an app in collapsible panels on the Home (kernel 1.7).
 - New: `filter = true` on a `choice` or `bool` field of `[[resources]]`: the field becomes a filter of the app on the Home (kernel 1.6).

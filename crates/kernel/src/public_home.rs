@@ -105,7 +105,7 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
 
 /// Puts the item on the Home (no check: the callers decide who may). Returns the rows inserted (0: it was public).
 pub(crate) async fn insert_public(k: &Kernel, tenant: Uuid, rid: Uuid, by: Option<Uuid>) -> Result<u64> {
-    Ok(mosaikit_db::query(
+    let inserted = mosaikit_db::query(
         "insert into core.public_items (resource_id, tenant_id, published_by) values ($1, $2, $3)
          on conflict (resource_id) do nothing",
     )
@@ -118,7 +118,12 @@ pub(crate) async fn insert_public(k: &Kernel, tenant: Uuid, rid: Uuid, by: Optio
     .bind(by)
     .execute(&k.db)
     .await?
-    .rows_affected())
+    .rows_affected();
+    if inserted > 0 {
+        // the metadata sheet as it is now is the public one
+        crate::metadata::snapshot(k, rid).await?;
+    }
+    Ok(inserted)
 }
 
 /// Withdraws an item from the Home. The owner (anyone with the manage level) does it; the Tenant Manager does it
@@ -152,6 +157,7 @@ pub async fn unpublish(k: &Kernel, c: &Caller, rid: Uuid, reason: Option<&str>) 
         .bind(rid)
         .execute(&k.db)
         .await?;
+    crate::metadata::drop_published(k, rid).await?;
     events::record(
         k,
         Some(c.tenant.tenant_id),

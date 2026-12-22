@@ -362,6 +362,8 @@ async fn issues(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid) 
 
 /// Refuses with the list of issues when the plugin says the item cannot be published (error code `cannot_publish`).
 pub async fn check_can_publish(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid) -> Result<()> {
+    // the fields of the metadata sheet the plugin marks `required`
+    crate::metadata::check_complete(k, plugin_id, kind, rid).await?;
     let list = issues(k, c, plugin_id, kind, rid).await?;
     if list.is_empty() {
         return Ok(());
@@ -526,6 +528,9 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
         check_can_publish(k, c, &r.plugin_id, &r.kind, r.resource_id).await?;
         if r.request_type == "publish" {
             crate::public_home::insert_public(k, c.tenant.tenant_id, r.resource_id, r.requested_by).await?;
+        } else {
+            // the changed sheet is the public one from now on
+            crate::metadata::snapshot(k, r.resource_id).await?;
         }
     } else if r.request_type == "change" {
         mosaikit_db::query("delete from core.public_items where resource_id = $1")
@@ -533,6 +538,7 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
             .bind(r.resource_id)
             .execute(&k.db)
             .await?;
+        crate::metadata::drop_published(k, r.resource_id).await?;
     }
     let state = if approve { "approved" } else { "refused" };
     mosaikit_db::query(

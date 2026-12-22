@@ -248,6 +248,17 @@ Il plugin partecipa alla revisione delle pubblicazioni nella Home (kernel 1.7). 
 | `can_publish` | bool | la logica risponde all'hook `can_publish` per un elemento del plugin: `{ "ok": bool, "issues": [testo] }`. Il kernel lo chiede prima di una richiesta (e di una pubblicazione diretta) e di nuovo prima di un'approvazione; un elemento con problemi non si pubblica |
 | `describe` | bool | la logica risponde all'hook `describe_publication`: `{ "becomes_public": [testo] }`, mostrato al revisore |
 
+## `[[metadata]]`
+
+Campi che il plugin aggiunge alla **scheda dei metadati** dei suoi elementi (kernel 1.7; richiede `[requires] mosaikit = ">=1.7"`). Ogni elemento ha un profilo di base (`description`, `keywords`, `licence`, `contact_name`, `contact_email`, `contact_url`, `created`, `updated`, `language`, `bbox`); questi vengono dopo, con controlli propri. L'immagine dell'elemento è quella della scheda sulla Home (`thumbnail`, vedi `ctx.set_thumbnail`), non fa parte della scheda.
+
+| Chiave | Regola |
+|---|---|
+| `resource` | facoltativa: il nome del `[[resources]]` per cui sono i campi; senza, ogni elemento del plugin |
+| `fields` | da 1 a 30 campi con le chiavi di un campo di risorsa (`key`, `label`, `kind`, `required`, `options`, `option_labels`, `multiline`); i tipi sono `text`, `number`, `bool`, `date`, `choice`, `tags`, `bbox`; niente `filter`, `group` o `references`; una chiave del profilo di base è rifiutata |
+
+Un campo `required` va compilato prima della pubblicazione (il kernel rifiuta con `metadata_incomplete`, alla richiesta e di nuovo all'approvazione). La scheda si legge e si scrive con `GET` / `PUT /api/t/<tenant>/resources/<id>/metadata`. Un visitatore legge la **versione pubblica**: una copia presa alla pubblicazione o all'approvazione di una modifica, così non si espone una bozza. Se l'organizzazione revisiona le pubblicazioni di quel tipo, la modifica della scheda di un elemento pubblico attende un revisore come ogni altra modifica; altrimenti è pubblica subito, come nuova versione.
+
 ## `[[public_commands]]`
 
 Comandi della logica che **chiunque abbia un link pubblico** può eseguire, in sola lettura, sull'elemento condiviso.

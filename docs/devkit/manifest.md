@@ -267,6 +267,17 @@ The plugin takes part in the review of publications on the Home (kernel 1.7). Ne
 
 The hooks arrive as `{ kind: "hook", hook: "can_publish" \| "describe_publication", resource, id, ctx }`, as the person who asks (the reviewer for the approval, who reads the item while the request is open). A plugin that does not declare the section is treated as ok.
 
+## `[[metadata]]`
+
+Fields the plugin adds to the **metadata sheet** of its items (kernel 1.7; needs `[requires] mosaikit = ">=1.7"`). Every item has a base profile (`description`, `keywords`, `licence`, `contact_name`, `contact_email`, `contact_url`, `created`, `updated`, `language`, `bbox`); these come after it, with their own checks. The picture of the item is its card picture (`thumbnail`, see `ctx.set_thumbnail`), not part of the sheet.
+
+| Key | Rule |
+|---|---|
+| `resource` | optional: the `[[resources]]` name the fields are for; without it, every item of the plugin |
+| `fields` | 1 to 30 fields with the keys of a resource field (`key`, `label`, `kind`, `required`, `options`, `option_labels`, `multiline`); the kinds are `text`, `number`, `bool`, `date`, `choice`, `tags`, `bbox`; no `filter`, `group` or `references`; a key of the base profile is refused |
+
+A `required` field has to be filled before the item is published (the kernel refuses with `metadata_incomplete`, at the request and again at the approval). The sheet is read and written with `GET` / `PUT /api/t/<tenant>/resources/<id>/metadata`. A visitor reads the **public version**: a copy taken when the item is published or a change of it is approved, so a draft is not exposed. While the tenant reviews publications of that kind, a change of the sheet of a public item waits for a reviewer like any other change; otherwise it is public at once, as a new version.
+
 ## `[[public_commands]]`
 
 Commands of the logic that **any holder of a public link** may run, read only, on the shared item. **Sensitive**: the
