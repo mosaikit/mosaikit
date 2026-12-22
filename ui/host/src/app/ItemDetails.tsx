@@ -59,7 +59,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
       </div>
       <div className="flex shrink-0 flex-wrap gap-2 border-b p-3">
         <Button size="sm" data-testid="details-open" onClick={() => go(to.item(slug, item.id))}>
-          {t('Open')}
+          {t('Go to the item')}
         </Button>
         {canPublish && (
           <Button size="sm" variant="outline" data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>
