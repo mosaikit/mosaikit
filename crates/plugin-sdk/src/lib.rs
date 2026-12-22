@@ -309,6 +309,19 @@ impl Ctx {
         host::call("notify.done", serde_json::to_value(r)?)?;
         Ok(())
     }
+    /// Writes the values the Home filters on for an item of this plugin (fields with `filter = true` of `resource`), when the
+    /// metadata changes outside the save of the item (a plugin that keeps it in tables of its own). Written when the operation
+    /// commits, for an item the caller may change; a `null` removes a value. A later save of the item writes the values it holds.
+    pub fn set_attrs(&self, resource: &str, id: &str, attrs: Value) -> Result<()> {
+        host::call("resource.set_attrs", json!({ "resource": resource, "id": id, "attrs": attrs }))?;
+        Ok(())
+    }
+    /// Sets the picture of the card of an item of this plugin on the Home (a `data:` png, jpeg, webp or gif of at most 400000
+    /// characters), or removes it with `None`. Written when the operation commits.
+    pub fn set_thumbnail(&self, id: &str, data: Option<&str>) -> Result<()> {
+        host::call("resource.set_thumbnail", json!({ "id": id, "data": data }))?;
+        Ok(())
+    }
     /// Command of another plugin (declared in `permissions.calls`), with the
     /// same user: the called plugin applies its own access rules.
     pub fn call_plugin(&self, plugin: &str, name: &str, args: Value) -> Result<Value> {

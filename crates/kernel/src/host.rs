@@ -55,6 +55,8 @@ pub(crate) struct KernelHost {
     resources_read: Vec<String>,
     /// `[permissions] contributions`: the points whose contributions the logic may list and call
     contributions: Vec<String>,
+    /// the resources the plugin declares (what `resource.set_attrs` checks the values against)
+    resources: Vec<mosaikit_mskp::ResourceDecl>,
     /// code of the last error given to the logic (`Host::error_code`)
     last_code: Option<String>,
     /// notifications asked by the logic: sent after the commit of the operation
@@ -70,6 +72,10 @@ pub(crate) struct Deferred {
     pub(crate) done: Vec<crate::notify::NoteRef>,
     pub(crate) done_allowed: Vec<String>,
     pub(crate) tickets: Vec<crate::run_tickets::Prepared>,
+    /// filter values of items (`resource.set_attrs`): item, field, value (`None` removes it)
+    pub(crate) attrs: Vec<(uuid::Uuid, Vec<(String, Option<String>)>)>,
+    /// pictures of items for the cards of the Home (`resource.set_thumbnail`): item, `data:` image (`None` removes it)
+    pub(crate) thumbs: Vec<(uuid::Uuid, Option<String>)>,
 }
 
 impl Deferred {
@@ -80,6 +86,8 @@ impl Deferred {
             self.done_allowed = other.done_allowed;
         }
         self.tickets.extend(other.tickets);
+        self.attrs.extend(other.attrs);
+        self.thumbs.extend(other.thumbs);
     }
 
     /// Sends the notifications and writes the tickets. A ticket that cannot be written is logged: the
@@ -88,6 +96,28 @@ impl Deferred {
         for t in &self.tickets {
             if let Err(e) = crate::run_tickets::insert(k, t).await {
                 tracing::warn!(target: "plugin", plugin, "run ticket not written: {}", e.message);
+            }
+        }
+        // the filter values and pictures the logic wrote: only for an item of the plugin the caller may change
+        for id in self
+            .attrs
+            .iter()
+            .map(|a| a.0)
+            .chain(self.thumbs.iter().map(|t| t.0))
+            .collect::<std::collections::BTreeSet<_>>()
+        {
+            let ok = crate::acl::meta(k, c, id)
+                .await
+                .is_ok_and(|m| m.plugin_id == plugin && matches!(m.my_level, "write" | "manage"));
+            if !ok {
+                tracing::warn!(target: "plugin", plugin, "attributes of {id} not written: not an item of the plugin the caller may change");
+                continue;
+            }
+            for (_, list) in self.attrs.iter().filter(|a| a.0 == id) {
+                crate::crud::store_attrs(k, id, list).await;
+            }
+            for (_, data) in self.thumbs.iter().filter(|t| t.0 == id) {
+                crate::crud::store_thumb(k, id, data.as_deref()).await;
             }
         }
         crate::notify::flush(k, c, plugin, self.notes).await;
@@ -306,6 +336,60 @@ impl KernelHost {
         let k = self.kernel.clone().ok_or("kernel not available")?;
         crate::notify::check_note(&k, &self.user()?, &self.plugin_id, &n).map_err(|e| e.message)?;
         self.deferred.notes.push(n);
+        Ok(Value::Null)
+    }
+
+    /// `resource.set_attrs {resource, id, attrs: {field: value}}`: the values the Home filters on, for fields declared
+    /// with `filter = true`, written when the operation commits (a `null` removes one). For an item of this plugin that the
+    /// caller may change. A save of the item writes them again from the values of the item.
+    fn set_attrs(&mut self, req: &Value) -> std::result::Result<Value, Coded> {
+        self.user().map_err(|m| Coded("permission_denied", m))?;
+        let bad = |m: &str| Coded("invalid_argument", m.to_string());
+        let id = req
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|s| s.parse::<uuid::Uuid>().ok())
+            .ok_or_else(|| bad("id is required"))?;
+        let name = req.get("resource").and_then(Value::as_str).ok_or_else(|| bad("resource is required"))?;
+        let d = self.resources.iter().find(|r| r.name == name).ok_or_else(|| bad("unknown resource"))?;
+        let attrs = req.get("attrs").and_then(Value::as_object).ok_or_else(|| bad("attrs is required"))?;
+        let mut out = Vec::new();
+        for (key, v) in attrs {
+            let f = d
+                .fields
+                .iter()
+                .find(|f| &f.key == key && f.filter)
+                .ok_or_else(|| bad(&format!("'{key}' is not a field with `filter = true`")))?;
+            // the same checks and forms as the save of an item
+            let one: serde_json::Map<String, Value> = [(key.clone(), v.clone())].into_iter().collect();
+            let done =
+                crate::crud::coerce(d, &one, None).map_err(|e| Coded("invalid_argument", e.message))?;
+            out.push((f.key.clone(), crate::crud::attr_text(done.get(key).unwrap_or(&Value::Null))));
+        }
+        self.deferred.attrs.push((id, out));
+        Ok(Value::Null)
+    }
+
+    /// `resource.set_thumbnail {id, data}`: the picture of the card of the Home (a small `data:` png, jpeg, webp or gif; `null`
+    /// removes it), written when the operation commits.
+    fn set_thumbnail(&mut self, req: &Value) -> std::result::Result<Value, Coded> {
+        self.user().map_err(|m| Coded("permission_denied", m))?;
+        let bad = |m: &str| Coded("invalid_argument", m.to_string());
+        let id = req
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|s| s.parse::<uuid::Uuid>().ok())
+            .ok_or_else(|| bad("id is required"))?;
+        let data = match req.get("data") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) if crate::crud::valid_thumb(s) => Some(s.clone()),
+            Some(_) => {
+                return Err(bad(
+                    "data is a `data:` png, jpeg, webp or gif image of at most 400000 characters",
+                ))
+            }
+        };
+        self.deferred.thumbs.push((id, data));
         Ok(Value::Null)
     }
 
@@ -666,6 +750,14 @@ impl Host for KernelHost {
             "http.fetch" => self.http(req),
             "plugin.call" => self.plugin_call(req),
             "key.get" => self.key(req),
+            "resource.set_attrs" => self.set_attrs(req).map_err(|Coded(code, m)| {
+                self.last_code = Some(code.to_string());
+                m
+            }),
+            "resource.set_thumbnail" => self.set_thumbnail(req).map_err(|Coded(code, m)| {
+                self.last_code = Some(code.to_string());
+                m
+            }),
             "notify" => self.notify(req),
             "notify.done" => self.notify_done(req),
             other => Err(format!("unknown host operation: {other}")),
@@ -746,6 +838,7 @@ fn new_host(
         files_read: p.manifest.permissions.files_read,
         resources_read: p.manifest.permissions.resources_read.clone(),
         contributions: p.manifest.permissions.contributions.clone(),
+        resources: p.manifest.resources.clone(),
         last_code: None,
         deferred: Deferred::default(),
     }
@@ -843,4 +936,127 @@ pub(crate) fn ctx_json(c: &crate::Caller, plugin: &str) -> Value {
         }
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{pack_dir, start};
+    use serde_json::json;
+
+    fn package() -> Vec<u8> {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("plugin.toml"),
+            r#"
+id = "com.example.sheets"
+name = "Sheets"
+version = "1.0.0"
+kind = "app"
+description = "Sheets"
+[requires]
+mosaikit = ">=1.6, <2"
+api = 1
+[contribution]
+icon = "S"
+label = "Sheets"
+[[resources]]
+name = "sheets"
+label = "Sheets"
+title_field = "title"
+fields = [
+  { key = "title", label = "Title", kind = "text", required = true },
+  { key = "themes", label = "Themes", kind = "tags", filter = true },
+  { key = "year", label = "Year", kind = "number", filter = true },
+]
+[ui]
+entry = "index.html"
+"#,
+        )
+        .unwrap();
+        std::fs::create_dir_all(dir.path().join("ui")).unwrap();
+        std::fs::write(dir.path().join("ui").join("index.html"), "<!doctype html><title>s</title>").unwrap();
+        pack_dir(dir.path(), None)
+    }
+
+    /// What the logic asks with `ctx.set_attrs` and `ctx.set_thumbnail` is written once the operation commits, for an item of
+    /// the plugin the caller may change.
+    #[tokio::test]
+    async fn the_logic_refreshes_the_attributes_and_the_picture_of_an_item() {
+        use crate::catalog::{catalog, CatalogQuery};
+        const ID: &str = "com.example.sheets";
+        let t = start().await;
+        t.install_package(&package()).await.unwrap();
+        let g = t.tenant("alfa").await;
+        let (anna, bruno) = (t.member(&g, "anna").await, t.member(&g, "bruno").await);
+        let (anna, bruno) = (t.home(&anna).await, t.home(&bruno).await);
+        let row = crate::crud::create(
+            &t,
+            &anna,
+            ID,
+            "sheets",
+            json!({ "title": "one" }).as_object().unwrap(),
+            None,
+        )
+        .await
+        .unwrap();
+        let id: uuid::Uuid = row["id"].as_str().unwrap().parse().unwrap();
+        let q = |attr: &str| CatalogQuery {
+            plugin: vec![ID.into()],
+            attr: vec![attr.into()],
+            ..Default::default()
+        };
+
+        let mut host = new_host_for_test(&t, &anna).await;
+        // the checks of the values are the ones of a save
+        assert!(host
+            .set_attrs(&json!({ "resource": "sheets", "id": id, "attrs": { "year": "x" } }))
+            .is_err());
+        assert!(host
+            .set_attrs(&json!({ "resource": "sheets", "id": id, "attrs": { "title": "x" } }))
+            .is_err());
+        assert!(host.set_thumbnail(&json!({ "id": id, "data": "http://x" })).is_err());
+        host.set_attrs(
+            &json!({ "resource": "sheets", "id": id, "attrs": { "themes": "Roads, water", "year": 2020 } }),
+        )
+        .map_err(|Coded(_, m)| m)
+        .unwrap();
+        host.set_thumbnail(&json!({ "id": id, "data": "data:image/png;base64,AAAA" }))
+            .map_err(|Coded(_, m)| m)
+            .unwrap();
+        // nothing yet: it happens when the operation commits
+        assert_eq!(catalog(&t, &anna, &q("themes=water")).await.unwrap().total, 0);
+        host.deferred.flush(&t, &anna, ID).await;
+        let c = catalog(&t, &anna, &q("themes=water")).await.unwrap();
+        assert_eq!((c.total, c.items[0].thumb), (1, true));
+
+        // a person who may not change the item writes nothing; a null removes a value
+        let mut other = new_host_for_test(&t, &bruno).await;
+        other
+            .set_attrs(&json!({ "resource": "sheets", "id": id, "attrs": { "themes": ["x"] } }))
+            .map_err(|Coded(_, m)| m)
+            .unwrap();
+        other.deferred.flush(&t, &bruno, ID).await;
+        assert_eq!(catalog(&t, &anna, &q("themes=x")).await.unwrap().total, 0);
+        let mut host = new_host_for_test(&t, &anna).await;
+        host.set_attrs(&json!({ "resource": "sheets", "id": id, "attrs": { "themes": null } }))
+            .map_err(|Coded(_, m)| m)
+            .unwrap();
+        host.set_thumbnail(&json!({ "id": id, "data": null })).map_err(|Coded(_, m)| m).unwrap();
+        host.deferred.flush(&t, &anna, ID).await;
+        let c = catalog(&t, &anna, &q("themes=water")).await.unwrap();
+        assert_eq!(c.total, 0);
+        let c = catalog(&t, &anna, &CatalogQuery { plugin: vec![ID.into()], ..Default::default() })
+            .await
+            .unwrap();
+        assert!(!c.items[0].thumb);
+    }
+
+    async fn new_host_for_test(t: &crate::testing::TestKernel, c: &crate::Caller) -> KernelHost {
+        let p = t.plugins.get(ID_FOR_TEST).unwrap();
+        let tx = t.db.begin_plugin_read(&p.id, &c.ctx()).await.unwrap();
+        new_host(&p, tx, Some(c.clone()), c.tenant.tenant_id, false, 0, t)
+    }
+
+    const ID_FOR_TEST: &str = "com.example.sheets";
 }

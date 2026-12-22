@@ -8,6 +8,7 @@
 - New: `[publication]` with `can_publish` and `describe`: the plugin takes part in the review of publications on the Home (kernel 1.7).
 - New: `public_read = false` and `listable = false` on a `[[resources]]` type: it is never readable by a visitor, never listed on the Home and cannot be published (kernel 1.7).
 - New: `msk.listing.get(id)` / `set(id, on)`: "Anyone, listed in the Home" as a state of its own, apart from `msk.publicLink` (the secret link is never listed) (kernel 1.7).
+- New: `ctx.set_attrs(resource, id, attrs)` and `ctx.set_thumbnail(id, data)`: a plugin that keeps its metadata in tables of its own refreshes the filter values and the card picture of an item outside the save of the item (kernel 1.7).
 - New: field kinds `tags` (a list of words) and `bbox` (a box `[west, south, east, north]`); `filter = true` also on `number`, `date`, `tags` and `bbox` (a from-to range, tags with a search box, a box that intersects); `group` puts the filters of an app in collapsible panels on the Home (kernel 1.7).
 - New: `filter = true` on a `choice` or `bool` field of `[[resources]]`: the field becomes a filter of the app on the Home (kernel 1.6).
 - New: `references = "<resource>"` on a `text` field of `[[resources]]`: the kernel refuses a value that is not the id of an item the person can read.

@@ -1590,3 +1590,4 @@ One Home for visitors and people (docs/architecture.md, «Public access»; mocku
 | PA-18 | Tenant settings of an `opt_in` product: turn on «List this organization in the directory» | The organization now appears in the list of the sign-in page; off again and it is gone | manual |
 | PA-19 | Open `#/t/<slug>/notes` while signed out, sign in as a member of that organization | After signing in you land on the page you asked for, not on the Overview | manual |
 | PA-20 | An app with `tags`, `number`, `date` and `bbox` fields with `filter = true` and a `group`: choose that app on the Home | The filters sit in collapsible panels named by group; tags can be searched; ranges and the box narrow the list and the counts | manual |
+| PA-21 | A command of a plugin calls `ctx.set_attrs` and `ctx.set_thumbnail` for an item | After the command, the Home filters count the new values and the card shows the picture; a person who may not change the item changes nothing | manual |
