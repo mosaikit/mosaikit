@@ -29,6 +29,15 @@ body{margin:0;font:14px/1.45 system-ui,Segoe UI,sans-serif;background:var(--soft
 .rail i{display:block;font-style:normal;font-size:17px;line-height:1.2}
 .main>*{flex-shrink:0}
 .main{overflow:auto;padding:22px 26px 28px;display:flex;flex-direction:column;gap:16px;min-width:0}
+/* edge to edge: no margins, hero, filters and content joined */
+.main.flush{padding:0;gap:0}
+.main.flush>.hero{border-radius:0;padding-left:26px;padding-right:26px}
+.main.flush>.split{border-radius:0;border-width:1px 0 0;flex:1}
+.main.flush>.bar{padding:10px 26px;border-bottom:1px solid var(--line);background:var(--card)}
+.main.flush>.tabs{padding:0 26px;background:var(--card)}
+.main.flush>.stats{padding:16px 26px 0}
+.main.flush>.grid,.main.flush>.row2,.main.flush>div:not(.hero):not(.split):not(.bar):not(.tabs):not(.stats){padding:16px 26px 24px}
+.main.flush>.row2{padding:16px 26px 24px}
 /* common */
 .hero{border-radius:14px;color:#fff;padding:18px 24px;background:linear-gradient(110deg,#2b2a6b,#4a4db0 55%,#2b7f92);position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 20% 120%,transparent 0 22px,rgba(255,255,255,.05) 23px 24px);pointer-events:none}
@@ -169,21 +178,27 @@ const V = {
 }
 const sel = document.getElementById('sel')
 let CUR = 'A'
+let FLUSH = false
 const show = (k) => {
   CUR = k
   document.getElementById('note').innerHTML = V[k].note
   document.getElementById('shell').innerHTML = `<div class="band"><span class="logo">▦</span><span class="tn">Development</span><span class="search">🔍 Search everywhere</span><span style="flex:1"></span>${VIS ? '<span class="btn" style="color:#1c2230">Sign in</span>' : '<span>Massimo ·</span><span class="av">M</span>'}</div>
     <div class="rail"><div class="on"><i>⌂</i>Home</div>${VIS ? '' : '<div><i>▤</i>Overview</div>'}<div><i>📖</i>Information</div><div><i>💼</i>Work</div><div><i>💬</i>Social</div>${VIS ? '' : '<div><i>👥</i>People</div>'}</div>
-    <div class="main">${V[k].h()}</div>`
+    <div class="main ${FLUSH ? 'flush' : ''}">${V[k].h()}</div>`
   sel.querySelectorAll('button[data-k]').forEach((b) => b.classList.toggle('on', b.dataset.k === k))
+  sel.querySelectorAll('button[data-m]').forEach((b) => b.classList.toggle('on', (b.dataset.m === 'flush') === FLUSH))
   sel.querySelectorAll('button[data-v]').forEach((b) => b.classList.toggle('on', (b.dataset.v === 'vis') === VIS))
   location.hash = k
 }
 Object.entries(V).forEach(([k, v]) => { const b = document.createElement('button'); b.textContent = v.n; b.dataset.k = k; b.onclick = () => show(k); sel.appendChild(b) })
 const who = document.createElement('span')
-who.style.cssText='margin-left:auto;display:flex;gap:6px'
+who.style.cssText='display:flex;gap:6px;margin-left:auto'
 for (const [v, label] of [['in', 'Signed in'], ['vis', 'Visitor (public Home)']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.v = v; b.onclick = () => { VIS = v === 'vis'; show(CUR) }; who.appendChild(b) }
 sel.appendChild(who)
+const mar = document.createElement('span')
+mar.style.cssText = 'display:flex;gap:6px;margin-left:14px'
+for (const [m, label] of [['inset', 'With margins'], ['flush', 'Edge to edge']]) { const b = document.createElement('button'); b.textContent = label; b.dataset.m = m; b.onclick = () => { FLUSH = m === 'flush'; show(CUR) }; mar.appendChild(b) }
+sel.insertBefore(mar, who)
 show(location.hash.slice(1) in V ? location.hash.slice(1) : 'A')
 </script>
 </body>
