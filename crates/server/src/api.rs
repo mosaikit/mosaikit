@@ -963,10 +963,15 @@ async fn resource_public(
     let rid = uuid(&p.rid)?;
     let m = acl::meta(&s.k, &c, rid).await?;
     let st = &c.tenant.settings;
+    let scope = mosaikit_kernel::public_home::scope_of(&s.k, rid).await?;
     Ok(Json(json!({
         "published": mosaikit_kernel::public_home::is_published(&s.k, &c, rid).await?,
         // items below it (a folder, a project): they are public too, and so are the ones added later
-        "inside": mosaikit_kernel::public_home::inside(&s.k, rid).await?,
+        "inside": mosaikit_kernel::public_home::inside(&s.k, rid, scope.unwrap_or_default()).await?,
+        // how a published folder covers what is in it: `tree` (the folders below too) or `level` (only what is directly in it)
+        "scope": scope,
+        "inside_level": mosaikit_kernel::public_home::inside(&s.k, rid, mosaikit_kernel::public_home::Scope::Level).await?,
+        "inside_tree": mosaikit_kernel::public_home::inside(&s.k, rid, mosaikit_kernel::public_home::Scope::Tree).await?,
         "enabled": st.public_access_enabled,
         "can_publish": st.public_access_enabled && m.level >= acl::Level::Manage
             && (!st.public_publish_managers_only || c.is_manager()),
@@ -980,8 +985,11 @@ async fn resource_publish(
     State(s): State<AppState>,
     Tenant(c): Tenant,
     Path(p): Path<RidPath>,
+    Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(mosaikit_kernel::public_home::publish(&s.k, &c, uuid(&p.rid)?).await?)))
+    let scope =
+        mosaikit_kernel::public_home::Scope::parse(q.get("scope").map(String::as_str).unwrap_or_default());
+    Ok(Json(json!(mosaikit_kernel::public_home::publish_scoped(&s.k, &c, uuid(&p.rid)?, scope).await?)))
 }
 
 #[derive(Deserialize, Default)]

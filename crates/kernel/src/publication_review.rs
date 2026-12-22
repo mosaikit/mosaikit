@@ -8,6 +8,7 @@
 //!
 //! States: `requested` -> `approved` | `refused` | `withdrawn`.
 
+use crate::public_home::Scope;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -421,7 +422,7 @@ fn who(c: &Caller) -> String {
 
 /// Creates a request for the item (the review is on for its type) and tells the reviewers. Asks the plugin first.
 /// One open request per item: asking again returns it.
-pub async fn request(k: &Kernel, c: &Caller, rid: Uuid, request_type: &str) -> Result<Request> {
+pub async fn request(k: &Kernel, c: &Caller, rid: Uuid, request_type: &str, scope: Scope) -> Result<Request> {
     let m = require_level(k, c, rid, Level::Manage).await?;
     if let Some(open) = open_of(k, c.tenant.tenant_id, rid).await? {
         return Ok(open);
@@ -429,12 +430,12 @@ pub async fn request(k: &Kernel, c: &Caller, rid: Uuid, request_type: &str) -> R
     check_can_publish(k, c, &m.plugin_id, &m.kind, rid).await?;
     let id = Uuid::new_v4();
     mosaikit_db::query(
-        "insert into core.publication_requests (id, tenant_id, resource_id, plugin_id, kind, title, requested_by, request_type)
-         values ($1, $2, $3, $4, $5, $6, $7, $8)",
+        "insert into core.publication_requests (id, tenant_id, resource_id, plugin_id, kind, title, requested_by, request_type, scope)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
     )
     .sqlite(
-        "insert into core_publication_requests (id, tenant_id, resource_id, plugin_id, kind, title, requested_by, request_type)
-         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        "insert into core_publication_requests (id, tenant_id, resource_id, plugin_id, kind, title, requested_by, request_type, scope)
+         values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
     )
     .bind(id)
     .bind(c.tenant.tenant_id)
@@ -444,6 +445,7 @@ pub async fn request(k: &Kernel, c: &Caller, rid: Uuid, request_type: &str) -> R
     .bind(&m.title)
     .bind(c.user.user_id)
     .bind(request_type)
+    .bind(scope.as_str())
     .execute(&k.db)
     .await?;
     events::record(
@@ -496,7 +498,7 @@ pub async fn changed(k: &Kernel, c: &Caller, rid: Uuid, plugin_id: &str, kind: &
     if published == 0 {
         return;
     }
-    if let Err(e) = request(k, c, rid, "change").await {
+    if let Err(e) = request(k, c, rid, "change", Scope::Tree).await {
         tracing::warn!("request to confirm a change not made: {e}");
     }
 }
@@ -527,8 +529,15 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
         // the plugin is asked again, as the reviewer, before the approval
         check_can_publish(k, c, &r.plugin_id, &r.kind, r.resource_id).await?;
         if r.request_type == "publish" {
-            crate::public_home::insert_public(k, c.tenant.tenant_id, r.resource_id, r.requested_by).await?;
-            let all = crate::feed::with_descendants(k, r.resource_id).await;
+            let scope: String =
+                mosaikit_db::query_scalar("select scope from core.publication_requests where id = $1")
+                    .bind(r.id)
+                    .fetch_one(&k.db)
+                    .await?;
+            let scope = Scope::parse(&scope);
+            crate::public_home::insert_public(k, c.tenant.tenant_id, r.resource_id, r.requested_by, scope)
+                .await?;
+            let all = crate::feed::with_descendants(k, r.resource_id, scope).await;
             crate::feed::record_by(k, c, &r.plugin_id, &r.kind, &all, crate::feed::Op::Upsert, "publish")
                 .await;
         } else {
@@ -552,7 +561,7 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
             .execute(&k.db)
             .await?;
         crate::metadata::drop_published(k, r.resource_id).await?;
-        let all = crate::feed::with_descendants(k, r.resource_id).await;
+        let all = crate::feed::with_descendants(k, r.resource_id, Scope::Tree).await;
         crate::feed::record_by(k, c, &r.plugin_id, &r.kind, &all, crate::feed::Op::Delete, "refused").await;
     }
     let state = if approve { "approved" } else { "refused" };
