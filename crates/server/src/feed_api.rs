@@ -34,12 +34,20 @@ struct NewKey {
 }
 
 /// The secret of the key is in the answer once (`secret`), never again.
-async fn create(State(s): State<AppState>, Tenant(c): Tenant, Json(r): Json<NewKey>) -> ApiResult<Json<Value>> {
+async fn create(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Json(r): Json<NewKey>,
+) -> ApiResult<Json<Value>> {
     let (info, secret) = feed::create_key(&s.k, &c, &r.name, r.webhook_url.as_deref()).await?;
     Ok(Json(json!({ "key": info, "secret": secret })))
 }
 
-async fn revoke(State(s): State<AppState>, Tenant(c): Tenant, Path((_t, id)): Path<(String, String)>) -> ApiResult<Json<Value>> {
+async fn revoke(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, id)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
     feed::revoke_key(&s.k, &c, uuid(&id)?).await?;
     Ok(crate::api::ok())
 }

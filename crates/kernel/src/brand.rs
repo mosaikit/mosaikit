@@ -104,8 +104,67 @@ pub struct Brand {
     /// checked when the brand is loaded (WCAG AA, as the theme editor does).
     #[serde(default)]
     pub theme: Option<BrandTheme>,
+    /// The map of the shell (where an area is drawn): the source of the tiles. Default OpenStreetMap; a product with its
+    /// own tile server sets `[map] tiles`, `attribution` and `max_zoom`. The address of the tiles is allowed in the
+    /// content-security policy of the shell (images).
+    #[serde(default)]
+    pub map: Option<BrandMap>,
     #[serde(skip)]
     pub dir: Option<PathBuf>,
+}
+
+/// `[map]` of `brand.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BrandMap {
+    /// address of the tiles with `{z}`, `{x}`, `{y}` (and `{s}` for a subdomain, `{r}` for the retina suffix)
+    pub tiles: String,
+    /// the credit that is shown on the map (plain text; the licence of the tiles asks for it)
+    #[serde(default)]
+    pub attribution: String,
+    /// the deepest zoom of the tiles (default 18)
+    #[serde(default = "d_max_zoom")]
+    pub max_zoom: u8,
+}
+
+fn d_max_zoom() -> u8 {
+    18
+}
+
+const OSM_TILES: &str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+impl BrandMap {
+    fn osm() -> BrandMap {
+        BrandMap {
+            tiles: OSM_TILES.into(), attribution: "© OpenStreetMap contributors".into(), max_zoom: 18
+        }
+    }
+
+    fn validate(&self) -> Result<()> {
+        let t = &self.tiles;
+        if t.len() > 300 || !["{z}", "{x}", "{y}"].iter().all(|p| t.contains(p)) {
+            return Err(Error::bad(
+                "brand.toml: [map] tiles needs {z}, {x} and {y} (300 characters at most)",
+            ));
+        }
+        let probe = t
+            .replace("{s}", "a")
+            .replace("{r}", "")
+            .replace("{z}", "0")
+            .replace("{x}", "0")
+            .replace("{y}", "0");
+        let u =
+            url::Url::parse(&probe).map_err(|_| Error::bad("brand.toml: [map] tiles is not an address"))?;
+        if !matches!(u.scheme(), "http" | "https") || u.host_str().is_none() {
+            return Err(Error::bad("brand.toml: [map] tiles must be an http or https address"));
+        }
+        if self.attribution.chars().count() > 200 || !(1..=22).contains(&self.max_zoom) {
+            return Err(Error::bad(
+                "brand.toml: [map] attribution has 200 characters at most, max_zoom is 1 to 22",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// `[theme]` of `brand.toml`.
@@ -234,6 +293,9 @@ impl Brand {
             )
             .map_err(|e| Error::bad(format!("brand.toml: [theme]: {}", e.message)))?;
         }
+        if let Some(m) = &b.map {
+            m.validate()?;
+        }
         if !matches!(b.tenant_directory.as_str(), "all" | "opt_in" | "none") {
             return Err(Error::bad("brand.toml: tenant_directory is all, opt_in or none"));
         }
@@ -304,6 +366,20 @@ impl Brand {
         Some(self.dir.as_ref()?.join(name))
     }
 
+    /// The tiles of the map (the product's, or OpenStreetMap).
+    pub fn map(&self) -> BrandMap {
+        self.map.clone().unwrap_or_else(BrandMap::osm)
+    }
+
+    /// What the content-security policy must allow to load the tiles: the origin of the tile server (`{s}.` becomes
+    /// `*.`).
+    pub fn tile_origin(&self) -> String {
+        let t = self.map().tiles;
+        let rest = t.split_once("://").map(|(s, r)| (s.to_string(), r.to_string())).unwrap_or_default();
+        let host = rest.1.split('/').next().unwrap_or_default().replace("{s}.", "*.");
+        format!("{}://{host}", rest.0)
+    }
+
     /// Public data for the UI (sign-in page included).
     pub fn public(&self) -> serde_json::Value {
         // the plain values keep their name; the texts of a language are in `texts`
@@ -327,6 +403,7 @@ impl Brand {
             "logo": self.logo.is_some(),
             "landing": self.landing.is_some(),
             "tenant_directory": self.tenant_directory,
+            "map": self.map(),
         })
     }
 }
@@ -380,6 +457,35 @@ it = \"Solo italiano\"
         assert!(p["texts"].get("tagline").is_none());
         assert_eq!(Brand::default().name, "Mosaikit");
         assert_eq!(Brand::default().css("http://x"), "");
+    }
+
+    #[test]
+    fn the_map_of_the_product_has_its_own_tiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |t: &str| std::fs::write(dir.path().join("brand.toml"), t).unwrap();
+        // none: OpenStreetMap
+        write("name = \"A\"");
+        let b = Brand::load(dir.path()).unwrap();
+        assert_eq!(b.map().tiles, "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
+        assert_eq!(b.tile_origin(), "https://tile.openstreetmap.org");
+        assert_eq!(b.public()["map"]["max_zoom"], 18);
+        // the product's own, with a subdomain
+        write("[map]\ntiles = \"https://{s}.tiles.example.org/base/{z}/{x}/{y}.png\"\nattribution = \"Example\"\nmax_zoom = 16");
+        let b = Brand::load(dir.path()).unwrap();
+        assert_eq!(b.tile_origin(), "https://*.tiles.example.org");
+        assert_eq!(
+            (b.public()["map"]["attribution"].clone(), b.public()["map"]["max_zoom"].clone()),
+            (serde_json::json!("Example"), serde_json::json!(16))
+        );
+        for bad in [
+            "[map]\ntiles = \"https://t.example.org/{z}/{x}.png\"",
+            "[map]\ntiles = \"ftp://t.example.org/{z}/{x}/{y}.png\"",
+            "[map]\ntiles = \"https://t.example.org/{z}/{x}/{y}.png\"\nmax_zoom = 40",
+            "[map]\ntiles = \"https://t.example.org/{z}/{x}/{y}.png\"\nother = 1",
+        ] {
+            write(bad);
+            assert!(Brand::load(dir.path()).is_err(), "{bad}");
+        }
     }
 
     #[test]

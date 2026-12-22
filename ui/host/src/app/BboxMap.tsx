@@ -6,6 +6,7 @@ import 'leaflet/dist/leaflet.css'
 import { Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useBrand } from '../brand.ts'
 import { t } from './i18n.ts'
 
 /** west, south, east, north */
@@ -17,13 +18,18 @@ const bounds = (b: Box) =>
     [b[1], b[0]],
     [b[3], b[2]],
   ])
+const OSM = { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© OpenStreetMap contributors', max_zoom: 18 }
 const STYLE = { color: 'var(--primary, #5b5bd6)', weight: 2, fillOpacity: 0.2 }
 const HANDLE = '<div style="width:12px;height:12px;border:2px solid var(--primary,#5b5bd6);background:#fff;border-radius:2px"></div>'
 
 type Grab = { kind: 'new' | 'move'; at: L.LatLng }
 
+const escapeHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 export default function BboxMap({ box, onChange, readOnly, testid }: { box: Box | null; onChange?: (b: Box | null) => void; readOnly?: boolean; testid?: string }) {
   const host = useRef<HTMLDivElement>(null)
+  const tiles = useBrand().map ?? OSM
+  const source = useRef(tiles)
   const map = useRef<L.Map | null>(null)
   const rect = useRef<L.Rectangle | null>(null)
   const handles = useRef<L.Marker[]>([])
@@ -41,9 +47,11 @@ export default function BboxMap({ box, onChange, readOnly, testid }: { box: Box 
     const el = host.current
     if (!el) return
     const m = L.map(el, { worldCopyJump: true, minZoom: 1, zoomSnap: 0.5 }).setView([30, 10], 2)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    const src = source.current
+    L.tileLayer(src.tiles, {
+      maxZoom: src.max_zoom,
+      subdomains: 'abc',
+      attribution: escapeHtml(src.attribution),
     }).addTo(m)
     map.current = m
 
