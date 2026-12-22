@@ -22,6 +22,7 @@ pub mod embedded;
 pub mod embeds;
 mod error;
 pub mod events;
+pub mod feed;
 pub mod files;
 mod host;
 pub mod identity;
@@ -422,6 +423,7 @@ impl Kernel {
             mail::spawn_worker(&kernel);
             ops::spawn_worker(&kernel);
             schedule_worker::spawn_worker(&kernel);
+            feed::spawn_worker(&kernel);
         }
         Ok(kernel)
     }

@@ -776,11 +776,14 @@ pub struct PublicationDecl {
     /// the logic answers `describe_publication` (what a reviewer sees will be exposed)
     #[serde(default)]
     pub describe: bool,
+    /// the logic answers `public_changed` when an item of the plugin is published, withdrawn or its public sheet changes
+    #[serde(default)]
+    pub on_change: bool,
 }
 
 impl PublicationDecl {
     pub fn is_empty(&self) -> bool {
-        !self.can_publish && !self.describe
+        !self.can_publish && !self.describe && !self.on_change
     }
 }
 

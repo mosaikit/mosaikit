@@ -89,6 +89,8 @@ pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
     let n = insert_public(k, c.tenant.tenant_id, rid, Some(c.user.user_id)).await?;
     let inside = inside(k, rid).await?;
     if n > 0 {
+        let all = crate::feed::with_descendants(k, rid).await;
+        crate::feed::record_by(k, c, &m.plugin_id, &m.kind, &all, crate::feed::Op::Upsert, "publish").await;
         events::record(
             k,
             Some(c.tenant.tenant_id),
@@ -153,11 +155,27 @@ pub async fn unpublish(k: &Kernel, c: &Caller, rid: Uuid, reason: Option<&str>) 
         Err(e) => return Err(e),
     };
     let reason = reason.map(str::trim).filter(|r| !r.is_empty());
+    let covered = crate::feed::with_descendants(k, rid).await;
     mosaikit_db::query("delete from core.public_items where resource_id = $1")
         .bind(rid)
         .execute(&k.db)
         .await?;
     crate::metadata::drop_published(k, rid).await?;
+    let kind: String = mosaikit_db::query_scalar("select kind from core.resources where id = $1")
+        .bind(rid)
+        .fetch_one(&k.db)
+        .await
+        .unwrap_or_default();
+    crate::feed::record_by(
+        k,
+        c,
+        &plugin,
+        &kind,
+        &covered,
+        crate::feed::Op::Delete,
+        if by_manager { "withdraw" } else { "unpublish" },
+    )
+    .await;
     events::record(
         k,
         Some(c.tenant.tenant_id),

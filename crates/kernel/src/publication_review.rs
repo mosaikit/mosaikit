@@ -528,9 +528,12 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
         check_can_publish(k, c, &r.plugin_id, &r.kind, r.resource_id).await?;
         if r.request_type == "publish" {
             crate::public_home::insert_public(k, c.tenant.tenant_id, r.resource_id, r.requested_by).await?;
+            let all = crate::feed::with_descendants(k, r.resource_id).await;
+            crate::feed::record_by(k, c, &r.plugin_id, &r.kind, &all, crate::feed::Op::Upsert, "publish").await;
         } else {
             // the changed sheet is the public one from now on
             crate::metadata::snapshot(k, r.resource_id).await?;
+            crate::feed::record_by(k, c, &r.plugin_id, &r.kind, &[r.resource_id], crate::feed::Op::Upsert, "sheet").await;
         }
     } else if r.request_type == "change" {
         mosaikit_db::query("delete from core.public_items where resource_id = $1")
@@ -539,6 +542,8 @@ pub async fn decide(k: &Kernel, c: &Caller, id: Uuid, approve: bool, reason: &st
             .execute(&k.db)
             .await?;
         crate::metadata::drop_published(k, r.resource_id).await?;
+        let all = crate::feed::with_descendants(k, r.resource_id).await;
+        crate::feed::record_by(k, c, &r.plugin_id, &r.kind, &all, crate::feed::Op::Delete, "refused").await;
     }
     let state = if approve { "approved" } else { "refused" };
     mosaikit_db::query(

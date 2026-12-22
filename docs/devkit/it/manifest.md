@@ -247,6 +247,7 @@ Il plugin partecipa alla revisione delle pubblicazioni nella Home (kernel 1.7). 
 |---|---|---|
 | `can_publish` | bool | la logica risponde all'hook `can_publish` per un elemento del plugin: `{ "ok": bool, "issues": [testo] }`. Il kernel lo chiede prima di una richiesta (e di una pubblicazione diretta) e di nuovo prima di un'approvazione; un elemento con problemi non si pubblica |
 | `describe` | bool | la logica risponde all'hook `describe_publication`: `{ "becomes_public": [testo] }`, mostrato al revisore |
+| `on_change` | bool | la logica risponde all'hook `public_changed` quando un elemento del plugin viene pubblicato, ritirato o ne cambia la scheda pubblica: `values: { "op": "upsert" \| "delete", "reason": ... }`, come la persona che ha fatto la modifica. La risposta è ignorata e un errore viene solo registrato; arriva dopo la modifica |
 
 ## `[[metadata]]`
 

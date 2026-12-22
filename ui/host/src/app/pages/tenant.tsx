@@ -11,6 +11,7 @@ import { UiContext, useUi, type PickedPrincipal, type PickOptions, type SharePre
 import ShareDialog from '../ShareDialog.tsx'
 import PrincipalPicker from '../PrincipalPicker.tsx'
 import ReviewSettings from '../ReviewSettings.tsx'
+import ServiceKeys from '../ServiceKeys.tsx'
 import CatalogHome from '../Catalog.tsx'
 import { SharedByMeSection } from './history.tsx'
 import type { AccessRequest, Group, HomeItem, ResourceStat, Invitation, LinkInfo, Member, Overview, Profile, ResetLink, ResourceRow, Revoked, Session, PublishedItem, TenantContext, TenantKpi, TenantSettings } from '../../types.ts'
@@ -2018,6 +2019,7 @@ function Policy({ slug }: { slug: string }) {
       )}
       <ReviewSettings slug={slug} s={s} setV={setV} />
       {!dirty && s.public_access_enabled && <PublishedItems slug={slug} />}
+      {!dirty && s.public_access_enabled && <ServiceKeys slug={slug} />}
       <SaveBar dirty={dirty} busy={save.isPending} onSave={() => v && save.mutate(v, { onSuccess: () => setV(null) })} onCancel={() => setV(null)} />
     </div>
   )
