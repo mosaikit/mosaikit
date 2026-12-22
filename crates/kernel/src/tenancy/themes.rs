@@ -235,6 +235,47 @@ fn check(t: &ThemeInput) -> Result<()> {
     Ok(())
 }
 
+/// The theme a product brings in `brand.toml`: the same rules as a theme of the editor (variables, colours, contrast).
+pub fn validate_brand(
+    name: &str,
+    light: &BTreeMap<String, String>,
+    dark: &BTreeMap<String, String>,
+) -> Result<()> {
+    check(&ThemeInput {
+        id: None,
+        name: name.into(),
+        input: Value::Null,
+        light: light.clone(),
+        dark: dark.clone(),
+    })
+}
+
+/// The theme of the product (`[theme]` of `brand.toml`) is kept in the themes of the platform as `brand`, replaced at every
+/// start so that a new release of the product updates it; until the Administrator chooses another theme it is the
+/// theme of the platform.
+pub async fn seed_brand(k: &Kernel) -> Result<()> {
+    let Some(bt) = k.brand.theme.as_ref() else { return Ok(()) };
+    let mut s = system_settings(k).await?;
+    let mut list = themes_in(&s);
+    let theme = CustomTheme {
+        id: "brand".into(),
+        name: bt.name.clone(),
+        scope: "platform".into(),
+        input: json!({ "product": true }),
+        light: crate::brand::BrandTheme::variables(&bt.light),
+        dark: crate::brand::BrandTheme::variables(&bt.dark),
+    };
+    match list.iter_mut().find(|t| t.id == "brand") {
+        Some(old) => *old = theme,
+        None => list.push(theme),
+    }
+    s["themes"] = serde_json::to_value(&list)?;
+    if s.get("theme").and_then(Value::as_str).is_none() {
+        s["theme"] = json!("brand");
+    }
+    write_system(k, s).await
+}
+
 fn themes_in(s: &Value) -> Vec<CustomTheme> {
     s.get("themes").cloned().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default()
 }

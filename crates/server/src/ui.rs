@@ -49,7 +49,7 @@ fn branded(b: &mosaikit_kernel::brand::Brand, app_url: &str, html: String) -> St
             ),
             1,
         );
-    let css = b.css();
+    let css = b.css(app_url);
     if css.is_empty() {
         html
     } else {
@@ -73,6 +73,19 @@ async fn brand_file(s: &AppState, which: &str) -> Response {
         "band" => Some("band"),
         _ => None,
     };
+    if let Some(font) = which.strip_prefix("font/") {
+        return match s.k.brand.font_path(font).and_then(|p| std::fs::read(p).ok()) {
+            Some(data) => {
+                let mut res = data.into_response();
+                let h = res.headers_mut();
+                h.insert(header::CONTENT_TYPE, HeaderValue::from_static("font/woff2"));
+                h.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=86400"));
+                h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+                res
+            }
+            None => StatusCode::NOT_FOUND.into_response(),
+        };
+    }
     if let Some(slot) = slot {
         if let Ok(Some((data, mime))) = levels::image(&s.k, None, slot).await {
             return crate::api::image_response(data, &mime);

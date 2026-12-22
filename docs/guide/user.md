@@ -124,6 +124,10 @@ If the Tenant Managers turned on **Review publications before they go on the Hom
 - An approved item that is changed afterwards stays public, and a new request marked **Changed since it was approved** waits for a reviewer.
 - **Decided** lists everything decided, with who, when and why. Tenant Managers also see **All published**, where an item can be removed as an exception. A person who is not a reviewer sees **My requests** only.
 
+## Metadata sheet
+
+Every item has a **metadata sheet**: description, keywords, licence, contact, dates, language and the area it covers, plus the fields its app adds. Open **Metadata** in the menu of the item on the Home to fill it in. Visitors of the Home read the **public version**, which is copied when the item is published or a change of it is approved: what you are still writing is not shown. If the app marks a field as required, the item cannot be published until it is filled.
+
 ## Asking for access to an item
 
 If you open the address of an item you cannot see, the page says **You cannot see this item**.

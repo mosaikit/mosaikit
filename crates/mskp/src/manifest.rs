@@ -107,6 +107,10 @@ pub struct Manifest {
     /// again before an approval (`can_publish`), and asks what becomes public (`describe`).
     #[serde(default, skip_serializing_if = "PublicationDecl::is_empty")]
     pub publication: PublicationDecl,
+    /// Fields the plugin adds to the metadata sheet of its items (`[[metadata]]`), for every kind or for one (`resource`).
+    /// The sheet has a base profile every item has; these come after it, with their own checks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub metadata: Vec<MetadataDecl>,
     /// Commands the page of a public link may call (`[[public_commands]]`): read only, on the
     /// resource of the link, with no user. The Administrator sees them when the plugin is installed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -780,6 +784,31 @@ impl PublicationDecl {
     }
 }
 
+/// Fields a plugin adds to the metadata sheet (`[[metadata]]`): the kinds of a field are the ones of a resource
+/// (text, number, bool, date, choice, tags, bbox); a `required` one has to be filled before the item is published.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MetadataDecl {
+    /// the kind of item (a `[[resources]]` name) the fields are for; none: every item of the plugin
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource: Option<String>,
+    pub fields: Vec<FieldDecl>,
+}
+
+/// Keys of the base profile of the metadata sheet: a plugin cannot reuse them.
+pub const METADATA_BASE_KEYS: &[&str] = &[
+    "description",
+    "keywords",
+    "licence",
+    "contact_name",
+    "contact_email",
+    "contact_url",
+    "created",
+    "updated",
+    "language",
+    "bbox",
+];
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ResourceDecl {
@@ -1267,6 +1296,34 @@ impl Manifest {
         }
         if let Err(m) = self.validate_brochure() {
             return bad(m);
+        }
+        for m in &self.metadata {
+            if let Some(r) = &m.resource {
+                if !self.resources.iter().any(|x| &x.name == r) {
+                    return bad(format!("[[metadata]] names an unknown resource '{r}'"));
+                }
+            }
+            if m.fields.is_empty() || m.fields.len() > 30 {
+                return bad("a [[metadata]] has 1 to 30 fields".to_string());
+            }
+            let mut keys = std::collections::HashSet::new();
+            for f in &m.fields {
+                if !is_identifier(&f.key) || METADATA_BASE_KEYS.contains(&f.key.as_str()) {
+                    return bad(format!("metadata field '{}' invalid or part of the base profile", f.key));
+                }
+                if !keys.insert(f.key.as_str()) {
+                    return bad(format!("duplicate metadata field '{}'", f.key));
+                }
+                if f.kind == FieldKind::Choice && f.options.is_empty() {
+                    return bad(format!("the choice metadata field '{}' has no options", f.key));
+                }
+                if f.filter || f.group.is_some() || f.references.is_some() {
+                    return bad(format!(
+                        "the metadata field '{}' cannot have `filter`, `group` or `references`",
+                        f.key
+                    ));
+                }
+            }
         }
         let mut names = std::collections::HashSet::new();
         for r in &self.resources {

@@ -29,6 +29,7 @@ pub mod kpi;
 pub mod links;
 pub mod log;
 pub mod mail;
+pub mod metadata;
 pub mod navgroups;
 pub mod notify;
 pub mod oidc;

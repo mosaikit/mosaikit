@@ -218,6 +218,7 @@ pub async fn bootstrap(k: &Kernel) -> Result<()> {
         }
     }
     crate::oidc::seed_demo(k).await?;
+    crate::tenancy::themes::seed_brand(k).await?;
     if !notes.is_empty() {
         let file = k.cfg.data_dir.join(INITIAL_CREDENTIALS);
         let text = format!(

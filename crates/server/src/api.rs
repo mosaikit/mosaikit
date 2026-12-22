@@ -96,6 +96,7 @@ pub fn router() -> Router<AppState> {
         )
         .route("/api/t/{t}/catalog", get(catalog))
         .route("/api/t/{t}/resources/{rid}/thumb", get(resource_thumb))
+        .route("/api/t/{t}/resources/{rid}/metadata", get(resource_metadata).put(resource_metadata_put))
         .route("/api/t/{t}/manage/public", get(m_public))
         .route("/api/t/{t}/publication/summary", get(pub_summary))
         .route("/api/t/{t}/publication/requests", get(pub_requests))
@@ -927,6 +928,29 @@ async fn resource_meta(
     Path(p): Path<RidPath>,
 ) -> ApiResult<Json<Value>> {
     Ok(Json(json!(acl::meta(&s.k, &c, uuid(&p.rid)?).await?)))
+}
+
+/// The metadata sheet of an item: what the person reads (a visitor reads the public version) and the fields of its kind.
+async fn resource_metadata(
+    State(s): State<AppState>,
+    MaybeTenant(c): MaybeTenant,
+    Path(p): Path<RidPath>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(mosaikit_kernel::metadata::get(&s.k, &c, uuid(&p.rid)?).await?))
+}
+
+#[derive(Deserialize)]
+struct MetadataReq {
+    data: serde_json::Map<String, Value>,
+}
+
+async fn resource_metadata_put(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path(p): Path<RidPath>,
+    Json(b): Json<MetadataReq>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(mosaikit_kernel::metadata::put(&s.k, &c, uuid(&p.rid)?, &b.data).await?))
 }
 
 /// Is the item published on the Home, and may this person (de)publish it?

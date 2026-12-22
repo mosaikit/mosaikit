@@ -127,6 +127,10 @@ Se i Tenant Manager hanno acceso **Rivedi le pubblicazioni prima che vadano nell
 - Un elemento approvato e poi modificato resta pubblico, e una nuova richiesta segnata **Modificato dopo l'approvazione** attende un revisore.
 - **Decise** elenca tutto ciò che è stato deciso, con chi, quando e perché. I Tenant Manager vedono anche **Tutto il pubblicato**, dove un elemento si può togliere in via eccezionale. Chi non è revisore vede solo **Le mie richieste**.
 
+## Scheda dei metadati
+
+Ogni elemento ha una **scheda dei metadati**: descrizione, parole chiave, licenza, contatto, date, lingua e l'area che copre, più i campi aggiunti dalla sua app. Apri **Metadati** nel menu dell'elemento nella Home per compilarla. I visitatori della Home leggono la **versione pubblica**, copiata quando l'elemento viene pubblicato o una sua modifica viene approvata: ciò che stai ancora scrivendo non è mostrato. Se l'app segna un campo come obbligatorio, l'elemento non si pubblica finché non è compilato.
+
 ## Chiedere l'accesso a un elemento
 
 Se apri l'indirizzo di un elemento che non puoi vedere, la pagina dice **Non puoi vedere questo elemento**.

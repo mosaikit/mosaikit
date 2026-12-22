@@ -93,8 +93,45 @@ pub struct Brand {
     /// colours of the theme: accent, bg, panel, panel2, line, fg, dim, ok, err
     #[serde(default)]
     pub colors: BTreeMap<String, String>,
+    /// Fonts of the product, files `.woff2` of the brand folder: `display` (headings) and `mono` (code, figures). They
+    /// are served by the platform itself (`/brand/font/display`) and applied to the shell, the sign-in page and the
+    /// Home.
+    #[serde(default)]
+    pub fonts: BTreeMap<String, String>,
+    /// The theme of the product, light and dark (`[theme]`, `[theme.light]`, `[theme.dark]`): the variables of the
+    /// themes of the shell (`background`, `foreground`, `primary`, ...), colours only. Kept as the platform theme
+    /// `brand` and the default one until the Administrator chooses another; the contrast of the pairs that must read is
+    /// checked when the brand is loaded (WCAG AA, as the theme editor does).
+    #[serde(default)]
+    pub theme: Option<BrandTheme>,
     #[serde(skip)]
     pub dir: Option<PathBuf>,
+}
+
+/// `[theme]` of `brand.toml`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct BrandTheme {
+    /// name shown in the list of themes
+    #[serde(default = "d_theme_name")]
+    pub name: String,
+    #[serde(default)]
+    pub light: BTreeMap<String, String>,
+    #[serde(default)]
+    pub dark: BTreeMap<String, String>,
+}
+
+fn d_theme_name() -> String {
+    "Product".into()
+}
+
+impl BrandTheme {
+    /// The variables with their `--` prefix (`primary` and `--primary` both work).
+    pub fn variables(vars: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        vars.iter()
+            .map(|(k, v)| (if k.starts_with("--") { k.clone() } else { format!("--{k}") }, v.clone()))
+            .collect()
+    }
 }
 
 fn d_directory() -> String {
@@ -114,6 +151,9 @@ impl Default for Brand {
 }
 
 /// Allowed colours and the matching CSS variable.
+/// Largest font file of the brand.
+const FONT_MAX: u64 = 1 << 20;
+
 const COLORS: &[(&str, &str)] = &[
     ("accent", "--acc"),
     ("bg", "--bg"),
@@ -169,6 +209,31 @@ impl Brand {
                 return Err(Error::bad(format!("brand.toml: file {f} not found in {}", dir.display())));
             }
         }
+        for (k, f) in &b.fonts {
+            if !matches!(k.as_str(), "display" | "mono") {
+                return Err(Error::bad(format!("brand.toml: unknown font {k} (display, mono)")));
+            }
+            let path = dir.join(f);
+            let ok = safe_file(f)
+                && f.to_lowercase().ends_with(".woff2")
+                && path.is_file()
+                && std::fs::metadata(&path).is_ok_and(|m| m.len() <= FONT_MAX);
+            if !ok {
+                return Err(Error::bad(format!(
+                    "brand.toml: font {f} must be a .woff2 file of at most {} KB in {}",
+                    FONT_MAX / 1024,
+                    dir.display()
+                )));
+            }
+        }
+        if let Some(t) = &b.theme {
+            crate::tenancy::themes::validate_brand(
+                &t.name,
+                &BrandTheme::variables(&t.light),
+                &BrandTheme::variables(&t.dark),
+            )
+            .map_err(|e| Error::bad(format!("brand.toml: [theme]: {}", e.message)))?;
+        }
         if !matches!(b.tenant_directory.as_str(), "all" | "opt_in" | "none") {
             return Err(Error::bad("brand.toml: tenant_directory is all, opt_in or none"));
         }
@@ -191,7 +256,7 @@ impl Brand {
     }
 
     /// CSS rules with the colours of the brand (the transparent variants of the accent too).
-    pub fn css(&self) -> String {
+    pub fn css(&self, app_url: &str) -> String {
         let mut out = String::new();
         for (k, var) in COLORS {
             if let Some(v) = self.colors.get(*k) {
@@ -205,11 +270,27 @@ impl Brand {
                 }
             }
         }
-        if out.is_empty() {
-            String::new()
-        } else {
-            format!(":root{{{out}}}")
+        let mut css = if out.is_empty() { String::new() } else { format!(":root{{{out}}}") };
+        // fonts of the product: served by the platform, same origin; headings and code follow them
+        let base = app_url.trim_end_matches('/');
+        for (key, family, rule) in [
+            ("display", "Product Display", "h1,h2,h3,h4,.font-display{font-family:var(--font-display)}"),
+            ("mono", "Product Mono", "code,kbd,pre,samp,.font-mono{font-family:var(--font-mono)}"),
+        ] {
+            if self.fonts.contains_key(key) {
+                css.push_str(&format!(
+                    "@font-face{{font-family:\"{family}\";src:url(\"{base}/brand/font/{key}\") format(\"woff2\");font-display:swap}}\
+                     :root{{--font-{key}:\"{family}\",{fallback};}}{rule}",
+                    fallback = if key == "mono" { "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" } else { "var(--font-sans,system-ui),sans-serif" },
+                ));
+            }
         }
+        css
+    }
+
+    /// A font file of the brand, by the name `display` or `mono`.
+    pub fn font_path(&self, which: &str) -> Option<PathBuf> {
+        Some(self.dir.as_ref()?.join(self.fonts.get(which)?))
     }
 
     /// Path of a brand file (logo, favicon, icon), if configured.
@@ -266,7 +347,7 @@ mod tests {
         let b = Brand::load(dir.path()).unwrap();
         assert_eq!(b.name, "Atlante");
         assert_eq!(b.version(), "2.1.0");
-        assert!(b.css().contains("--acc:#1e88e5;--acc-soft:rgba(30,136,229,0.12)"));
+        assert!(b.css("http://x").contains("--acc:#1e88e5;--acc-soft:rgba(30,136,229,0.12)"));
         assert!(b.file("logo").unwrap().ends_with("logo.svg"));
 
         for bad in [
@@ -298,6 +379,40 @@ it = \"Solo italiano\"
         assert_eq!(p["texts"]["login_message"]["it"], "Per un account scrivi a noi");
         assert!(p["texts"].get("tagline").is_none());
         assert_eq!(Brand::default().name, "Mosaikit");
-        assert_eq!(Brand::default().css(), "");
+        assert_eq!(Brand::default().css("http://x"), "");
+    }
+
+    #[test]
+    fn fonts_and_a_theme_of_the_product() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("d.woff2"), b"wOF2").unwrap();
+        std::fs::write(dir.path().join("d.ttf"), b"x").unwrap();
+        let theme = "[theme]\nname = \"Atlas\"\n[theme.light]\nbackground = \"#ffffff\"\nforeground = \"#111111\"\nprimary = \"#0b5ed7\"\nprimary-foreground = \"#ffffff\"\nband = \"#0b5ed7\"\nband-foreground = \"#ffffff\"\n[theme.dark]\nbackground = \"#101418\"\nforeground = \"#f2f2f2\"\nprimary = \"#6ea8fe\"\nprimary-foreground = \"#101418\"\nband = \"#16202c\"\nband-foreground = \"#f2f2f2\"\n";
+        let write = |t: &str| std::fs::write(dir.path().join("brand.toml"), t).unwrap();
+        write(&format!("[fonts]\ndisplay = \"d.woff2\"\n{theme}"));
+        let b = Brand::load(dir.path()).unwrap();
+        let css = b.css("http://x/");
+        assert!(
+            css.contains(
+                "@font-face{font-family:\"Product Display\";src:url(\"http://x/brand/font/display\")"
+            ),
+            "{css}"
+        );
+        assert!(!css.contains("Product Mono"));
+        assert!(b.font_path("display").is_some() && b.font_path("mono").is_none());
+        assert_eq!(b.theme.as_ref().unwrap().name, "Atlas");
+        for bad in [
+            "[fonts]\ndisplay = \"d.ttf\"".to_string(),
+            "[fonts]\ndisplay = \"missing.woff2\"".to_string(),
+            "[fonts]\nbody = \"d.woff2\"".to_string(),
+            "[fonts]\ndisplay = \"../d.woff2\"".to_string(),
+            // low contrast: grey text on white
+            theme.replace("foreground = \"#111111\"", "foreground = \"#dddddd\""),
+            // not a colour of the theme
+            theme.replace("[theme.light]", "[theme.light]\nbackground-image = \"#ffffff\""),
+        ] {
+            write(&bad);
+            assert!(Brand::load(dir.path()).is_err(), "{bad}");
+        }
     }
 }
