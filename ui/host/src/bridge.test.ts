@@ -86,6 +86,14 @@ describe('routeOp', () => {
     expect(() => routeOp('alfa', 'p.x', 'publicLink.get', { id: 'x' })).toThrow()
   })
 
+  it('routes the listing of an item in the Home', () => {
+    const id = '11111111-1111-4111-8111-111111111111'
+    expect(routeOp('alfa', 'p.x', 'listing.get', { id })).toEqual({ method: 'GET', url: `/api/t/alfa/resources/${id}/public` })
+    expect(routeOp('alfa', 'p.x', 'listing.set', { id, on: true })).toEqual({ method: 'PUT', url: `/api/t/alfa/resources/${id}/public` })
+    expect(routeOp('alfa', 'p.x', 'listing.set', { id, on: false })).toEqual({ method: 'DELETE', url: `/api/t/alfa/resources/${id}/public` })
+    expect(() => routeOp('alfa', 'p.x', 'listing.set', { id })).toThrow()
+  })
+
   it('routes the settings of the tenant', () => {
     expect(routeOp('alfa', 'p.x', 'settings.get', {})).toEqual({ method: 'GET', url: '/api/t/alfa/p/p.x/settings' })
     expect(routeOp('alfa', 'p.x', 'settings.set', { values: { title: 'A' }, secrets: { feed: null }, tenant: 'beta' })).toEqual({

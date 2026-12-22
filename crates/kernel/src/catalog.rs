@@ -284,6 +284,17 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             }
         })
         .collect();
+    // a type the manifest keeps off the Home (`listable = false`) is never a card, and a type without
+    // `public_read` is never one for a visitor
+    items.retain(|i| {
+        k.plugins.get(&i.plugin_id).is_none_or(|p| {
+            p.manifest
+                .resources
+                .iter()
+                .find(|r| r.name == i.kind)
+                .is_none_or(|r| r.listable && (r.public_read || !c.anon))
+        })
+    });
     // the values of the fields the apps offer as filters, for the items that are here
     if k.plugins.list().iter().any(|p| p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter)))
     {

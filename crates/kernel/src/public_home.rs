@@ -22,6 +22,15 @@ pub struct Published {
     pub inside: i64,
 }
 
+/// The manifest lets items of this type be published on the Home (`public_read` and `listable` of the resource;
+/// a type the manifest does not declare, like a folder, may).
+pub fn type_publishable(k: &Kernel, plugin_id: &str, kind: &str) -> bool {
+    k.plugins
+        .get(plugin_id)
+        .and_then(|p| p.manifest.resources.iter().find(|r| r.name == kind).map(|r| r.publishable()))
+        .unwrap_or(true)
+}
+
 fn not_anonymous(c: &Caller) -> Result<()> {
     if c.anon {
         return Err(Error::unauthorized("sign-in required"));
@@ -49,6 +58,10 @@ pub async fn inside(k: &Kernel, rid: Uuid) -> Result<i64> {
 pub async fn publish(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Published> {
     not_anonymous(c)?;
     let m = require_level(k, c, rid, Level::Manage).await?;
+    if !type_publishable(k, &m.plugin_id, &m.kind) {
+        return Err(Error::forbidden("items of this type cannot be published on the Home")
+            .with_code("kind_not_public"));
+    }
     let s = &c.tenant.settings;
     if !s.public_access_enabled {
         return Err(

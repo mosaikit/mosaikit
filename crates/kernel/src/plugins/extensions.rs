@@ -155,6 +155,8 @@ fn decl_of(e: &LoadedPlugin, resource: &str) -> Result<ResourceDecl> {
         due_field: None,
         done_field: None,
         actions: Vec::new(),
+        public_read: true,
+        listable: true,
         fields,
     })
 }

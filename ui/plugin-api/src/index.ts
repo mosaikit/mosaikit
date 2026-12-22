@@ -68,6 +68,7 @@ export type {
   NotificationRef,
   SettingsChange,
   PublicLinkState,
+  ListingState,
   SettingsView,
   PublicResource,
   Rect,

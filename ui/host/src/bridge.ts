@@ -416,6 +416,12 @@ export function routeOp(tenant: string, plugin: string, op: string, rawArgs: unk
     }
     case 'publicLink.revoke':
       return { method: 'DELETE', url: `/api/t/${enc(tenant)}/resources/${uuid(a.id, 'resource')}/links` }
+    // listing in the Home ("Anyone, listed in the Home"): a state of its own, apart from the secret public link
+    case 'listing.get':
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/resources/${uuid(a.id, 'resource')}/public` }
+    case 'listing.set':
+      if (typeof a.on !== 'boolean') throw new OpError('`on` must be true or false')
+      return { method: a.on ? 'PUT' : 'DELETE', url: `/api/t/${enc(tenant)}/resources/${uuid(a.id, 'resource')}/public` }
     case 'settings.get':
       return { method: 'GET', url: `${base}/settings` }
     case 'settings.set': {

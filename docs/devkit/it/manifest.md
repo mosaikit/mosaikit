@@ -105,6 +105,8 @@ condivisione, cestino e le chiamate `crud.*` della UI.
 | `label` | stringa | mostrata nella UI |
 | `title_field` | stringa | un campo della risorsa; predefinito il primo campo `text` |
 | `due_field` | stringa | un campo `date`: il kernel lo copia e la Home di una persona elenca ciò che scade presto |
+| `public_read` | bool | predefinito `true`. `false`: gli elementi di questo tipo non sono mai leggibili da un visitatore e non si possono pubblicare nella Home (credenziali, connessioni). Richiede `[requires] mosaikit = ">=1.7"` |
+| `listable` | bool | predefinito `true`. `false`: gli elementi di questo tipo non compaiono mai nella Home e non si possono pubblicare (tipi letti tramite un altro elemento). Richiede mosaikit >=1.7 |
 | `done_field` | stringa | un campo `bool`: un elemento fatto non scade più |
 | `fields` | array, obbligatorio | almeno uno; nessuno solo con `actions` (un tipo che il kernel tiene da sé, come i file dell'app Documenti: nessuna tabella è creata) |
 

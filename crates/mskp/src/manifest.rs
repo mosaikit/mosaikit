@@ -616,6 +616,10 @@ fn yes() -> bool {
     true
 }
 
+fn is_yes(b: &bool) -> bool {
+    *b
+}
+
 /// The permissions the kernel gives to every plugin and enforces itself.
 pub const STANDARD_PERMISSIONS: &[&str] = &["use", "create", "delete", "share"];
 
@@ -771,11 +775,25 @@ pub struct ResourceDecl {
     /// lower case names, set per person or group on the share. Manage implies all of them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<String>,
+    /// A visitor may read items of this type (default: yes, when the plugin says `public_read`). Set `false` for
+    /// types that must never be public (credentials, connections): they cannot be published and a visitor never
+    /// sees them. Needs `[requires] mosaikit = ">=1.7"`.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub public_read: bool,
+    /// Items of this type may be listed on the Home (default: yes). Set `false` for types that are read through
+    /// another item but are not a catalog entry of their own: they never appear on the Home and cannot be published.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub listable: bool,
     #[serde(default)]
     pub fields: Vec<FieldDecl>,
 }
 
 impl ResourceDecl {
+    /// The item may be published on the Home.
+    pub fn publishable(&self) -> bool {
+        self.public_read && self.listable
+    }
+
     pub fn title_key(&self) -> Option<&str> {
         self.title_field
             .as_deref()
@@ -3492,5 +3510,38 @@ commands = [\"layers\"]
         ] {
             assert!(Manifest::from_toml(&with(bad)).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_resource_type_may_keep_itself_off_the_home() {
+        let with = |extra: &str| {
+            Manifest::from_toml(&format!(
+                "id = \"com.x.vault\"
+name = \"V\"
+version = \"0.1.0\"
+public_read = true
+[contribution]
+icon = \"x\"
+label = \"V\"
+[[resources]]
+name = \"note\"
+fields = [{{ key = \"title\", label = \"Title\", kind = \"text\" }}]
+[[resources]]
+name = \"secret\"
+{extra}
+fields = [{{ key = \"title\", label = \"Title\", kind = \"text\" }}]"
+            ))
+            .unwrap()
+        };
+        let m = with("");
+        assert!(m.resources.iter().all(|r| r.public_read && r.listable && r.publishable()), "default: yes");
+        let m = with("public_read = false");
+        assert!(m.resources[0].publishable());
+        assert!(!m.resources[1].publishable(), "a type that is not public_read is not published");
+        let m = with("listable = false");
+        assert!(
+            m.resources[1].public_read && !m.resources[1].publishable(),
+            "nor a type that is not listable"
+        );
     }
 }
