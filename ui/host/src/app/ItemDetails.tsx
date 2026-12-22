@@ -1,7 +1,7 @@
 // The details of an item of the Home: a panel on the right, over the list and as wide as the filter panel. It shows every
 // metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
 // owner, publish it on the Home or take it off.
-import { Globe, X } from 'lucide-react'
+import { ArrowUpRight, EyeOff, FileText, Globe, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { errText } from '../api.ts'
 import type { HomeCatalogItem } from '../types.ts'
@@ -16,6 +16,7 @@ import MetadataSheet from './MetadataSheet.tsx'
 import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
+const LINK = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-medium text-primary-strong hover:bg-accent hover:underline'
 
 export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
   const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
@@ -70,26 +71,43 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
           <X />
         </Button>
       </div>
-      <div className="flex shrink-0 flex-wrap gap-2 border-b p-3">
-        <Button size="sm" data-testid="details-open" onClick={() => go(to.item(slug, item.id))}>
-          {t('Go to the item')}
-        </Button>
-        {canPublish && (
-          <Button size="sm" variant="outline" data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>
-            <Globe /> {t('Publish on the home')}
-          </Button>
-        )}
+      <ul className="shrink-0 border-b p-2 text-sm" aria-label={t('Actions')}>
+        <li>
+          <a
+            href={to.item(slug, item.id)}
+            className={LINK}
+            data-testid="details-open"
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              go(to.item(slug, item.id))
+            }}
+          >
+            <ArrowUpRight className="size-4" /> {t('Go to the item')}
+          </a>
+        </li>
         {q.data?.can_edit && (
-          <Button size="sm" variant="outline" data-testid="details-metadata" onClick={() => setEdit(true)}>
-            {t('Metadata')}
-          </Button>
+          <li>
+            <button type="button" className={LINK} data-testid="details-metadata" onClick={() => setEdit(true)}>
+              <FileText className="size-4" /> {t('Edit metadata')}
+            </button>
+          </li>
+        )}
+        {canPublish && (
+          <li>
+            <button type="button" className={LINK} data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>
+              <Globe className="size-4" /> {t('Publish on the home')}
+            </button>
+          </li>
         )}
         {owner && item.published && (
-          <Button size="sm" variant="outline" data-testid="details-unpublish" onClick={() => void setPublic(slug, item.id, false, refresh)}>
-            {t('Remove from the home')}
-          </Button>
+          <li>
+            <button type="button" className={LINK} data-testid="details-unpublish" onClick={() => void setPublic(slug, item.id, false, refresh)}>
+              <EyeOff className="size-4" /> {t('Remove from the home')}
+            </button>
+          </li>
         )}
-      </div>
+      </ul>
       <div className="msk-hoverscroll grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
         {q.isLoading ? (
           <Loading />
@@ -115,7 +133,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
                 actions={
                   q.data?.can_edit && (
                     <Button size="sm" onClick={() => setEdit(true)}>
-                      {t('Metadata')}
+                      {t('Edit metadata')}
                     </Button>
                   )
                 }
