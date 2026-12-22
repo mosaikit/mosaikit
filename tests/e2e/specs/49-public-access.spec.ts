@@ -39,9 +39,10 @@ test.describe.serial('Public access', () => {
     await m.goto('./#/t/alfa')
     const mine = m.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' }).first()
     await expect(mine).toBeVisible()
-    await mine.getByRole('button', { name: /More actions for/ }).click()
-    await m.getByTestId('catalog-publish').click()
+    await mine.getByRole('link').first().click()
+    await m.getByTestId('details-publish').click()
     await expect(m.getByText('Published on the home').first()).toBeVisible()
+    await m.getByTestId('details-close').click()
     await expect(m.getByTestId('catalog-tile').filter({ hasText: 'Private sample note' }).first()).not.toContainText('Public')
 
     // PA-24: a click on the card opens the details panel on the right, with Open and, for the owner, Remove from the home
@@ -166,9 +167,10 @@ test.describe.serial('Public access', () => {
     for (const title of ['Reviewed note one', 'Reviewed note two']) {
       const tile = a.getByTestId('catalog-tile').filter({ hasText: title }).first()
       await expect(tile).toBeVisible()
-      await tile.getByRole('button', { name: /More actions for/ }).click()
-      await a.getByTestId('catalog-publish').click()
+      await tile.getByRole('link').first().click()
+      await a.getByTestId('details-publish').click()
       await expect(a.getByText('Asked for review').first()).toBeVisible()
+      await a.getByTestId('details-close').click()
     }
 
     // a visitor does not see them yet

@@ -11,7 +11,6 @@ import type { HomeCatalog, HomeCatalogFacet, HomeCatalogItem, Session } from '..
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import AppIcon from './AppIcon.tsx'
@@ -22,11 +21,9 @@ import { t } from './i18n.ts'
 import { Empty, FillPage, Loading } from './kit.tsx'
 import { ViewSwitch } from './ListTable.tsx'
 import ItemDetails from './ItemDetails.tsx'
-import MetadataSheet from './MetadataSheet.tsx'
 import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
-import { setPublic } from './setpublic.ts'
-import { go, to } from './router.ts'
+import { to } from './router.ts'
 
 const enc = encodeURIComponent
 const OPEN_KEY = 'msk_catalog_filters'
@@ -313,47 +310,15 @@ function Resizer({ width, onChange }: { width: number; onChange: (w: number) => 
   )
 }
 
-function Tile({ item, slug, anonymous, publishing, view, onSelect }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void }) {
+function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void }) {
   // a click shows the details of the item; a click with a modifier key still goes to the item
   const pick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     onSelect(item.id)
   }
-  const refresh = usePublicRefresh(slug)
   // the picture of the item, unless it cannot be loaded: then the cover of the app
   const [broken, setBroken] = useState(false)
-  const [meta, setMeta] = useState(false)
-  const publish = (on: boolean) => setPublic(slug, item.id, on, refresh)
-  const canPublish = !anonymous && item.mine && item.level === 'manage' && publishing
-  const menuEl = (cls: string) => (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className={cls} aria-label={t('More actions for {name}', { name: item.title })} data-testid="catalog-menu">
-            ⋯
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => go(to.item(slug, item.id))}>{t('Open')}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setMeta(true)} data-testid="catalog-metadata">
-            {anonymous ? t('Details') : t('Metadata')}
-          </DropdownMenuItem>
-          {!anonymous && item.published && (
-            <DropdownMenuItem onSelect={() => void publish(false)} data-testid="catalog-unpublish">
-              {t('Remove from the home')}
-            </DropdownMenuItem>
-          )}
-          {!anonymous && !item.published && canPublish && (
-            <DropdownMenuItem onSelect={() => void publish(true)} data-testid="catalog-publish">
-              {t('Publish on the home')}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {meta && <MetadataSheet slug={slug} id={item.id} title={item.title} open={meta} onOpenChange={setMeta} />}
-    </>
-  )
   const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
   // the whole text of the card, for the tooltip: what is cut with an ellipsis can be read in full
   const full = [
@@ -428,7 +393,6 @@ function Tile({ item, slug, anonymous, publishing, view, onSelect }: { item: Hom
             )}
           </div>
         </div>
-        {menuEl('absolute right-2 top-2 z-10 size-7 bg-black/25 text-white hover:bg-black/40 hover:text-white')}
       </li>
     )
   }
@@ -459,12 +423,11 @@ function Tile({ item, slug, anonymous, publishing, view, onSelect }: { item: Hom
           )}
         </span>
       )}
-      {menuEl('absolute right-2 top-1/2 z-10 size-7 -translate-y-1/2')}
     </li>
   )
 }
 
-function Section({ title, sub, items, slug, anonymous, publishing, view, id, onSelect }: { onSelect: (id: string) => void; title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; publishing: boolean; view: 'cards' | 'table'; id: string }) {
+function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { onSelect: (id: string) => void; title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; view: 'cards' | 'table'; id: string }) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby={id} data-section={id} className="grid gap-2">
@@ -476,7 +439,7 @@ function Section({ title, sub, items, slug, anonymous, publishing, view, id, onS
       </div>
       <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
-          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} publishing={publishing} view={view} onSelect={onSelect} />
+          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} />
         ))}
       </ul>
     </section>
@@ -585,7 +548,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const mine = items.filter((i) => i.mine)
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
-  const sec = { slug, anonymous, publishing, view, onSelect: setSel }
+  const sec = { slug, anonymous, view, onSelect: setSel }
   const selected = items.find((i) => i.id === sel) ?? null
   const total = c?.total ?? items.length
   const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')

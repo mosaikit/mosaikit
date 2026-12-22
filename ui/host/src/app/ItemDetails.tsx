@@ -2,6 +2,7 @@
 // metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
 // owner, publish it on the Home or take it off.
 import { Globe, X } from 'lucide-react'
+import { useState } from 'react'
 import { errText } from '../api.ts'
 import type { HomeCatalogItem } from '../types.ts'
 import { Button } from '@/components/ui/button'
@@ -11,12 +12,14 @@ import { t } from './i18n.ts'
 import { Loading } from './kit.tsx'
 import { setPublic } from './setpublic.ts'
 import { displayValue, type MetaSheet } from './metadataform.ts'
+import MetadataSheet from './MetadataSheet.tsx'
 import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
 
 export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
   const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
+  const [edit, setEdit] = useState(false)
   const owner = !anonymous && item.mine
   const canPublish = owner && item.level === 'manage' && publishing && !item.published
   const fields = q.data?.profile.fields ?? []
@@ -63,6 +66,11 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             <Globe /> {t('Publish on the home')}
           </Button>
         )}
+        {q.data?.can_edit && (
+          <Button size="sm" variant="outline" data-testid="details-metadata" onClick={() => setEdit(true)}>
+            {t('Metadata')}
+          </Button>
+        )}
         {owner && item.published && (
           <Button size="sm" variant="outline" data-testid="details-unpublish" onClick={() => void setPublic(slug, item.id, false, refresh)}>
             {t('Remove from the home')}
@@ -91,6 +99,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
           </>
         )}
       </div>
+      {edit && <MetadataSheet slug={slug} id={item.id} title={item.title} open={edit} onOpenChange={setEdit} />}
     </aside>
   )
 }
