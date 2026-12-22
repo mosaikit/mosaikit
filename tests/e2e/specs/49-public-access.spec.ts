@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PASSWORD, login } from './support'
+import { PASSWORD, login, nav } from './support'
 
 // Public access (docs/manual-tests.md, PA-01..05; docs/architecture.md "Public access"): the same Home for a visitor and a
 // person, with other content. The Tenant Manager turns public access on, a person publishes a note from the Home, a visitor
@@ -116,6 +116,99 @@ test.describe.serial('Public access', () => {
     await expect(v.getByTestId('catalog-tile')).toHaveCount(0)
     await m.goto('./#/t/alfa')
     await expect(m.getByTestId('catalog-tile').filter({ hasText: 'Public sample note' }).first()).toBeVisible()
+  })
+
+  // PA-13 / PA-14: with review on, publishing asks a reviewer; approving publishes, refusing needs a reason
+  test('publications wait for a reviewer and are decided on the Reviews page', async ({ browser }) => {
+    test.setTimeout(300_000)
+    const ctx = () => browser.newContext({ viewport: { width: 1280, height: 900 } }).then((c) => c.newPage())
+    const m = await ctx()
+    await login(m, 'Alfa', 'manager', PASSWORD)
+    await nav(m, 'Manage').click()
+    await m.getByRole('button', { name: 'New user' }).click()
+    const d = m.getByRole('dialog', { name: 'New user' })
+    await d.getByLabel('Username').fill('revauthor')
+    await d.getByLabel('Display name').fill('Rita Author')
+    await d.getByLabel('Email', { exact: true }).fill('revauthor@example.org')
+    await d.getByLabel('Initial password').fill(PASSWORD)
+    await d.getByLabel('Repeat the password').fill(PASSWORD)
+    await d.getByRole('button', { name: 'Create user' }).click()
+    await expect(m.getByRole('row', { name: /Rita Author/ })).toBeVisible()
+
+    // the Tenant Manager turns the review on
+    await m.goto('./#/t/alfa/settings/sharing')
+    await expect(m.getByTestId('review-settings')).toBeVisible()
+    await m.getByTestId('review-required-switch').click()
+    await m.getByRole('button', { name: 'Save' }).first().click()
+    await expect(m.getByText('Settings saved').first()).toBeVisible()
+
+    // the author has two notes and asks to publish both
+    const a = await ctx()
+    await login(a, 'Alfa', 'revauthor', PASSWORD)
+    await a.goto('./#/t/alfa/p/com.mosaikit.notes')
+    const frame = a.frameLocator('#main iframe.plugin-frame')
+    for (const title of ['Reviewed note one', 'Reviewed note two']) {
+      await frame.getByRole('button', { name: /New/ }).first().click()
+      await frame.locator('[data-key="title"]').fill(title)
+      await frame.locator('[data-key="body"]').fill('Written by the e2e test')
+      await frame.getByRole('button', { name: 'Save' }).click()
+      await expect(frame.locator('.msk-item', { hasText: title })).toBeVisible()
+    }
+    await a.goto('./#/t/alfa')
+    for (const title of ['Reviewed note one', 'Reviewed note two']) {
+      const tile = a.getByTestId('catalog-tile').filter({ hasText: title }).first()
+      await expect(tile).toBeVisible()
+      await tile.getByRole('button', { name: /More actions for/ }).click()
+      await a.getByTestId('catalog-publish').click()
+      await expect(a.getByText('Asked for review').first()).toBeVisible()
+    }
+
+    // a visitor does not see them yet
+    const v = await ctx()
+    await v.goto('./#/t/alfa')
+    await expect(v.getByTestId('catalog-home')).toBeVisible()
+    await expect(v.getByTestId('catalog-tile').filter({ hasText: 'Reviewed note' })).toHaveCount(0)
+
+    // the reviewer finds both on the Reviews page; the entry of the icon bar has a count
+    await m.goto('./#/t/alfa/reviews')
+    await expect(m.getByTestId('reviews-page')).toBeVisible()
+    await expect(m.getByTestId('review-row')).toHaveCount(2)
+    await expect(m.getByTestId('nav-count').first()).toBeVisible()
+
+    // PA-14: approve the first
+    const one = m.getByTestId('review-row').filter({ hasText: 'Reviewed note one' })
+    await one.getByTestId('review-approve').click()
+    await expect(m.getByTestId('review-row')).toHaveCount(1)
+    await v.reload()
+    await expect(v.getByTestId('catalog-tile').filter({ hasText: 'Reviewed note one' })).toHaveCount(1)
+
+    // refuse the second: a reason is required
+    const two = m.getByTestId('review-row').filter({ hasText: 'Reviewed note two' })
+    await two.getByTestId('review-refuse').click()
+    await expect(m.getByTestId('review-confirm-refuse')).toBeDisabled()
+    await m.getByTestId('review-reason').fill('Not ready to be public')
+    await m.getByTestId('review-confirm-refuse').click()
+    await expect(m.getByTestId('review-row')).toHaveCount(0)
+    await m.getByTestId('reviews-tab-decided').click()
+    await expect(m.getByTestId('review-row').filter({ hasText: 'Not ready to be public' })).toHaveCount(1)
+    await v.reload()
+    await expect(v.getByTestId('catalog-tile').filter({ hasText: 'Reviewed note two' })).toHaveCount(0)
+
+    // the author sees the answer on the share state of the refused item
+    const refused = await a.evaluate(async () => {
+      const cat = await (await fetch('api/t/alfa/catalog?q=Reviewed%20note%20two')).json()
+      const id = cat.items[0].id
+      const st = await (await fetch(`api/t/alfa/resources/${id}/public`)).json()
+      return st.review
+    })
+    expect(refused.state).toBe('refused')
+    expect(refused.reason).toBe('Not ready to be public')
+
+    // review back off, so the next tests find the Home as before
+    await m.goto('./#/t/alfa/settings/sharing')
+    await m.getByTestId('review-required-switch').click()
+    await m.getByRole('button', { name: 'Save' }).first().click()
+    await expect(m.getByText('Settings saved').first()).toBeVisible()
   })
 
   // PA-08: signing out of a tenant open to visitors goes to its public Home without a flash of the sign-in page
