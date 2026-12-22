@@ -77,6 +77,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (36, "resource_attrs", include_str!("0036_resource_attrs.sql")),
     (37, "publication_review", include_str!("0037_publication_review.sql")),
     (38, "metadata_sheet", include_str!("0038_metadata_sheet.sql")),
+    (39, "feed_keys_and_feed", include_str!("0039_feed_keys_and_feed.sql")),
 ];
 
 /// Context of the transaction on the connection (read by `core_ctx_*()`).
@@ -933,6 +934,8 @@ fn authorize(prefix: &str, a: &AuthContext<'_>) -> Authorization {
                     | "core_tickets"
                     | "core_migrations"
                     | "core_service_keys"
+                    | "core_feed_keys"
+                    | "core_event_deliveries"
                     | "core_tenant_oidc"
                     | "core_user_identities"
             );

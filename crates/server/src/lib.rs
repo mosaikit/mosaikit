@@ -10,6 +10,7 @@ pub(crate) mod api;
 mod assistant_api;
 mod auth;
 mod comments_api;
+mod feed_api;
 mod dev_api;
 pub mod fake_idp;
 mod history_api;

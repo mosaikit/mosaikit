@@ -264,6 +264,7 @@ The plugin takes part in the review of publications on the Home (kernel 1.7). Ne
 |---|---|---|
 | `can_publish` | bool | the logic answers the hook `can_publish` for an item of the plugin: `{ "ok": bool, "issues": [text] }`. The kernel asks before a request (and before a direct publication) and again before an approval; an item with issues is not published |
 | `describe` | bool | the logic answers the hook `describe_publication`: `{ "becomes_public": [text] }`, shown to the reviewer |
+| `on_change` | bool | the logic answers the hook `public_changed` when an item of the plugin is published, withdrawn or its public sheet changes: `values: { "op": "upsert" \| "delete", "reason": "publish" \| "unpublish" \| "withdraw" \| "sheet" \| "refused" }`, as the person who made the change. The answer is ignored and a failure is only logged; it is told after the change is made (use it to open or close a service, remove a record) |
 
 The hooks arrive as `{ kind: "hook", hook: "can_publish" \| "describe_publication", resource, id, ctx }`, as the person who asks (the reviewer for the approval, who reads the item while the request is open). A plugin that does not declare the section is treated as ok.
 

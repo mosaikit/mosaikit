@@ -142,7 +142,7 @@ async fn working(k: &Kernel, rid: Uuid) -> Result<Option<Value>> {
         .map(|r| r.get::<Value, _>(0)))
 }
 
-async fn published(k: &Kernel, rid: Uuid) -> Result<Option<Value>> {
+pub(crate) async fn published(k: &Kernel, rid: Uuid) -> Result<Option<Value>> {
     Ok(mosaikit_db::query(
         "select version, data, published_at from core.resource_metadata_published where resource_id = $1",
     )
@@ -206,6 +206,7 @@ pub async fn put(k: &Kernel, c: &Caller, rid: Uuid, input: &Map<String, Value>) 
             crate::publication_review::changed(k, c, rid, &m.plugin_id, &m.kind).await;
         } else {
             snapshot(k, rid).await?;
+            crate::feed::record_by(k, c, &m.plugin_id, &m.kind, &[rid], crate::feed::Op::Upsert, "sheet").await;
         }
     }
     get(k, c, rid).await

@@ -778,6 +778,20 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   address is the client's. Paid keys are never spent for a visitor (the AI assistant and the MCP routes need a
   session).
 
+- **Feed and events.** A Tenant Manager makes **service keys** (Tenant settings › Sharing; table `core.feed_keys`,
+  the secret `msk_svc_…` shows once, only its hash is kept). A machine with a key reads, with
+  `Authorization: Bearer <key>`, `GET /api/feed/<tenant>/items?offset=&limit=` (everything a visitor sees, descendants of a
+  published folder included, at most 200 per page, each item with its public sheet, its filter values and a DCAT-style
+  `dcat` object; never the owner) and `GET /api/feed/<tenant>/changes?cursor=&limit=` (what happened after the cursor, one
+  line per item with its last state: `upsert` with the item, or `delete`, a tombstone, whatever the reason). The first page of
+  `items` gives the `cursor` to keep. Every publication, withdrawal, change of the public sheet and refusal writes a row
+  of `core.public_changes` at once (`crates/kernel/src/feed.rs`); what no hook sees (removal, bin, restore, move, rename,
+  public access turned off) is found by the **reconciler**, once a minute, which compares a fingerprint kept in
+  `core.public_state` with the truth. A key with a `webhook_url` also gets each change as a signed `POST`
+  (`X-Mosaikit-Signature: sha256=<hmac>`, key: the hex SHA-256 of the service key as text), **at least once**, in order per
+  item, retried with a growing wait (10 s doubling, 9 tries, then given up and kept with its error). The plugin that owns the
+  item is told with the hook `public_changed` when its manifest has `[publication] on_change = true`.
+
 ## 6. KPIs
 
 **Kernel KPIs** (always available): resources per plugin and kind, bytes

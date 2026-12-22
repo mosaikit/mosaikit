@@ -825,6 +825,56 @@ async fn the_catalog_for_visitors_is_cacheable_and_visitors_have_a_limit() {
 }
 
 #[tokio::test]
+async fn a_service_key_reads_the_feed_of_its_own_tenant_only() {
+    let a = App::new().await;
+    let admin = a.admin().await;
+    for slug in ["alfa", "beta"] {
+        let r = a
+            .call(
+                Some(&admin),
+                Method::POST,
+                "/api/admin/tenants",
+                Some(json!({ "slug": slug, "name": slug, "manager_username": "gestore", "manager_email": format!("{slug}@example.org"), "manager_password": PASSWORD })),
+            )
+            .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    }
+    let g = a.login("alfa", "gestore", PASSWORD).await;
+    let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
+    s["public_access_enabled"] = json!(true);
+    assert_eq!(a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await.status, StatusCode::OK);
+
+    // a person who is not a manager cannot make a key; the manager does and sees the secret once
+    let r = a.call(Some(&g), Method::POST, "/api/t/alfa/manage/service-keys", Some(json!({ "name": "catalog" }))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let secret = r.json()["secret"].as_str().unwrap().to_string();
+    let id = r.json()["key"]["id"].as_str().unwrap().to_string();
+    let listed = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/service-keys", None).await.json();
+    assert_eq!(listed[0]["name"], "catalog");
+    assert!(!listed.to_string().contains(&secret));
+
+    let feed = |path: &str, key: Option<&str>| {
+        let mut b = Request::builder().method(Method::GET).uri(path.to_string());
+        if let Some(k) = key {
+            b = b.header(header::AUTHORIZATION, format!("Bearer {k}"));
+        }
+        b.body(Body::empty()).unwrap()
+    };
+    let r = send(&a.app, feed("/api/feed/alfa/items", Some(&secret))).await;
+    assert_eq!((r.status, r.json()["enabled"].clone()), (StatusCode::OK, json!(true)), "{}", r.text());
+    let r = send(&a.app, feed("/api/feed/alfa/changes?cursor=0", Some(&secret))).await;
+    assert_eq!((r.status, r.json()["changes"].clone()), (StatusCode::OK, json!([])));
+    // no key, a wrong key, the key of another tenant: refused alike
+    for (path, key) in [("/api/feed/alfa/items", None), ("/api/feed/alfa/items", Some("msk_svc_nope")), ("/api/feed/beta/items", Some(secret.as_str()))] {
+        assert_eq!(send(&a.app, feed(path, key)).await.status, StatusCode::UNAUTHORIZED, "{path}");
+    }
+    // revoked: refused
+    let r = a.call(Some(&g), Method::DELETE, &format!("/api/t/alfa/manage/service-keys/{id}"), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    assert_eq!(send(&a.app, feed("/api/feed/alfa/items", Some(&secret))).await.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
 async fn administrator_sign_in_with_second_factor() {
     use mosaikit_kernel::totp;
     let a = App::with(start_with(|c| c.admin_totp = true).await);
