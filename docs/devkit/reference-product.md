@@ -57,6 +57,8 @@ support_url = "https://acme.example/support"
 logo = "logo.svg"                     # svg, png or webp, about 64 px high
 favicon = "favicon.svg"               # the icon of the browser tab
 icon = "icon.ico"                     # a real .ico (16 to 256 px): the desktop executable and the notification area
+landing = "landing/index.html"        # optional: the page of the product at "/" when there are two or more organizations
+tenant_directory = "opt_in"           # who the sign-in page lists: "all" (default), "opt_in" or "none"
 
 [colors]
 accent = "#0b6e4f"                    # buttons, links, focus
@@ -71,6 +73,13 @@ fg = "#16231e"                        # text
   The plugins receive the same colours.
 - **Texts**: the strings of the sign-in page and the welcome text. Languages are chosen in `[languages]` above; a product default such as
   `"identity.welcome"` goes under `[defaults]`.
+- **Landing page and directory**: with `landing`, the address of the product shows your page when the platform has two or more
+  organizations (with one, the address leads to it). Put the page and its files in `branding/landing/` (served at `/landing/...`, with a strict
+  content policy: own scripts and styles only). The shell is then also at `/app/`. Add `<script src="/picker.js"></script>` and
+  `<mosaikit-tenant-picker app="app/"></mosaikit-tenant-picker>` to let people type the name of their organization and go to it.
+  `tenant_directory` decides who is listed: `all` (every organization, the default), `opt_in` (only those whose Tenant Manager turned on
+  *List this organization in the directory*) or `none`. An unlisted organization is found by typing its exact name or slug
+  (`GET /api/auth/tenants/find?q=`, 30 tries per minute per address), so the list cannot be walked. With one organization, or none, the list is always shown.
 - **Locked**: `[locked] keys = ["identity.name"]` stops the Administrator and the tenants from changing the name from Settings; leave a key out and they can
   change it (and the logos and the theme).
 - **Check**: `mosaikit-product validate` tells whether the files exist and the colours are valid; `mosaikit-product dev` shows the result,

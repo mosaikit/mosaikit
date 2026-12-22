@@ -41,6 +41,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/brand", get(brand))
         .route("/api/auth/login", post(login))
         .route("/api/auth/tenants", get(login_tenants))
+        .route("/api/auth/tenants/find", get(find_tenant))
         .route("/api/auth/public-session/{slug}", get(public_session))
         // public: the languages the language plugins add, and the texts of one of them
         .route("/api/languages", get(languages))
@@ -433,6 +434,16 @@ async fn language_texts(State(s): State<AppState>, Path(code): Path<String>) -> 
         .into_response();
     res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     Ok(res)
+}
+
+/// The organization a person typed (exact slug or name): the way in when the product lists nobody.
+async fn find_tenant(
+    State(s): State<AppState>,
+    ClientIp(ip): ClientIp,
+    Query(q): Query<HashMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let found = tenancy::find_login_tenant(&s.k, &ip, q.get("q").map(String::as_str).unwrap_or("")).await?;
+    Ok(Json(json!(found)))
 }
 
 async fn login_tenants(State(s): State<AppState>) -> ApiResult<Json<Value>> {

@@ -79,6 +79,17 @@ pub struct Brand {
     /// icon for the notification area and the desktop executable (ico)
     #[serde(default)]
     pub icon: Option<String>,
+    /// A static landing page of the product, served at `/` in place of the sign-in page when the platform has two
+    /// or more active tenants (one tenant: no landing, `/` leads to it). A file of the brand folder, with its
+    /// assets in the same folder, for example `landing/index.html`; the assets are served at `/landing/...` and the
+    /// shell is also at `/app/`. The page may use `<mosaikit-tenant-picker>` (script `/picker.js`).
+    #[serde(default)]
+    pub landing: Option<String>,
+    /// Who is listed on the sign-in page and in the picker when there are two or more tenants: `all` (default),
+    /// `opt_in` (only the tenants whose Tenant Manager chose to be listed) or `none` (nobody: the person types the
+    /// name of the organization, an exact match).
+    #[serde(default = "d_directory")]
+    pub tenant_directory: String,
     /// colours of the theme: accent, bg, panel, panel2, line, fg, dim, ok, err
     #[serde(default)]
     pub colors: BTreeMap<String, String>,
@@ -86,6 +97,9 @@ pub struct Brand {
     pub dir: Option<PathBuf>,
 }
 
+fn d_directory() -> String {
+    "all".into()
+}
 fn d_name() -> String {
     "Mosaikit".into()
 }
@@ -155,6 +169,19 @@ impl Brand {
                 return Err(Error::bad(format!("brand.toml: file {f} not found in {}", dir.display())));
             }
         }
+        if !matches!(b.tenant_directory.as_str(), "all" | "opt_in" | "none") {
+            return Err(Error::bad("brand.toml: tenant_directory is all, opt_in or none"));
+        }
+        if let Some(l) = &b.landing {
+            let ok = l.starts_with("landing/")
+                && !l.is_empty()
+                && l.len() < 200
+                && l.split('/').all(safe_file)
+                && dir.join(l).is_file();
+            if !ok {
+                return Err(Error::bad(format!("brand.toml: landing {l} not found in {}", dir.display())));
+            }
+        }
         b.dir = Some(dir.to_path_buf());
         Ok(b)
     }
@@ -217,6 +244,8 @@ impl Brand {
             "texts": texts,
             "support_url": self.support_url,
             "logo": self.logo.is_some(),
+            "landing": self.landing.is_some(),
+            "tenant_directory": self.tenant_directory,
         })
     }
 }

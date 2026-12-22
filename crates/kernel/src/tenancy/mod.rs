@@ -53,8 +53,8 @@ pub use settings::{
 pub use support::{create_tenant_manager, reset_tenant_password, set_tenant_role, tenant_members};
 pub(crate) use tenants::all_tenants;
 pub use tenants::{
-    create_tenant, list_tenants, login_tenants, set_tenant_status, tenants_page, LoginTenant, NewTenant,
-    TenantFilter, TenantInfo,
+    active_tenants, create_tenant, find_login_tenant, list_tenants, login_tenants, set_tenant_status,
+    tenants_page, LoginTenant, NewTenant, TenantFilter, TenantInfo,
 };
 
 use serde_json::Value;

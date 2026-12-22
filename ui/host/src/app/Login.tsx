@@ -71,11 +71,20 @@ function remembered(): string {
   }
 }
 
+/** The address asked before signing in is kept when it is a page of an organization the person belongs to. */
+function askedPage(hash: string, s: Session): boolean {
+  const m = /^#\/t\/([^/?]+)\/./.exec(hash)
+  if (!m) return false
+  return s.user.is_system_admin || s.memberships.some((x) => x.slug === decodeURIComponent(m[1]))
+}
+
 export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tenant?: string }) {
   const { brand, status } = useBrandState()
   const qc = useQueryClient()
   const lang = useLang() // the texts follow the chosen language
   const admin = door === 'admin'
+  // the page of an organization that was asked for before signing in (`#/t/<slug>/...`): back to it afterwards
+  const [asked] = useState(() => window.location.hash)
   // the themes made with the theme editor, before the theme of the platform or of the tenant is applied
   useEffect(() => {
     api<CustomTheme[]>('GET', '/api/auth/themes')
@@ -111,7 +120,8 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
       // `return` is read once: the address goes back to the clean one, then to the page asked
       window.history.replaceState(null, '', window.location.pathname)
       go(back)
-    } else if (s.user.is_system_admin) go(to.admin())
+    } else if (askedPage(asked, s)) go(asked)
+    else if (s.user.is_system_admin) go(to.admin())
     else go(to.tenant(s.memberships.find((m) => m.is_home)?.slug ?? s.user.home_tenant_slug, 'overview'))
   }
   return (
@@ -317,9 +327,14 @@ function Title({ icon, title, sub }: { icon?: ReactNode; title: string; sub: Rea
 
 function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: string; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void }) {
   const qc = useQueryClient()
+  const unlisted = (useBrand().tenant_directory ?? 'all') !== 'all'
   const [tenants, setTenants] = useState<LoginTenant[] | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [tenant, setTenant] = useState('')
+  // organizations found by name or slug (the product does not list them all)
+  const [typed, setTyped] = useState<LoginTenant[]>([])
+  const [orgName, setOrgName] = useState('')
+  const [finding, setFinding] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   // back from the identity provider with an error: `?oidc_error=<code>` before the hash
@@ -368,10 +383,34 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
   }, [initial])
 
   // the theme of the tenant as soon as it is known (address, only tenant, choice), else the platform's
-  const picked = tenants?.find((x) => x.slug === tenant) ?? null
+  const shown = tenants ? [...tenants, ...typed.filter((x) => !tenants.some((y) => y.slug === x.slug))] : null
+  const picked = shown?.find((x) => x.slug === tenant) ?? null
   const tenantTheme = picked?.theme
   useEffect(() => setPreset(tenantTheme ?? platformTheme), [tenantTheme, platformTheme])
   useEffect(() => onPick(picked), [picked, onPick])
+
+  /** the organization is asked by its name or slug, since the product does not list it */
+  async function find(q: string) {
+    setError('')
+    setFinding(true)
+    try {
+      const r = await api<LoginTenant[]>('GET', `/api/auth/tenants/find?q=${encodeURIComponent(q.trim())}`)
+      if (r.length === 0) return setError(t('Organization not found. Check the name or the address you were given.'))
+      setTyped(r)
+      setTenant(r[0].slug)
+    } catch (err) {
+      setError(errText(err))
+    } finally {
+      setFinding(false)
+    }
+  }
+
+  // an address with the organization in it (#/login/<slug>) that the product does not list: look it up
+  useEffect(() => {
+    const w = initial.trim().toLowerCase()
+    if (tenants && w && unlisted && !tenants.some((x) => x.slug === w)) void find(w)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenants, initial])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -393,11 +432,11 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
     }
   }
 
-  if (!tenants) return <Waiting unavailable={unavailable} />
-  const only = tenants.length === 1 ? tenants[0] : null
+  if (!tenants || !shown) return <Waiting unavailable={unavailable} />
+  const only = tenants.length === 1 && !unlisted ? tenants[0] : null
   return (
     <>
-      {tenants.length === 0 ? (
+      {shown.length === 0 && !unlisted ? (
         <div className="grid gap-2">
           <Title title={t('Sign in')} sub={t('No tenant available. First start: sign in as an administrator and create one.')} />
           <ErrorLine text={error} />
@@ -418,14 +457,24 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
               )
             }
           />
-          {!only && (
+          {unlisted && !only && !picked && (
+            <Field id="lo" label={t('Organization')}>
+              <div className="flex gap-2">
+                <Input id="lo" data-testid="login-org" value={orgName} placeholder={t('Name or address of your organization')} onChange={(e) => setOrgName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (orgName.trim()) void find(orgName) } }} />
+                <Button type="button" variant="outline" data-testid="login-org-find" disabled={finding || !orgName.trim()} onClick={() => void find(orgName)}>
+                  {t('Continue')}
+                </Button>
+              </div>
+            </Field>
+          )}
+          {!only && shown.length > 0 && (
             <Field id="lt" label={t('Tenant')}>
               <Select value={tenant} onValueChange={setTenant}>
                 <SelectTrigger id="lt" className="w-full">
                   <SelectValue placeholder={t('Choose your tenant…')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {tenants.map((x) => (
+                  {shown.map((x) => (
                     <SelectItem key={x.slug} value={x.slug}>
                       {x.name}
                     </SelectItem>

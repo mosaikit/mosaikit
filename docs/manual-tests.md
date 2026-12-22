@@ -1586,3 +1586,6 @@ One Home for visitors and people (docs/architecture.md, «Public access»; mocku
 | PA-14 | As a reviewer approve the request; then refuse another with and without a reason | Approving publishes the item and the requester is told; refusing without a reason is refused, with a reason the requester sees it; the Log has the three events | e2e 49 |
 | PA-15 | Change a published item while the review is on | The item stays public and a request «changed since it was approved» waits; refusing it withdraws the item | manual |
 | PA-16 | Reviewers: add a person and a group in Tenant settings; sign in as that person; ask as author of a request | The person reaches «Reviews» and decides; the author cannot decide their own request (four eyes) unless the setting allows it | manual |
+| PA-17 | Product with `tenant_directory = "opt_in"` and two organizations: open the sign-in page | No list; an "Organization" field; typing the exact name or slug finds it; a part of the name does not | manual |
+| PA-18 | Tenant settings of an `opt_in` product: turn on «List this organization in the directory» | The organization now appears in the list of the sign-in page; off again and it is gone | manual |
+| PA-19 | Open `#/t/<slug>/notes` while signed out, sign in as a member of that organization | After signing in you land on the page you asked for, not on the Overview | manual |
