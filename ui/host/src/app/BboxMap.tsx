@@ -1,70 +1,113 @@
-// The area of an item on a map: the land of the world (an outline kept with the shell: no outside map server), a tool to
-// draw a rectangle and a hand to move the map; the numbers stay in the fields next to it.
-import { Hand, Maximize, Minus, Plus, Square, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+// The area of an item on a map: a Leaflet map with OpenStreetMap tiles, a tool to draw a rectangle and a hand to move the map;
+// the numbers stay in the fields next to it.
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { Hand, Square, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { boxOf, landPath, panView, viewOfBox, WORLD, zoomView, type Box, type View } from './bboxmap.ts'
 import { t } from './i18n.ts'
 
-let land: Promise<string> | null = null
-/** The outline of the land, read once (`world-110m.json` next to the shell). */
-function loadLand(): Promise<string> {
-  land ??= fetch(new URL('world-110m.json', document.baseURI))
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error('map'))))
-    .then(landPath)
-    .catch(() => '')
-  return land
-}
+/** west, south, east, north */
+export type Box = [number, number, number, number]
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+const bounds = (b: Box): L.LatLngBoundsExpression => [
+  [b[1], b[0]],
+  [b[3], b[2]],
+]
 
 export default function BboxMap({ box, onChange, readOnly, testid }: { box: Box | null; onChange?: (b: Box | null) => void; readOnly?: boolean; testid?: string }) {
-  const svg = useRef<SVGSVGElement>(null)
-  const [path, setPath] = useState('')
-  const [view, setView] = useState<View>(() => viewOfBox(box))
+  const host = useRef<HTMLDivElement>(null)
+  const map = useRef<L.Map | null>(null)
+  const rect = useRef<L.Rectangle | null>(null)
   const [tool, setTool] = useState<'draw' | 'move'>(readOnly ? 'move' : 'draw')
-  const [drag, setDrag] = useState<{ from: [number, number]; to: [number, number] } | null>(null)
-  const [pan, setPan] = useState<[number, number] | null>(null)
-
+  const toolRef = useRef(tool)
+  const change = useRef(onChange)
   useEffect(() => {
-    let live = true
-    void loadLand().then((p) => live && setPath(p))
+    toolRef.current = tool
+    change.current = onChange
+  })
+
+  // the map is made once
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const m = L.map(el, { worldCopyJump: true, minZoom: 1, zoomSnap: 0.5 }).setView([30, 10], 2)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    }).addTo(m)
+    map.current = m
+    let from: L.LatLng | null = null
+    const style = { color: 'var(--primary, #5b5bd6)', weight: 2, fillOpacity: 0.2 }
+    const set = (a: L.LatLng, b: L.LatLng) => {
+      const bb = L.latLngBounds(a, b)
+      if (rect.current) rect.current.setBounds(bb)
+      else rect.current = L.rectangle(bb, style).addTo(m)
+      return bb
+    }
+    m.on('mousedown', (e: L.LeafletMouseEvent) => {
+      if (toolRef.current !== 'draw' || !change.current) return
+      from = e.latlng
+    })
+    m.on('mousemove', (e: L.LeafletMouseEvent) => {
+      if (from) set(from, e.latlng)
+    })
+    m.on('mouseup', (e: L.LeafletMouseEvent) => {
+      if (!from) return
+      const bb = set(from, e.latlng)
+      from = null
+      const b: Box = [clamp(bb.getWest(), -180, 180), clamp(bb.getSouth(), -90, 90), clamp(bb.getEast(), -180, 180), clamp(bb.getNorth(), -90, 90)]
+      // a click without a drag draws nothing
+      if (b[2] - b[0] > 0.001 && b[3] - b[1] > 0.001) change.current?.(b.map((v) => Math.round(v * 1e4) / 1e4) as Box)
+    })
+    // the layout of a dialog settles after the first paint
+    const size = new ResizeObserver(() => m.invalidateSize())
+    size.observe(el)
     return () => {
-      live = false
+      size.disconnect()
+      m.remove()
+      map.current = null
+      rect.current = null
     }
   }, [])
 
-  /** longitude and latitude of a pointer position */
-  const at = (e: { clientX: number; clientY: number }): [number, number] => {
-    const el = svg.current
-    const m = el?.getScreenCTM()
-    if (!el || !m) return [0, 0]
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
-    return [p.x, -p.y]
-  }
-
-  function down(e: RPointerEvent<SVGSVGElement>) {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    if (tool === 'draw' && !readOnly) setDrag({ from: at(e), to: at(e) })
-    else setPan(at(e))
-  }
-  function move(e: RPointerEvent<SVGSVGElement>) {
-    if (drag) setDrag({ ...drag, to: at(e) })
-    else if (pan) {
-      const now = at(e)
-      setView((v) => panView(v, pan[0] - now[0], now[1] - pan[1]))
+  // the tool: drawing keeps the map still
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    if (tool === 'draw' && !readOnly) {
+      m.dragging.disable()
+      m.getContainer().style.cursor = 'crosshair'
+    } else {
+      m.dragging.enable()
+      m.getContainer().style.cursor = ''
     }
-  }
-  function up(e: RPointerEvent<SVGSVGElement>) {
-    if (drag) {
-      const b = boxOf(drag.from, at(e))
-      // a click without a drag draws nothing
-      if (b[2] - b[0] > 0.01 && b[3] - b[1] > 0.01) onChange?.(b)
-      setDrag(null)
-    }
-    setPan(null)
-  }
-  const zoom = (f: number, p?: [number, number]) => setView((v) => zoomView(v, f, p ?? [v.x + v.w / 2, -(v.y + v.h / 2)]))
+  }, [tool, readOnly])
 
-  const shown: Box | null = drag ? boxOf(drag.from, drag.to) : box
+  // the rectangle follows the numbers
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    if (!box) {
+      rect.current?.remove()
+      rect.current = null
+      return
+    }
+    if (rect.current) rect.current.setBounds(bounds(box))
+    else rect.current = L.rectangle(bounds(box), { color: 'var(--primary, #5b5bd6)', weight: 2, fillOpacity: 0.2 }).addTo(m)
+    rect.current.getElement()?.setAttribute('data-testid', 'bbox-rect')
+  }, [box])
+
+  // the first view shows the area
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current && box && map.current) {
+      map.current.fitBounds(bounds(box), { maxZoom: 8, padding: [20, 20] })
+      first.current = false
+    }
+  }, [box])
+
   return (
     <div className="grid gap-2" data-testid={testid ?? 'bbox-map'}>
       <div className="flex flex-wrap items-center gap-1">
@@ -78,39 +121,13 @@ export default function BboxMap({ box, onChange, readOnly, testid }: { box: Box 
             </Button>
           </>
         )}
-        <Button type="button" size="icon" variant="outline" aria-label={t('Zoom in')} onClick={() => zoom(2)}>
-          <Plus className="size-4" />
-        </Button>
-        <Button type="button" size="icon" variant="outline" aria-label={t('Zoom out')} onClick={() => zoom(0.5)}>
-          <Minus className="size-4" />
-        </Button>
-        <Button type="button" size="icon" variant="outline" aria-label={t('Show the whole world')} onClick={() => setView(WORLD)}>
-          <Maximize className="size-4" />
-        </Button>
         {!readOnly && box && (
           <Button type="button" size="sm" variant="ghost" data-testid="bbox-clear" onClick={() => onChange?.(null)}>
             <Trash2 className="size-4" /> {t('Clear area')}
           </Button>
         )}
       </div>
-      <svg
-        ref={svg}
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-        className="aspect-2/1 w-full touch-none select-none rounded-md border bg-muted/40"
-        style={{ cursor: tool === 'draw' && !readOnly ? 'crosshair' : pan ? 'grabbing' : 'grab' }}
-        role="img"
-        aria-label={t('Map of the area')}
-        data-testid="bbox-map-svg"
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onWheel={(e) => zoom(e.deltaY < 0 ? 1.5 : 1 / 1.5, at(e))}
-      >
-        <path d={path} className="fill-card stroke-muted-foreground" strokeWidth={0.5} vectorEffect="non-scaling-stroke" fillRule="evenodd" />
-        {shown && (
-          <rect x={shown[0]} y={-shown[3]} width={shown[2] - shown[0]} height={shown[3] - shown[1]} className="fill-primary/20 stroke-primary" strokeWidth={2} vectorEffect="non-scaling-stroke" data-testid="bbox-rect" />
-        )}
-      </svg>
+      <div ref={host} className="z-0 aspect-2/1 min-h-56 w-full overflow-hidden rounded-md border" role="application" aria-label={t('Map of the area')} data-testid="bbox-map-canvas" />
       <p className="text-xs text-muted-foreground">{readOnly ? t('Drag to move the map, wheel to zoom.') : t('Choose "Draw area" and drag a rectangle on the map; the numbers below follow.')}</p>
     </div>
   )

@@ -15,7 +15,7 @@ import { useApi } from './core.ts'
 import { t } from './i18n.ts'
 import { Loading } from './kit.tsx'
 import BboxMap from './BboxMap.tsx'
-import type { Box } from './bboxmap.ts'
+import type { Box } from './BboxMap.tsx'
 import { bboxParts, bodyFromForm, displayValue, formFromData, type MetaField, type MetaForm, type MetaSheet as Sheet } from './metadataform.ts'
 
 const enc = encodeURIComponent
