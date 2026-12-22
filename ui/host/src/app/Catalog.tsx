@@ -272,11 +272,19 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
             </DropdownMenuContent>
           </DropdownMenu>
     ) : null
+  const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
+  // the whole text of the card, for the tooltip: what is cut with an ellipsis can be read in full
+  const full = [
+    item.title || t('(untitled)'),
+    [kind, item.size_bytes > 0 ? fmtBytes(item.size_bytes) : '', fmtDate(item.updated_at)].filter(Boolean).join(' · '),
+    anonymous ? '' : item.owner,
+  ]
+    .filter(Boolean)
+    .join('\n')
   if (view === 'cards') {
     // a cover in the colour of the app (the items have no picture of their own), the title, what it is and who owns it
     let h = 0
     for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
-    const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
     return (
       <li className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl" data-testid="catalog-tile" data-title={item.title}>
         <div className="relative flex h-32 items-center justify-center overflow-hidden text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
@@ -320,7 +328,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
           )}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1 p-4">
-          <a href={to.item(slug, item.id)} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+          <a href={to.item(slug, item.id)} title={full} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
             <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
@@ -344,7 +352,7 @@ function Tile({ item, slug, anonymous, publishing, view }: { item: HomeCatalogIt
   }
   return (
     <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap" data-testid="catalog-tile" data-title={item.title}>
-      <a href={to.item(slug, item.id)} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+      <a href={to.item(slug, item.id)} title={full} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong">
           <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
         </span>
