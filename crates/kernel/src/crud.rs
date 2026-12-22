@@ -605,16 +605,15 @@ pub(crate) async fn store_attrs(k: &Kernel, id: Uuid, list: &[(String, Option<St
                 .bind(key.as_str())
                 .execute(&k.db)
                 .await?;
-            if let Some(text) = text {
-                mosaikit_db::query(
-                    "insert into core.resource_attrs (resource_id, key, value) values ($1, $2, $3)",
-                )
-                .bind(id)
-                .bind(key.as_str())
-                .bind(text.as_str())
-                .execute(&k.db)
-                .await?;
-            }
+            // a value the plugin removed stays its own (an empty one): a save does not bring the old one back
+            mosaikit_db::query(
+                "insert into core.resource_attrs (resource_id, key, value, external) values ($1, $2, $3, true)",
+            )
+            .bind(id)
+            .bind(key.as_str())
+            .bind(text.as_deref().unwrap_or(""))
+            .execute(&k.db)
+            .await?;
         }
         Ok::<_, mosaikit_db::DbError>(())
     }
@@ -663,11 +662,22 @@ async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
         return;
     }
     let r = async {
-        mosaikit_db::query("delete from core.resource_attrs where resource_id = $1")
+        // the values a plugin wrote itself (`ctx.set_attrs`) are not rewritten from the item
+        mosaikit_db::query("delete from core.resource_attrs where resource_id = $1 and not external")
+            .sqlite("delete from core_resource_attrs where resource_id = ?1 and external = 0")
             .bind(id)
             .execute(&k.db)
             .await?;
-        for f in fields {
+        let external: std::collections::BTreeSet<String> =
+            mosaikit_db::query("select key from core.resource_attrs where resource_id = $1 and external")
+                .sqlite("select key from core_resource_attrs where resource_id = ?1 and external = 1")
+                .bind(id)
+                .fetch_all(&k.db)
+                .await?
+                .iter()
+                .map(|r| r.get::<String, _>(0))
+                .collect();
+        for f in fields.into_iter().filter(|f| !external.contains(&f.key)) {
             let text = match v.get(&f.key) {
                 Some(Value::String(s)) if !s.is_empty() => s.clone(),
                 Some(Value::Bool(b)) => b.to_string(),

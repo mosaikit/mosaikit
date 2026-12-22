@@ -382,7 +382,11 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         .await?;
         let mut by: std::collections::HashMap<Uuid, Vec<(String, String)>> = Default::default();
         for r in &rows {
-            by.entry(r.get(0)).or_default().push((r.get(1), r.get(2)));
+            let value: String = r.get(2);
+            // a value a plugin removed is kept empty, to stay the plugin's own
+            if !value.is_empty() {
+                by.entry(r.get(0)).or_default().push((r.get(1), value));
+            }
         }
         for i in &mut items {
             if let Some(list) = by.remove(&i.id) {

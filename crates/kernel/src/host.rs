@@ -1033,6 +1033,12 @@ entry = "index.html"
         let c = catalog(&t, &anna, &q("themes=water")).await.unwrap();
         assert_eq!((c.total, c.items[0].thumb), (1, true));
 
+        // a save of the item leaves alone what the plugin wrote
+        crate::crud::update(&t, &anna, ID, "sheets", id, json!({ "title": "one, saved" }).as_object().unwrap())
+            .await
+            .unwrap();
+        assert_eq!(catalog(&t, &anna, &q("themes=water")).await.unwrap().total, 1);
+
         // a person who may not change the item writes nothing; a null removes a value
         let mut other = new_host_for_test(&t, &bruno).await;
         other
