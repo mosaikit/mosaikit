@@ -5,6 +5,26 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.7.0
+
+### Public Home
+
+- A product can bring its own landing page at `/`, a tenant picker (`/picker.js`) and a directory of its organizations (`tenant_directory`: all, opt-in or none). The sign-in page asks for the organization by name; after signing in the person returns to the page they asked for, and OIDC sign-in lands on the Overview.
+- Publications can be reviewed: a Tenant Manager turns review on, chooses the reviewers, and a publication, or a change to a published item, waits for a decision on the new Reviews page (entry with a badge on the icon bar). The decision is notified and logged.
+- A resource type can be hidden from visitors (`public_read = false`) or kept off the Home (`listable = false`). «Anyone, listed in the Home» is a state of its own, apart from the secret public link.
+
+### Filters, details and metadata
+
+- The filters of an app are no longer limited to choice and yes/no: tags, number and date ranges and a box on the map can be filtered, grouped in collapsible panels (`filter = true`, `group = "..."` in the manifest).
+- A plugin can refresh the filter values and the picture of an item outside its save (`set_attrs`, `set_thumbnail`); a save leaves those values alone.
+- Every item has a metadata sheet: description, keywords, licence, contact, dates, language and area, plus the fields an app declares with `[[metadata]]` (a required field blocks the publication). Visitors see the public version, which follows the publication. The Home search reads the description and the keywords.
+- The area is drawn on an OpenStreetMap map (a toggle turns drawing on; the rectangle can be moved and resized), in the sheet and as a filter of the Home.
+- A click on a card of the Home opens a details panel on the right, over the list, with every metadata field and the map of the area. Its header lists the actions: go to the item, edit the metadata, publish it on the Home or take it off. The three-dot menu of the cards is gone.
+
+### Branding
+
+- A product can ship its fonts (`[fonts]`, `.woff2` up to 1 MB) and a colour theme (`[theme]` with a light and a dark set, checked for contrast) in `branding/brand.toml`; the theme is installed as a platform theme.
+
 ## 1.6.0
 
 ### Public access
