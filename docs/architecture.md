@@ -819,6 +819,14 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   items (`PUT /resources/<id>/refs`, write level on the item) and `GET /providers/<provider>/<kind>/used-by?id=` answers «where is it
   used» with the items the caller can see. The host offers the picker (`msk.pickResource`, bridge operation `resource.pick`).
 
+- **Pages of the tenant.** The sign-in page and the Home of a tenant can be composed with blocks (Tenant settings › Identity and
+  appearance › Pages; table `core.tenant_pages`, `crates/kernel/src/tenant_pages.rs`). A page is `{ options, blocks }` with a closed set
+  of blocks (heading, text, button, cards, divider, spacer) and style tokens (alignment, tone, size, background `none|soft|accent`):
+  never free HTML or CSS, an address must be `https://`, `mailto:` or `#/…`, and the checks run on the server. A Tenant Manager saves a
+  **draft** per language (`""` is the page for every language), previews it and **publishes** it; the sign-in page is read without
+  signing in (`GET /api/auth/tenants/<slug>/page/login?lang=`, counted against the visitor limit) and the Home with
+  `GET /api/t/<tenant>/page/home?lang=`. The language of the person is tried first, then the page for every language.
+
 ## 6. KPIs
 
 **Kernel KPIs** (always available): resources per plugin and kind, bytes

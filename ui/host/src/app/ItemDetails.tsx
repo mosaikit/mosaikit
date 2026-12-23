@@ -25,8 +25,8 @@ interface FolderEntry {
 
 /** The files of a folder of the Home, live: visitors download them one by one or the whole folder as a ZIP. */
 function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) {
-  const base = `/api/t/${enc(slug)}/p/${enc(item.plugin_id)}/files`
-  const q = useApi<{ entries: FolderEntry[] }>(['folder-content', slug, item.id], `${base}?parent=${enc(item.id)}`)
+  const base = `api/t/${enc(slug)}/p/${enc(item.plugin_id)}/files`
+  const q = useApi<{ entries: FolderEntry[] }>(['folder-content', slug, item.id], `/${base}?parent=${enc(item.id)}`)
   const entries = q.data?.entries ?? []
   if (q.isLoading || q.error || !entries.length) return null
   return (

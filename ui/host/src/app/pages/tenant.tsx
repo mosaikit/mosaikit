@@ -12,6 +12,7 @@ import ShareDialog from '../ShareDialog.tsx'
 import PrincipalPicker from '../PrincipalPicker.tsx'
 import ResourcePicker from '../ResourcePicker.tsx'
 import ReviewSettings from '../ReviewSettings.tsx'
+import PageEditor from '../PageEditor.tsx'
 import Registration from '../Registration.tsx'
 import ServiceKeys from '../ServiceKeys.tsx'
 import CatalogHome from '../Catalog.tsx'
@@ -1763,6 +1764,7 @@ export function TenantSettingsPage({ session, slug, section }: { session: Sessio
     { id: 'navigation', label: t('Navigation') },
     { id: 'languages', label: t('Languages and formats') },
     { id: 'topbar', label: t('Top bar') },
+    { id: 'pages', label: t('Pages') },
   ]
   // before: Sign-in (now in Managed by the platform)
   const sec = section === 'sign-in' ? 'platform' : section
@@ -1798,6 +1800,7 @@ export function TenantSettingsPage({ session, slug, section }: { session: Sessio
             {tab === 'layout' && <LayoutPanel level={level} />}
             {tab === 'style' && <StylePanel level={level} bandImage={false} />}
             {tab === 'topbar' && <BandImagePanel level={level} />}
+            {tab === 'pages' && <PageEditor slug={slug} />}
             {tab === 'languages' && <LanguagesPanel level={level} />}
           </div>
         )}

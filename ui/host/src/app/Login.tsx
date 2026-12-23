@@ -26,6 +26,7 @@ import { MaintenanceNotice } from './pages/operations.tsx'
 import { applyStyle, styleOf, TEAMS, useBandImage } from './layouts.ts'
 import { bandStyle } from './nav.tsx'
 import { copyText } from '../clipboard.ts'
+import { TenantPage } from './PageBlocks.tsx'
 
 const LAST = 'msk_last_login_tenant'
 
@@ -145,6 +146,11 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
               <b className="text-lg">{brand.name}</b>
             </div>
             <MaintenanceNotice />
+            {!admin && tn && (
+              <div className="mb-6">
+                <TenantPage slug={tn.slug} page="login" />
+              </div>
+            )}
             {admin ? (
               status === 'ok' ? (
                 <AdminDoor platformTheme={brand.theme} onEnter={enter} />
