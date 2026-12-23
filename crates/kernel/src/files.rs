@@ -14,6 +14,9 @@ use crate::{events, Caller, Error, Kernel, Result};
 
 const MAX_COPY_ITEMS: usize = 10_000;
 const MAX_ZIP_BYTES: i64 = 1 << 30;
+/// What a visitor (no sign-in) may download as one ZIP: size and number of files.
+const VISITOR_ZIP_BYTES: i64 = 100 << 20;
+const VISITOR_ZIP_FILES: usize = 500;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Entry {
@@ -583,7 +586,14 @@ pub async fn zip_folder(k: &Kernel, c: &Caller, plugin_id: &str, id: Uuid) -> Re
     .await?;
     tx.commit().await?;
     let total: i64 = rows.iter().map(|r| r.get::<i64, _>(4)).sum();
-    if total > MAX_ZIP_BYTES {
+    if c.anon {
+        let n = rows.iter().filter(|r| r.get::<String, _>(1) != "folder").count();
+        if total > VISITOR_ZIP_BYTES || n > VISITOR_ZIP_FILES {
+            return Err(Error::bad(
+                "folder too big for one download (100 MB, 500 files): download the files one by one",
+            ));
+        }
+    } else if total > MAX_ZIP_BYTES {
         return Err(Error::bad("folder over 1 GB: download the files one by one"));
     }
     // relative paths rebuilt from the parents
