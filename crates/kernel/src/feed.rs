@@ -434,11 +434,33 @@ pub async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>>
     if !contact.is_empty() {
         dcat.insert("dcat:contactPoint".into(), Value::Object(contact));
     }
+    // a folder with an `index.html` that the visitor may read is a site, not a collection: the page to open
+    let site = if kind == "folder" { site_index(k, anon, rid).await? } else { None };
     Ok(Some(json!({
         "id": rid, "plugin": plugin, "kind": kind, "title": title, "created_at": created, "updated_at": updated,
         "dcat": dcat, "sheet": data, "attrs": attrs,
         "sheet_version": sheet.as_ref().map(|p| p["version"].clone()),
+        "site": site.map(|index| json!({ "index": index })),
     })))
+}
+
+/// The `index.html` of a folder (a file directly inside it, the name matched without regard to case) when the
+/// caller may read it.
+async fn site_index(k: &Kernel, anon: &Caller, folder: Uuid) -> Result<Option<Uuid>> {
+    let ids: Vec<Uuid> = mosaikit_db::query_scalar(
+        "select id from core.resources
+         where parent_id = $1 and tenant_id = $2 and kind = 'file' and lower(title) = 'index.html' and deleted_at is null",
+    )
+    .bind(folder)
+    .bind(anon.tenant.tenant_id)
+    .fetch_all(&k.db)
+    .await?;
+    for id in ids {
+        if acl::require_level(k, anon, id, Level::Read).await.is_ok() {
+            return Ok(Some(id));
+        }
+    }
+    Ok(None)
 }
 
 /// The cursor now: the `seq` after which the changes are still to come.

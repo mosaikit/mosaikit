@@ -4,6 +4,13 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.7.1
+
+### Home pubblica
+
+- Una cartella con un `index.html` è mostrata come sito web: la voce del feed pubblico porta `site.index` (la pagina da aprire) e il pannello dei dettagli lo dice e spiega come pubblicarla (un link pubblico della cartella).
+- Il conteggio delle richieste dei visitatori è tenuto per ogni app in esecuzione, non per processo.
+
 ## 1.7.0
 
 ### Home pubblica
