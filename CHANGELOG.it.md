@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.7.2
+
+### Home pubblica
+
+- Gli hook di pubblicazione `can_publish` e `describe_publication` funzionano anche con un plugin scritto con l'SDK Rust (la sua risposta `{ "values": ... }` è letta come risposta dell'hook, quindi un rifiuto di `can_publish` non viene più ignorato).
+
 ## 1.7.1
 
 ### Home pubblica

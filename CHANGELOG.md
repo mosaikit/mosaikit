@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.7.2
+
+### Public Home
+
+- The publication hooks `can_publish` and `describe_publication` also work when the plugin is written with the Rust SDK (its answer `{ "values": ... }` is read as the answer of the hook, so a refusal of `can_publish` is no longer ignored).
+
 ## 1.7.1
 
 ### Public Home
