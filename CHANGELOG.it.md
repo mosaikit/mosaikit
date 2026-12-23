@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.7.3
+
+### Prodotto
+
+- Un prodotto con pagina di benvenuto: la shell servita su `/app/` parla con l'API alla radice (usava l'indirizzo della pagina e la pagina di accesso mostrava «Nessuna organizzazione disponibile»).
+
 ## 1.7.2
 
 ### Home pubblica
