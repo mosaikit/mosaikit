@@ -124,7 +124,7 @@ export function toolName(v: unknown): string {
   return v
 }
 
-export const LOCAL_OPS = new Set(['hello', 'share', 'toast', 'confirm', 'band.set', 'band.reset', 'principals.pick'])
+export const LOCAL_OPS = new Set(['hello', 'share', 'toast', 'confirm', 'band.set', 'band.reset', 'principals.pick', 'resource.pick'])
 
 /** Translates an operation of the plugin into a REST call. */
 /** A whole number of at least zero (a size, an offset). */
@@ -286,6 +286,34 @@ export function routeOp(tenant: string, plugin: string, op: string, rawArgs: unk
         body.limit = Math.min(a.limit, 50)
       }
       return { method: 'POST', url: `${base}/directory/search`, json: body }
+    }
+    // what the apps list for other apps (`[[resource_provider]]`) and the references that say where it is used
+    case 'providers.list':
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/providers` }
+    case 'providers.items': {
+      const q = new URLSearchParams()
+      if (typeof a.q === 'string' && a.q) q.set('q', a.q.slice(0, 200))
+      if (typeof a.limit === 'number' && Number.isInteger(a.limit) && a.limit > 0) q.set('limit', String(Math.min(a.limit, 200)))
+      if (typeof a.cursor === 'string' && a.cursor) q.set('cursor', a.cursor.slice(0, 200))
+      const qs = q.toString()
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/providers/${enc(pluginId(a.provider))}/${ident(a.kind, 'kind')}/items${qs ? '?' + qs : ''}` }
+    }
+    case 'providers.describe':
+    case 'providers.used_by': {
+      const what = op === 'providers.describe' ? 'describe' : 'used-by'
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/providers/${enc(pluginId(a.provider))}/${ident(a.kind, 'kind')}/${what}?id=${enc(str(a.id, 'id', 200))}` }
+    }
+    case 'providers.open':
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/providers/${enc(pluginId(a.provider))}/${ident(a.kind, 'kind')}/open?id=${enc(str(a.id, 'id', 200))}` }
+    case 'refs.get':
+      return { method: 'GET', url: `/api/t/${enc(tenant)}/resources/${uuid(a.id)}/refs` }
+    case 'refs.set': {
+      if (!Array.isArray(a.refs) || a.refs.length > 500) throw new OpError('invalid references')
+      const refs = a.refs.map((r) => {
+        const x = obj(r)
+        return { provider: pluginId(x.provider), kind: ident(x.kind, 'kind'), id: str(x.id, 'id', 200) }
+      })
+      return { method: 'PUT', url: `/api/t/${enc(tenant)}/resources/${uuid(a.id)}/refs`, json: { refs } }
     }
     // real-time channels (needs `realtime` in the permissions: the kernel checks it, the right to read or write the resource and
     // the limits); the stream itself is opened by the frame (`rt.open`), these two only send

@@ -260,6 +260,33 @@ Campi che il plugin aggiunge alla **scheda dei metadati** dei suoi elementi (ker
 
 Un campo `required` va compilato prima della pubblicazione (il kernel rifiuta con `metadata_incomplete`, alla richiesta e di nuovo all'approvazione). La scheda si legge e si scrive con `GET` / `PUT /api/t/<tenant>/resources/<id>/metadata`. Un visitatore legge la **versione pubblica**: una copia presa alla pubblicazione o all'approvazione di una modifica, così non si espone una bozza. Se l'organizzazione revisiona le pubblicazioni di quel tipo, la modifica della scheda di un elemento pubblico attende un revisore come ogni altra modifica; altrimenti è pubblica subito, come nuova versione.
 
+## `[[resource_provider]]`
+
+Un'app elenca, per altre app, cose che non sono risorse della piattaforma: livelli di un server cartografico, record di un registro.
+Una tabella per tipo:
+
+```toml
+[[resource_provider]]
+kind  = "layer"      # identificatore, unico nell'app
+label = "Livelli"    # ciò che mostra il selettore
+icon  = "map"        # facoltativo
+```
+
+La logica risponde a tre comandi, eseguiti sempre come la persona che chiede (un'esecuzione pianificata e il ticket di un'esecuzione
+mantengono i diritti del proprietario, e non di più):
+
+| Comando | Argomenti | Risposta |
+|---|---|---|
+| `resource.list` | `{ kind, q, limit, cursor }` | `{ items: [{ id, title, subtitle?, icon?, updated_at? }], next? }`: al massimo `limit` (200), solo ciò che la persona può vedere |
+| `resource.describe` | `{ kind, id }` | `{ title, subtitle?, description?, icon?, updated_at?, bbox?, attrs? }` |
+| `resource.open` | `{ kind, id }` | `{ route }` (un posto dentro l'app) oppure `{ url }` (`http` o `https`) |
+
+Un **riferimento** è `{ provider, kind, id }`; `provider` è l'id dell'app. La pagina di un'app usa `msk.resourceProviders()`,
+`msk.listProvided`, `msk.describeProvided`, `msk.openProvided` e il selettore `msk.pickResource({ provider?, kind?, title? })`.
+Un'app che conserva un riferimento lo dichiara con `msk.setRefs(idElemento, refs)` (la lista intera: serve il livello di scrittura
+sull'elemento); `msk.usedBy(ref)` risponde a «dove è usato»: solo gli elementi che la persona vede. La piattaforma conserva i
+riferimenti in un indice e toglie quelli di un elemento eliminato.
+
 ## `[[public_commands]]`
 
 Comandi della logica che **chiunque abbia un link pubblico** può eseguire, in sola lettura, sull'elemento condiviso.

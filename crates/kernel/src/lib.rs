@@ -43,6 +43,7 @@ pub mod pluginlabels;
 pub mod plugins;
 pub mod product;
 pub mod profiles;
+pub mod providers;
 pub mod public_home;
 pub mod publication_review;
 pub mod quotas;
@@ -161,6 +162,17 @@ pub struct TenantSettings {
     /// tenants that chose it (`[brand] tenant_directory = "opt_in"`).
     #[serde(default)]
     pub directory_listed: bool,
+    /// Self registration on the sign-in page: `off` (default), `request` (a Tenant Manager approves each request) or `open`
+    /// (the person confirms the email address and is in). Both need the platform to send email.
+    #[serde(default = "d_registration")]
+    pub registration: String,
+    /// With registration on: only addresses of these domains may ask (empty: any).
+    #[serde(default)]
+    pub registration_domains: Vec<String>,
+}
+
+fn d_registration() -> String {
+    "off".into()
 }
 
 fn yes() -> bool {

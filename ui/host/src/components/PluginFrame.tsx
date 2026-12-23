@@ -210,6 +210,13 @@ export default function PluginFrame({ plugin, session, ctx, reloadKey, ui: shell
           case 'principals.pick':
             reply({ ok: await ui.pickPrincipals(pickOptions(m.args)) })
             return
+          // the picker of the things the apps list for other apps: what the person chooses comes back (null when they cancel)
+          case 'resource.pick': {
+            const o = (m.args ?? {}) as Record<string, unknown>
+            const opt = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : undefined)
+            reply({ ok: await ui.pickResource({ provider: opt(o.provider, 64), kind: opt(o.kind, 48), title: opt(o.title, 120) }) })
+            return
+          }
           // the band of the shell for a resource on the full page: validated, plain text only; the callbacks come back as events
           case 'band.set':
             setBand(owner, sanitizeBand(m.args), toBase)

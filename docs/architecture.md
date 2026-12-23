@@ -792,6 +792,33 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   item, retried with a growing wait (10 s doubling, 9 tries, then given up and kept with its error). The plugin that owns the
   item is told with the hook `public_changed` when its manifest has `[publication] on_change = true`.
 
+- **Scope of a published folder.** `core.public_items.scope` is `tree` (the folder and everything below it, the default) or
+  `level` (the folder and what is directly in it; the subfolders are listed but their content is not public). The share
+  dialog offers the choice (`PUT /resources/<id>/public?scope=level|tree`; widening or narrowing is another PUT). What is
+  added later is covered by the same rule, in the catalog, the feed and the downloads. An upload, a move or a copy that
+  lands in a published folder answers with `becomes_public: true` so the app can warn. A visitor downloads a public folder
+  as a ZIP (`GET /p/<files>/files/<id>/zip`, at most 100 MB and 500 files), and the files one by one.
+
+- **Public pages.** Every public item has a page drawn by the server at `/t/<tenant>/i/<id>` (`crates/server/src/seo.rs`):
+  title and public sheet, canonical address, Open Graph, JSON-LD (`Dataset`) and a link into the app. `/t/<tenant>/sitemap.xml`
+  lists the public items and `/t/<tenant>/robots.txt` points to it; `/t/<tenant>` leads to the Home. With public access off,
+  or for an item a visitor does not see, every answer is 404 (and `robots.txt` disallows all): nothing tells that the tenant
+  or the item exists. The routes count against the visitor limit like the API.
+- **Registration.** A tenant sets `registration` to `off` (default), `request` or `open` in its settings, with an optional list
+  of email domains; it needs the platform to send email. The sign-in page then offers «Create an account»
+  (`POST /api/auth/register`: username, name, address). The answer is the same whatever the data; a message with a link (48 hours,
+  table `core.registrations`, only the hash of the token is kept) goes only when the name and the address are free. Confirming the
+  address (`POST /api/auth/register/confirm`) in `open` makes the account (role User) and returns the token to choose a password,
+  as for a lost password; in `request` the request waits (Tenant settings › Sharing › Registration, `GET/POST
+  /manage/registrations`) and the decision sends the link or the refusal by email. Requests are limited per address and per
+  mailbox, and the waiting ones per tenant.
+
+- **Resource providers.** An app declares `[[resource_provider]]` (kind, label) and its logic answers the commands
+  `resource.list`, `resource.describe` and `resource.open` (`crates/kernel/src/providers.rs`); the platform runs them as the caller and cuts
+  the answers to the contract. A reference is `{ provider, kind, id }`; `core.resource_refs` indexes the references of the
+  items (`PUT /resources/<id>/refs`, write level on the item) and `GET /providers/<provider>/<kind>/used-by?id=` answers «where is it
+  used» with the items the caller can see. The host offers the picker (`msk.pickResource`, bridge operation `resource.pick`).
+
 ## 6. KPIs
 
 **Kernel KPIs** (always available): resources per plugin and kind, bytes

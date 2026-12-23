@@ -115,6 +115,11 @@ pub struct Manifest {
     /// resource of the link, with no user. The Administrator sees them when the plugin is installed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub public_commands: Vec<PublicCommandDecl>,
+    /// Kinds of things the plugin can list for other apps (`[[resource_provider]]`), outside the resources of the platform:
+    /// layers of a map server, records of a registry. The logic answers the commands `resource.list`, `resource.describe`
+    /// and `resource.open` (docs/devkit/manifest.md, "Resource providers"). The platform offers them in the picker.
+    #[serde(default, rename = "resource_provider", skip_serializing_if = "Vec::is_empty")]
+    pub resource_providers: Vec<ResourceProviderDecl>,
     /// What the plugin contributes to a point another plugin offers (`[[contributes]]`): a provider of
     /// data for a hub, a kind of widget for a dashboard. The platform lists them for the plugins that
     /// declare the point in `[permissions] contributions`; nothing else changes.
@@ -446,6 +451,19 @@ impl ConfigScope {
 
 fn is_false(b: &bool) -> bool {
     !*b
+}
+
+/// A kind of thing an app lists for other apps (`[[resource_provider]]`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceProviderDecl {
+    /// the kind inside the plugin (`layer`): with the id of the plugin it makes the `provider` of a reference
+    pub kind: String,
+    /// what the picker shows (`Layers`)
+    pub label: String,
+    /// icon of the picker (a name of the icon set)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
 }
 
 /// A command of the logic that the page of a public link may call (`[[public_commands]]`). Sensitive:
@@ -1517,6 +1535,7 @@ impl Manifest {
         self.validate_nav().map_err(Error::Manifest)?;
         self.validate_config().map_err(Error::Manifest)?;
         self.validate_public_commands().map_err(Error::Manifest)?;
+        self.validate_resource_providers().map_err(Error::Manifest)?;
         self.validate_contributions().map_err(Error::Manifest)?;
         self.validate_tables().map_err(Error::Manifest)?;
         self.validate_embeds().map_err(Error::Manifest)?;
@@ -2099,6 +2118,25 @@ impl Manifest {
             || !self.permissions.contributions.iter().all(|p| is_point(p))
         {
             return Err(format!("permissions.contributions: at most {MAX_CONTRIBUTES} valid points"));
+        }
+        Ok(())
+    }
+
+    fn validate_resource_providers(&self) -> std::result::Result<(), String> {
+        let mut kinds = std::collections::HashSet::new();
+        for p in &self.resource_providers {
+            if !is_identifier(&p.kind) || !kinds.insert(p.kind.as_str()) {
+                return Err(format!("resource provider '{}' invalid or duplicate", p.kind));
+            }
+            if p.label.trim().is_empty() || p.label.chars().count() > 60 {
+                return Err(format!(
+                    "the resource provider '{}' needs a label (60 characters at most)",
+                    p.kind
+                ));
+            }
+        }
+        if self.resource_providers.len() > 16 {
+            return Err("at most 16 resource providers".into());
         }
         Ok(())
     }

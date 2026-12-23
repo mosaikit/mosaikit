@@ -16,6 +16,7 @@ pub mod lifecycle;
 mod members;
 mod people;
 pub mod profile;
+mod registration;
 mod requests;
 mod settings;
 pub mod shellscope;
@@ -45,6 +46,9 @@ pub use people::{
     PersonRow, PersonTenant, ResetInfo, ResetLink, SessionInfo, SharedItem, Step, WhyNot,
 };
 pub use people::{people_page, PeopleCounts, PeopleFilter, PeoplePage};
+pub use registration::{
+    confirm_registration, decide_registration, register, registration_requests, RegistrationRequest,
+};
 pub use requests::{decide_request, request_access, requests, AccessRequest};
 pub use settings::{
     platform_theme, prefs, set_platform_theme, set_prefs, set_settings, set_shell_band, set_tenant_theme,

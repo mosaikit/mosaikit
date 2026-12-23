@@ -104,6 +104,27 @@ describe('routeOp', () => {
     expect(() => routeOp('alfa', 'p.x', 'settings.set', { values: 'x' })).toThrow()
   })
 
+  it('routes the providers and the references with checked arguments only', () => {
+    expect(routeOp('alfa', 'p.x', 'providers.list', {})).toEqual({ method: 'GET', url: '/api/t/alfa/providers' })
+    expect(routeOp('alfa', 'p.x', 'providers.items', { provider: 'com.example.geo', kind: 'layer', q: 'ro', limit: 9999, tenant: 'beta' })).toEqual({
+      method: 'GET',
+      url: '/api/t/alfa/providers/com.example.geo/layer/items?q=ro&limit=200',
+    })
+    expect(routeOp('alfa', 'p.x', 'providers.used_by', { provider: 'com.example.geo', kind: 'layer', id: 'a b' })).toEqual({
+      method: 'GET',
+      url: '/api/t/alfa/providers/com.example.geo/layer/used-by?id=a%20b',
+    })
+    expect(() => routeOp('alfa', 'p.x', 'providers.items', { provider: '../x', kind: 'layer' })).toThrow()
+    expect(() => routeOp('alfa', 'p.x', 'providers.describe', { provider: 'com.example.geo', kind: 'Bad Kind', id: '1' })).toThrow()
+    const id = '11111111-1111-4111-8111-111111111111'
+    expect(routeOp('alfa', 'p.x', 'refs.set', { id, refs: [{ provider: 'com.example.geo', kind: 'layer', id: 'roads', extra: 1 }] })).toEqual({
+      method: 'PUT',
+      url: `/api/t/alfa/resources/${id}/refs`,
+      json: { refs: [{ provider: 'com.example.geo', kind: 'layer', id: 'roads' }] },
+    })
+    expect(() => routeOp('alfa', 'p.x', 'refs.set', { id, refs: 'x' })).toThrow()
+  })
+
   it('routes the directory search with checked arguments only', () => {
     const c = routeOp('alfa', 'p.x', 'directory.search', { kind: 'user', q: 'an', limit: 500, tenant: 'beta', plugin: 'p.evil' })
     expect(c).toEqual({ method: 'POST', url: '/api/t/alfa/p/p.x/directory/search', json: { kind: 'user', q: 'an', limit: 50 } })

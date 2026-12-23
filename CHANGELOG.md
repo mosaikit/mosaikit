@@ -21,8 +21,18 @@ in step).
 - The area is drawn on an OpenStreetMap map (a toggle turns drawing on; the rectangle can be moved and resized), in the sheet and as a filter of the Home.
 - A click on a card of the Home opens a details panel on the right, over the list, with every metadata field and the map of the area. Its header lists the actions: go to the item, edit the metadata, publish it on the Home or take it off. The three-dot menu of the cards is gone.
 
+### Folders, feed and traffic
+
+- A published folder is public with the folders below it or for its own level only, and a file that lands in it (upload, move, copy) says that it becomes public. A visitor sees the files of a public folder in the details panel, downloads them one by one or the folder as a ZIP.
+- Service keys (Tenant settings › Sharing) give a machine a feed of the public catalog, with changes and tombstones, and an optional signed webhook; an app can be told with the hook `public_changed` (`[publication] on_change = true`).
+- Every public item has a page for search engines (`/t/<tenant>/i/<id>`, with canonical address, Open Graph and JSON-LD) and every tenant a sitemap and a robots.txt; `/t/<tenant>` leads to its Home.
+- A tenant can let people create an account from the sign-in page: by request (a Tenant Manager approves) or open, with an optional list of email domains and the address confirmed first.
+- An app can list things of its own for other apps (`[[resource_provider]]`): a picker, references on items and «where is it used».
+- Visitors are limited per address (`visitor_rate_per_minute`, default 300) and the catalog of the Home is cached (ETag, `Cache-Control`).
+
 ### Branding
 
+- A product can set the tiles of the area map (`[map]` in `brand.toml`: tile address, credit, maximum zoom).
 - A product can ship its fonts (`[fonts]`, `.woff2` up to 1 MB) and a colour theme (`[theme]` with a light and a dark set, checked for contrast) in `branding/brand.toml`; the theme is installed as a platform theme.
 
 ## 1.6.0

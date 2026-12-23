@@ -346,6 +346,8 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
   const [remember, setRemember] = useState(false)
   // "Forgot your password?": the form of the request replaces the sign-in form
   const [forgot, setForgot] = useState(false)
+  // «Create an account» (the tenant lets people register)
+  const [registering, setRegistering] = useState(false)
 
   useEffect(() => {
     // the code of the error is read once: a reload shows the clean page
@@ -443,6 +445,8 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
         </div>
       ) : forgot && picked && picked.auth !== 'oidc' ? (
         <ForgotForm tenant={picked} who={username} onBack={() => setForgot(false)} />
+      ) : registering && picked && picked.auth !== 'oidc' ? (
+        <RegisterForm tenant={picked} onBack={() => setRegistering(false)} />
       ) : (
         <form className="grid gap-4" onSubmit={(e) => void submit(e)}>
           <Title
@@ -529,6 +533,11 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
               {t('Forgot your password?')}
             </button>
           )}
+          {picked && picked.auth !== 'oidc' && picked.registration && picked.registration !== 'off' && (
+            <button type="button" className="-mt-2 justify-self-start text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline" data-testid="login-register" onClick={() => setRegistering(true)}>
+              {t('Create an account')}
+            </button>
+          )}
           {picked?.auth === 'oidc' && <p className="-mt-2 text-xs text-muted-foreground">{t('Forgot your password? It is managed by the identity provider of your organization: use its password recovery.')}</p>}
           <ErrorLine text={error} />
           <p className="-mt-2 text-xs text-muted-foreground">{t('Invited to other tenants? Sign in to your own, then switch from the top bar.')}</p>
@@ -592,6 +601,61 @@ function ForgotForm({ tenant, who, onBack }: { tenant: LoginTenant; who: string;
           <Button type="submit" size="lg" disabled={busy}>
             {busy && <Loader2 className="animate-spin" />}
             {t('Send the link')}
+          </Button>
+          <ErrorLine text={error} />
+        </>
+      )}
+      <Button type="button" variant="ghost" onClick={onBack}>
+        ← {t('Back to sign-in')}
+      </Button>
+    </form>
+  )
+}
+
+/** «Create an account»: username, name and email address; the same answer whatever the data, the link goes by email. */
+function RegisterForm({ tenant, onBack }: { tenant: LoginTenant; onBack: () => void }) {
+  const [f, setF] = useState({ username: '', display_name: '', email: '' })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await api('POST', '/api/auth/register', { tenant: tenant.slug, ...f })
+      setSent(true)
+    } catch (err) {
+      setError(errText(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="grid gap-4" onSubmit={(e) => void submit(e)} data-testid="register-form">
+      <Title title={t('Create an account')} sub={t('We send a link to confirm your email address. The password is chosen after it.')} />
+      {sent ? (
+        <p role="status" className="text-sm" data-testid="register-sent">
+          {t('If the details are valid, we sent a message to your email address with the link to confirm it. The link works for 48 hours.')}
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-1.5">
+            <Label htmlFor="rg-user">{t('Username')}</Label>
+            <Input id="rg-user" autoComplete="username" required value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="rg-name">{t('Name')}</Label>
+            <Input id="rg-name" autoComplete="name" value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="rg-mail">{t('Email address')}</Label>
+            <Input id="rg-mail" type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+            <p className="text-xs text-muted-foreground">{t('Tenant: {name}', { name: tenant.name })}</p>
+          </div>
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy && <Loader2 className="animate-spin" />}
+            {t('Create the account')}
           </Button>
           <ErrorLine text={error} />
         </>

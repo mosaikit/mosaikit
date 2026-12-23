@@ -59,6 +59,57 @@ pub fn router() -> Router<AppState> {
         .route("/api/auth/reset", post(reset_password))
         // public: "Forgot your password?" of the sign-in page
         .route("/api/auth/forgot", post(forgot_password))
+        // public: «Create an account» of the sign-in page, and the link of the confirmation
+        .route("/api/auth/register", post(register))
+        .route("/api/auth/register/confirm", post(register_confirm))
+        .route("/api/t/{t}/manage/registrations", get(registrations))
+        .route("/api/t/{t}/manage/registrations/{id}", post(registration_decide))
+}
+
+#[derive(Deserialize)]
+struct RegisterReq {
+    tenant: String,
+    username: String,
+    #[serde(default)]
+    display_name: String,
+    email: String,
+}
+
+async fn register(
+    State(s): State<AppState>,
+    crate::auth::ClientIp(ip): crate::auth::ClientIp,
+    Json(r): Json<RegisterReq>,
+) -> ApiResult<Json<Value>> {
+    tenancy::register(&s.k, &r.tenant, &r.username, &r.display_name, &r.email, &ip).await?;
+    Ok(ok())
+}
+
+#[derive(Deserialize)]
+struct ConfirmReq {
+    token: String,
+}
+
+async fn register_confirm(State(s): State<AppState>, Json(r): Json<ConfirmReq>) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(tenancy::confirm_registration(&s.k, &r.token).await?)))
+}
+
+async fn registrations(State(s): State<AppState>, Tenant(c): Tenant) -> ApiResult<Json<Value>> {
+    Ok(Json(json!(tenancy::registration_requests(&s.k, &c).await?)))
+}
+
+#[derive(Deserialize)]
+struct DecideReq {
+    approve: bool,
+}
+
+async fn registration_decide(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, id)): Path<(String, String)>,
+    Json(r): Json<DecideReq>,
+) -> ApiResult<Json<Value>> {
+    tenancy::decide_registration(&s.k, &c, uuid(&id)?, r.approve).await?;
+    Ok(ok())
 }
 
 #[derive(Deserialize)]

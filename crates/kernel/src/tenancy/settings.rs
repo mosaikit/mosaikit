@@ -9,6 +9,17 @@ use crate::{events, Caller, Error, Kernel, Result, SessionUser, TenantSettings};
 
 pub async fn set_settings(k: &Kernel, c: &Caller, s: &TenantSettings) -> Result<()> {
     c.require_manager()?;
+    let mut s = s.clone();
+    if !matches!(s.registration.as_str(), "off" | "request" | "open") {
+        return Err(Error::bad("registration: off, request or open"));
+    }
+    if s.registration != "off" && !crate::mail::is_configured(k).await? {
+        return Err(Error::bad(
+            "registration needs the platform to send email: ask the Administrator to set it up",
+        ));
+    }
+    s.registration_domains = super::registration::clean_domains(&s.registration_domains)?;
+    let s = &s;
     if s.public_link_max_days > 3650 {
         return Err(Error::bad("maximum lifetime of links: at most 3650 days"));
     }

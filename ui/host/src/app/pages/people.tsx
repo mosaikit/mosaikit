@@ -3,7 +3,7 @@
 // the permissions of a plugin, access requests, the directory of every person, the page of a link to
 // choose a new password.
 
-import { useDeferredValue, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, KeyRound, Link2, LogOut, Minus, MoreHorizontal, Pencil, Plus, ShieldCheck, ShieldOff, Trash2, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -1955,6 +1955,51 @@ export function AdminPersonPage({ id, tab }: { id: string; tab?: string }) {
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+/* ── Page of the link that confirms the address of a new account (public) ─────────────── */
+
+/** Confirms the address once; an open registration goes on to choose the password, a request waits for a Tenant Manager. */
+export function ConfirmPage({ token }: { token: string }) {
+  const brand = useBrand()
+  const [state, setState] = useState<'wait' | 'request' | string>('wait')
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    api<{ state: 'open' | 'request'; reset: string | null }>('POST', '/api/auth/register/confirm', { token }).then(
+      (r) => {
+        if (r.state === 'open' && r.reset) window.location.hash = `#/reset/${enc(r.reset)}`
+        else setState('request')
+      },
+      (e) => setState(`error:${errText(e)}`),
+    )
+  }, [token])
+  return (
+    <main className="flex min-h-full items-center justify-center bg-background p-6">
+      <div className="grid w-full max-w-sm gap-6">
+        <div className="flex items-center gap-3">
+          <AppMark className="size-9" />
+          <b className="text-lg">{brand.name}</b>
+        </div>
+        <h1 className="text-2xl font-semibold">{t('Confirm your address')}</h1>
+        {state === 'wait' ? (
+          <Loading />
+        ) : state === 'request' ? (
+          <div className="grid gap-4" data-testid="register-waiting">
+            <p role="status">{t('Thank you: your address is confirmed. A Tenant Manager now decides on your request, and you get an email with the answer.')}</p>
+            <Button asChild>
+              <a href="#/">{t('Back to sign-in')}</a>
+            </Button>
+          </div>
+        ) : (
+          <p role="alert" className="text-sm text-destructive">
+            {state.replace(/^error:/, '')}
+          </p>
+        )}
+      </div>
+    </main>
   )
 }
 

@@ -4,7 +4,7 @@ import { translate, type Vars } from './text.ts'
 import { setBusy, withBusy } from './busy.ts'
 import { forwardActivity, makePresence, type PresenceApi } from './presence.ts'
 import { newUuid } from './uuid.ts'
-import type { AssistantApi, AssistantChatOptions, AssistantChatResult, AssistantModels, AssistantMessage, AssistantStreamEvent, AssistantSettings, AssistantStatus, AssistantTool, AssistantToken, RealtimeEvent, RealtimeMessage, RealtimePerson, RealtimeStatus, BandApi, BandState, DirectoryApi, EmbedsApi, Schedule, SchedulesApi, DirectorySearch, ExtensionView, FileEntry, Hello, HostEventName, ListResult, Listing, Notify, NotificationRef, SettingsChange, SettingsView, PublicLinkState, ListingState, PublicResource, Rect, ResourceMeta, Row, SiteInfo, TabInfo, Unzipped, UploadProgress, FolderSuggestion, FileInfo, FileTicket, UiContext, Values, WebProbe, SharePreselect, SharePrincipal, PickPrincipalsOptions, ShareList } from './protocol.ts'
+import type { AssistantApi, AssistantChatOptions, AssistantChatResult, AssistantModels, AssistantMessage, AssistantStreamEvent, AssistantSettings, AssistantStatus, AssistantTool, AssistantToken, RealtimeEvent, RealtimeMessage, RealtimePerson, RealtimeStatus, BandApi, BandState, DirectoryApi, EmbedsApi, Schedule, SchedulesApi, DirectorySearch, ExtensionView, FileEntry, Hello, HostEventName, ListResult, Listing, Notify, NotificationRef, SettingsChange, SettingsView, PublicLinkState, ListingState, PublicResource, Rect, ResourceMeta, Row, SiteInfo, TabInfo, Unzipped, UploadProgress, FolderSuggestion, FileInfo, FileTicket, UiContext, Values, WebProbe, SharePreselect, SharePrincipal, PickPrincipalsOptions, ShareList, PickResourceOptions, ProvidedResource, ResourceProviderInfo, ResourceRef, ResourceUse } from './protocol.ts'
 
 /** The extensions of the plugin on a resource (fields and actions other plugins add to its items). */
 export interface ExtensionsClient {
@@ -618,6 +618,46 @@ export class Msk {
    */
   async pickPrincipals(opts: PickPrincipalsOptions = {}): Promise<SharePrincipal[]> {
     return this.bridge.call<SharePrincipal[]>('principals.pick', { ...opts })
+  }
+
+  /** The kinds of things the apps of the tenant list for other apps (`[[resource_provider]]`). */
+  async resourceProviders(): Promise<ResourceProviderInfo[]> {
+    return this.bridge.call<ResourceProviderInfo[]>('providers.list', {})
+  }
+
+  /** What a provider lists, with the rights of the person: `q` searches, `cursor` goes on from `next`. */
+  async listProvided(provider: string, kind: string, opts: { q?: string; limit?: number; cursor?: string } = {}): Promise<{ items: ProvidedResource[]; next: string | null }> {
+    return this.bridge.call('providers.items', { provider, kind, ...opts })
+  }
+
+  /** What the provider says about one thing (`resource.describe`). */
+  async describeProvided(ref: ResourceRef): Promise<ProvidedResource & Record<string, unknown>> {
+    return this.bridge.call('providers.describe', { ...ref })
+  }
+
+  /** How to open one thing (`resource.open`): a route inside the app or an address. */
+  async openProvided(ref: ResourceRef): Promise<{ route?: string; url?: string; provider?: string }> {
+    return this.bridge.call('providers.open', { ...ref })
+  }
+
+  /** Says which provided things an item of this app uses (the whole list: what is not in it is dropped). */
+  async setRefs(item: string, refs: ResourceRef[]): Promise<void> {
+    await this.bridge.call('refs.set', { id: item, refs })
+  }
+
+  /** The things an item uses. */
+  async refsOf(item: string): Promise<ResourceRef[]> {
+    return this.bridge.call<ResourceRef[]>('refs.get', { id: item })
+  }
+
+  /** «Where is it used»: the items that use a provided thing and that the person sees. */
+  async usedBy(ref: ResourceRef): Promise<ResourceUse[]> {
+    return this.bridge.call<ResourceUse[]>('providers.used_by', { ...ref })
+  }
+
+  /** Opens the picker of the host over the things the apps list; `null` when the person cancels. */
+  async pickResource(opts: PickResourceOptions = {}): Promise<ProvidedResource | null> {
+    return this.bridge.call<ProvidedResource | null>('resource.pick', { ...opts })
   }
 
   toast(text: string, error = false) {

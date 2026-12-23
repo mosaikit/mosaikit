@@ -71,7 +71,7 @@ const KEY_COLS: &str = "id, name, prefix, webhook_url, created_at, last_used_at,
 
 pub async fn list_keys(k: &Kernel, c: &Caller) -> Result<Vec<KeyInfo>> {
     manager(c)?;
-    let rows = mosaikit_db::query(&format!(
+    let rows = mosaikit_db::query(format!(
         "select {KEY_COLS} from core.feed_keys where tenant_id = $1 order by created_at"
     ))
     .bind(c.tenant.tenant_id)
@@ -124,7 +124,7 @@ pub async fn create_key(
         json!({ "name": name }),
     )
     .await;
-    let row = mosaikit_db::query(&format!("select {KEY_COLS} from core.feed_keys where id = $1"))
+    let row = mosaikit_db::query(format!("select {KEY_COLS} from core.feed_keys where id = $1"))
         .bind(id)
         .fetch_one(&k.db)
         .await?;
@@ -376,7 +376,7 @@ async fn anonymous_of(k: &Kernel, tenant: Uuid) -> Result<Option<Caller>> {
 
 /// An item of the feed, as DCAT-style JSON: the identity and dates of the item, its public sheet and its filter values.
 /// `None` when the item is not (any more) visible to a visitor.
-async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>> {
+pub async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>> {
     if acl::require_level(k, anon, rid, Level::Read).await.is_err() {
         return Ok(None);
     }

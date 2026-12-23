@@ -43,6 +43,8 @@ const TENANT_INFO_SQL: &str = "
 pub struct LoginTenant {
     pub slug: String,
     pub name: String,
+    /// self registration: `off`, `request` or `open` (the sign-in page offers «Create an account»)
+    pub registration: String,
     /// sign-in method: "local" (username and password) or "oidc" (the identity provider of the tenant)
     pub auth: &'static str,
     /// text of the button of the identity provider ("" for the default one)
@@ -137,6 +139,15 @@ async fn all_login_tenants(k: &Kernel) -> Result<Vec<LoginTenant>> {
                 |key: &str| v.get(key).and_then(serde_json::Value::as_str).unwrap_or_default().to_string();
             LoginTenant {
                 slug: r.get(0),
+                registration: if own
+                    .get("registration")
+                    .and_then(serde_json::Value::as_str)
+                    .is_some_and(|m| m != "off")
+                {
+                    own["registration"].as_str().unwrap_or("off").to_string()
+                } else {
+                    "off".into()
+                },
                 name: text("identity.name"),
                 auth: if button.is_some() { "oidc" } else { "local" },
                 button: button.cloned().unwrap_or_default(),

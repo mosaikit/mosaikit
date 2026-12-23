@@ -279,6 +279,33 @@ Fields the plugin adds to the **metadata sheet** of its items (kernel 1.7; needs
 
 A `required` field has to be filled before the item is published (the kernel refuses with `metadata_incomplete`, at the request and again at the approval). The sheet is read and written with `GET` / `PUT /api/t/<tenant>/resources/<id>/metadata`. A visitor reads the **public version**: a copy taken when the item is published or a change of it is approved, so a draft is not exposed. While the tenant reviews publications of that kind, a change of the sheet of a public item waits for a reviewer like any other change; otherwise it is public at once, as a new version.
 
+## `[[resource_provider]]`
+
+An app lists, for other apps, things that are not resources of the platform: layers of a map server, records of a registry. One
+table per kind:
+
+```toml
+[[resource_provider]]
+kind  = "layer"      # identifier, unique in the app
+label = "Layers"     # what the picker shows
+icon  = "map"        # optional
+```
+
+The logic answers three commands, always run as the person who asks (a scheduled run and the ticket of a run keep the rights of
+their owner, and no more):
+
+| Command | Arguments | Answer |
+|---|---|---|
+| `resource.list` | `{ kind, q, limit, cursor }` | `{ items: [{ id, title, subtitle?, icon?, updated_at? }], next? }`: at most `limit` (200), only what the person may see |
+| `resource.describe` | `{ kind, id }` | `{ title, subtitle?, description?, icon?, updated_at?, bbox?, attrs? }` |
+| `resource.open` | `{ kind, id }` | `{ route }` (a place inside the app) or `{ url }` (`http` or `https`) |
+
+A **reference** is `{ provider, kind, id }`; `provider` is the id of the app. The page of an app uses `msk.resourceProviders()`,
+`msk.listProvided`, `msk.describeProvided`, `msk.openProvided` and the picker `msk.pickResource({ provider?, kind?, title? })`.
+An app that keeps a reference says so with `msk.setRefs(itemId, refs)` (the whole list: it needs the write level on the item);
+`msk.usedBy(ref)` answers «where is it used»: only the items the person sees, never their number otherwise. The platform stores
+the references in an index and drops those of an item that is deleted.
+
 ## `[[public_commands]]`
 
 Commands of the logic that **any holder of a public link** may run, read only, on the shared item. **Sensitive**: the
