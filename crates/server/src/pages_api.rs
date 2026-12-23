@@ -32,7 +32,7 @@ async fn login_page(
     Query(q): Query<HashMap<String, String>>,
     ClientIp(ip): ClientIp,
 ) -> ApiResult<Json<Value>> {
-    if let Err(wait) = crate::visitors::admit(&ip, s.k.cfg.visitor_rate_per_minute) {
+    if let Err(wait) = s.visitors.admit(&ip, s.k.cfg.visitor_rate_per_minute) {
         return Err(mosaikit_kernel::Error::new(
             mosaikit_kernel::Kind::TooMany,
             format!("too many requests: try again in {wait} seconds"),
