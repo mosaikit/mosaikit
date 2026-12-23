@@ -18,6 +18,7 @@ mod oauth_mcp_api;
 mod oidc_api;
 mod ops_api;
 mod pages;
+mod pages_api;
 mod people_api;
 mod plugins_api;
 mod providers_api;
@@ -188,7 +189,8 @@ pub fn app_router(k: Arc<Kernel>) -> Router {
         .merge(schedule_api::router())
         .merge(comments_api::router())
         .merge(seo::router())
-        .merge(providers_api::router());
+        .merge(providers_api::router())
+        .merge(pages_api::router());
     // the routes of the developer profile exist only while it is on: a normal server has none of them
     if state.k.cfg.developer_profile {
         r = r.merge(dev_api::router());

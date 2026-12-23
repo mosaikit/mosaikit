@@ -28,6 +28,7 @@ in step).
 - Every public item has a page for search engines (`/t/<tenant>/i/<id>`, with canonical address, Open Graph and JSON-LD) and every tenant a sitemap and a robots.txt; `/t/<tenant>` leads to its Home.
 - A tenant can let people create an account from the sign-in page: by request (a Tenant Manager approves) or open, with an optional list of email domains and the address confirmed first.
 - An app can list things of its own for other apps (`[[resource_provider]]`): a picker, references on items and «where is it used».
+- A Tenant Manager composes the sign-in page and the Home with blocks (heading, text, button, cards), per language, with a draft, a preview and a publication, and chooses a background; no free HTML or CSS.
 - Visitors are limited per address (`visitor_rate_per_minute`, default 300) and the catalog of the Home is cached (ETag, `Cache-Control`).
 
 ### Branding

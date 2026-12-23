@@ -57,6 +57,7 @@ pub mod secret;
 pub mod seed;
 pub mod svg;
 pub mod tenancy;
+pub mod tenant_pages;
 pub mod testing;
 pub mod totp;
 pub mod transfer;

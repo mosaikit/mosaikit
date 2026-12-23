@@ -27,6 +27,7 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - Ogni elemento pubblico ha una pagina per i motori di ricerca (`/t/<organizzazione>/i/<id>`, con indirizzo canonico, Open Graph e JSON-LD) e ogni organizzazione una sitemap e un robots.txt; `/t/<organizzazione>` porta alla sua Home.
 - Un'organizzazione può far creare un account dalla pagina di accesso: su richiesta (un Gestore approva) oppure aperta, con un elenco facoltativo di domini email e l'indirizzo confermato prima.
 - Un'app può elencare cose sue per altre app (`[[resource_provider]]`): un selettore, riferimenti sugli elementi e «dove è usato».
+- Un Gestore compone la pagina di accesso e la Home con dei blocchi (titolo, testo, pulsante, schede), per lingua, con bozza, anteprima e pubblicazione, e sceglie uno sfondo; niente HTML o CSS libero.
 - I visitatori hanno un limite per indirizzo (`visitor_rate_per_minute`, 300 di default) e il catalogo della Home è in cache (ETag, `Cache-Control`).
 
 ### Marchio

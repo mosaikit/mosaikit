@@ -24,6 +24,7 @@ import ItemDetails from './ItemDetails.tsx'
 import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { to } from './router.ts'
+import { TenantPage } from './PageBlocks.tsx'
 
 const enc = encodeURIComponent
 const OPEN_KEY = 'msk_catalog_filters'
@@ -471,6 +472,9 @@ function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: stri
           </>
         }
       />
+      <div className="mt-4 empty:hidden">
+        <TenantPage slug={slug} page="home" />
+      </div>
     </div>
   )
 }
