@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.7.3
+
+### Product
+
+- A product with a landing page: the shell served at `/app/` talks to the API at the root (it used the address of the page, so the sign-in page showed «No organization available»).
+
 ## 1.7.2
 
 ### Public Home

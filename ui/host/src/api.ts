@@ -3,9 +3,10 @@
 
 /**
  * Base path of the app (e.g. "/mosaikit", "" at the root), taken from the page:
- * the UI is served from `<base>/` and navigates with the hash only.
+ * the UI is served from `<base>/` and navigates with the hash only. The `<base href>` of the page wins: the shell
+ * served at `/app/` (product with a landing page) still talks to the API at the root.
  */
-export const BASE = window.location.pathname.replace(/\/[^/]*$/, '')
+export const BASE = new URL(document.baseURI).pathname.replace(/\/[^/]*$/, '')
 
 /** URL of an absolute path of the app (`/api/...`) under the base path. */
 export function appUrl(path: string): string {
