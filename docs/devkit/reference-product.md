@@ -60,6 +60,10 @@ icon = "icon.ico"                     # a real .ico (16 to 256 px): the desktop 
 landing = "landing/index.html"        # optional: the page of the product at "/" when there are two or more organizations
 tenant_directory = "opt_in"           # who the sign-in page lists: "all" (default), "opt_in" or "none"
 
+[pages]                               # optional: the default sign-in page and Home of a tenant that composed none
+login = "pages/login.json"            # { "options": {...}, "blocks": [...] }, as the pages of Tenant settings; pages/login.it.json is the Italian variant
+home = "pages/home.json"
+
 [colors]
 accent = "#0b6e4f"                    # buttons, links, focus
 bg = "#f6f8f7"                        # page
@@ -80,6 +84,7 @@ fg = "#16231e"                        # text
   `tenant_directory` decides who is listed: `all` (every organization, the default), `opt_in` (only those whose Tenant Manager turned on
   *List this organization in the directory*) or `none`. An unlisted organization is found by typing its exact name or slug
   (`GET /api/auth/tenants/find?q=`, 30 tries per minute per address), so the list cannot be walked. With one organization, or none, the list is always shown.
+- **Default pages**: `[pages]` gives a new organization a sign-in page and a Home built from blocks (heading, text, button, cards, divider, spacer; the same file the editor of Tenant settings › Identity and appearance › Pages produces: `{ "options": { "background": "soft" }, "blocks": [ { "type": "heading", "text": "Welcome", "level": 1 } ] }`). The files are checked at start (a wrong block or address stops the start and names the file). A variant `pages/<name>.<lang>.json` is shown to people of that language. A Tenant Manager who publishes a page of their own replaces the default.
 - **Fonts**: `[fonts]` with `display` (headings) and `mono` (code and figures), each a `.woff2` file of `branding/` of at most 1 MB. The platform serves them itself (`/brand/font/display`, same origin, no outside request) and applies them to the shell, the sign-in page and the Home. A missing, oversized or non-woff2 file stops the start with a message.
 - **Map**: `[map]` with `tiles` (an address with `{z}`, `{x}`, `{y}`, and `{s}` for a subdomain), `attribution` (the credit shown on the map) and `max_zoom` (default 18). Without it the map where an area is drawn uses OpenStreetMap (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`). The origin of the tile server is allowed in the content-security policy of the shell (images); a product with an own tile server sets it here. The map needs the network: a product for a closed network points `tiles` at its own server.
 - **Theme (light and dark)**: `[theme]` with a `name` and the tables `[theme.light]` and `[theme.dark]`: the variables of the themes of the shell, written with or without the `--` (`background`, `foreground`, `primary`, `primary-foreground`, `band`, `band-foreground`, ... the list of the theme editor), colours only. `background`, `foreground`, `primary`, `primary-foreground`, `band` and `band-foreground` are required in both. The contrast of the pairs that must read is checked at start, as the theme editor does (WCAG AA, 4.5:1): a palette that fails stops the start and names the pair. The theme is kept as the platform theme `brand`, replaced at every start (a new release updates it), and it is the theme of the platform until the Administrator chooses another. `[colors]` is not used by the shell: it only sets the legacy variables of the sign-in page.

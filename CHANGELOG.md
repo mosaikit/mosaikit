@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.8.0
+
+### Product
+
+- A product can bring default pages for the sign-in page and the Home: `[pages]` in `brand.toml` (`login`, `home`, files `pages/<name>.json`, language variants `pages/<name>.<lang>.json`). They are used while a tenant has published no page of its own.
+
 ## 1.7.3
 
 ### Product

@@ -133,7 +133,8 @@ async fn row(
     Ok(r.map(|r| (r.get::<Option<Value>, _>(0), r.get::<Option<Value>, _>(1))).unwrap_or((None, None)))
 }
 
-/// The published page of `lang`, else the one for every language; `None` when the tenant did not compose it.
+/// The published page of `lang`, else the one for every language; else the default of the product (`[pages]` of
+/// `brand.toml`, for `lang`, else for every language); `None` when there is none.
 pub async fn published(k: &Kernel, tenant: uuid::Uuid, page: &str, lang: &str) -> Result<Option<Value>> {
     check_page(page)?;
     let lang = check_lang(lang).unwrap_or_default();
@@ -142,7 +143,8 @@ pub async fn published(k: &Kernel, tenant: uuid::Uuid, page: &str, lang: &str) -
             return Ok(Some(p));
         }
     }
-    Ok(None)
+    let defaults = k.brand.page_defaults.get(page);
+    Ok(defaults.and_then(|m| m.get(&lang).or_else(|| m.get(""))).cloned())
 }
 
 /// What the editor shows: the draft and the published version of one language, and the languages that have something.
