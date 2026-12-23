@@ -344,7 +344,37 @@ async fn ask(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid, hoo
     });
     let mut notes = crate::host::Deferred::default();
     let (out, _tx) = crate::host::run(k, c, &p, tx, msg, crate::host::FUEL_HOOK, 0, &mut notes).await?;
-    Ok(out)
+    Ok(unwrap_values(out))
+}
+
+/// The Rust SDK wraps the answer of a hook as `{ "values": V }`: the answer is `V` itself, as the hooks
+/// `can_publish` and `describe_publication` define it. A bare answer is left as it is.
+fn unwrap_values(out: Value) -> Value {
+    match out {
+        Value::Object(mut m) if m.len() == 1 && m.get("values").is_some_and(Value::is_object) => {
+            m.remove("values").unwrap_or(Value::Null)
+        }
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unwrap_values;
+    use serde_json::json;
+
+    #[test]
+    fn the_sdk_wrapper_of_a_hook_answer_is_removed() {
+        assert_eq!(
+            unwrap_values(json!({"values": {"ok": false, "issues": ["x"]}})),
+            json!({"ok": false, "issues": ["x"]})
+        );
+        assert_eq!(
+            unwrap_values(json!({"ok": false, "issues": ["x"]})),
+            json!({"ok": false, "issues": ["x"]})
+        );
+        assert_eq!(unwrap_values(json!(null)), json!(null));
+    }
 }
 
 /// The issues the plugin finds that keep an item from being published (none: it may).
