@@ -109,6 +109,15 @@ pub struct Brand {
     /// content-security policy of the shell (images).
     #[serde(default)]
     pub map: Option<BrandMap>,
+    /// Default pages of the product for a tenant that composed none: `login` (sign-in page) and `home`, each a file
+    /// `pages/<name>.json` of the brand folder with the `{ options, blocks }` of the pages of a tenant (checked when
+    /// the brand is loaded). A file `pages/<name>.<lang>.json` is the page for that language. A page the tenant
+    /// publishes replaces the default.
+    #[serde(default)]
+    pub pages: BTreeMap<String, String>,
+    /// The default pages, cleaned: page -> language (`""` for every language) -> `{ options, blocks }`.
+    #[serde(skip)]
+    pub page_defaults: BTreeMap<String, BTreeMap<String, serde_json::Value>>,
     #[serde(skip)]
     pub dir: Option<PathBuf>,
 }
@@ -247,6 +256,54 @@ fn safe_file(name: &str) -> bool {
     !name.is_empty() && !name.contains(['/', '\\']) && !name.starts_with('.') && name.len() < 128
 }
 
+/// The default pages of `[pages]`: the file of each page and its `<name>.<lang>.json` variants, cleaned as the pages of a tenant.
+fn load_pages(
+    dir: &Path,
+    pages: &BTreeMap<String, String>,
+) -> Result<BTreeMap<String, BTreeMap<String, serde_json::Value>>> {
+    let mut out = BTreeMap::new();
+    for (page, file) in pages {
+        let stem = file.strip_prefix("pages/").and_then(|f| f.strip_suffix(".json"));
+        let ok = matches!(page.as_str(), "login" | "home")
+            && stem.is_some_and(|n| !n.contains('/') && !n.contains('.') && safe_file(n))
+            && dir.join(file).is_file();
+        if !ok {
+            return Err(Error::bad(format!(
+                "brand.toml: [pages] {page} = \"{file}\": the page is login or home and the file is pages/<name>.json of {}",
+                dir.display()
+            )));
+        }
+        let stem = stem.unwrap_or_default();
+        let mut langs = BTreeMap::new();
+        let read = |path: &Path| -> Result<serde_json::Value> {
+            let text = std::fs::read_to_string(path)
+                .map_err(|e| Error::bad(format!("brand.toml: {}: {e}", path.display())))?;
+            let v: serde_json::Value = serde_json::from_str(&text)
+                .map_err(|e| Error::bad(format!("brand.toml: {}: {e}", path.display())))?;
+            crate::tenant_pages::clean(page, &v)
+                .map_err(|e| Error::bad(format!("brand.toml: {}: {}", path.display(), e.message)))
+        };
+        langs.insert(String::new(), read(&dir.join(file))?);
+        if let Ok(entries) = std::fs::read_dir(dir.join("pages")) {
+            for e in entries.flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                let Some(lang) = name.strip_prefix(&format!("{stem}.")).and_then(|r| r.strip_suffix(".json"))
+                else {
+                    continue;
+                };
+                if !lang.is_empty()
+                    && lang.len() <= 8
+                    && lang.bytes().all(|c| c.is_ascii_lowercase() || c == b'-')
+                {
+                    langs.insert(lang.to_string(), read(&e.path())?);
+                }
+            }
+        }
+        out.insert(page.clone(), langs);
+    }
+    Ok(out)
+}
+
 impl Brand {
     /// Reads `<dir>/brand.toml` and checks colours and files.
     pub fn load(dir: &Path) -> Result<Brand> {
@@ -309,6 +366,7 @@ impl Brand {
                 return Err(Error::bad(format!("brand.toml: landing {l} not found in {}", dir.display())));
             }
         }
+        b.page_defaults = load_pages(dir, &b.pages)?;
         b.dir = Some(dir.to_path_buf());
         Ok(b)
     }
@@ -411,6 +469,37 @@ impl Brand {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_pages_are_loaded_cleaned_and_checked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("pages")).unwrap();
+        let page =
+            r#"{"options":{"background":"soft"},"blocks":[{"type":"heading","text":"Welcome","level":1}]}"#;
+        std::fs::write(dir.path().join("pages/home.json"), page).unwrap();
+        std::fs::write(dir.path().join("pages/home.it.json"), page.replace("Welcome", "Benvenuti")).unwrap();
+        std::fs::write(dir.path().join("brand.toml"), "[pages]\nhome = \"pages/home.json\"\n").unwrap();
+        let b = Brand::load(dir.path()).unwrap();
+        let home = &b.page_defaults["home"];
+        assert_eq!(home[""]["blocks"][0]["text"], "Welcome");
+        assert_eq!(home[""]["blocks"][0]["align"], "left", "the page is cleaned");
+        assert_eq!(home["it"]["blocks"][0]["text"], "Benvenuti");
+        assert!(!b.page_defaults.contains_key("login"));
+
+        for (toml, file) in [
+            ("[pages]\nhome = \"../x.json\"\n", None),
+            ("[pages]\nhome = \"pages/missing.json\"\n", None),
+            ("[pages]\nother = \"pages/home.json\"\n", None),
+            ("[pages]\nhome = \"pages/home.json\"\n", Some(r#"{"blocks":[{"type":"script"}]}"#)),
+            ("[pages]\nhome = \"pages/home.json\"\n", Some("not json")),
+        ] {
+            if let Some(f) = file {
+                std::fs::write(dir.path().join("pages/home.json"), f).unwrap();
+            }
+            std::fs::write(dir.path().join("brand.toml"), toml).unwrap();
+            assert!(Brand::load(dir.path()).is_err(), "{toml}");
+        }
+    }
 
     #[test]
     fn validated_colours_and_css() {

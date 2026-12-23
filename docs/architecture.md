@@ -825,7 +825,9 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   never free HTML or CSS, an address must be `https://`, `mailto:` or `#/…`, and the checks run on the server. A Tenant Manager saves a
   **draft** per language (`""` is the page for every language), previews it and **publishes** it; the sign-in page is read without
   signing in (`GET /api/auth/tenants/<slug>/page/login?lang=`, counted against the visitor limit) and the Home with
-  `GET /api/t/<tenant>/page/home?lang=`. The language of the person is tried first, then the page for every language.
+  `GET /api/t/<tenant>/page/home?lang=`. The language of the person is tried first, then the page for every language, then the **default of the product**: `[pages]` of
+  `brand.toml` names `pages/login.json` and `pages/home.json` (same `{ options, blocks }`, checked at start with the same rules), and
+  `pages/<name>.<lang>.json` is the variant of a language. A page the tenant publishes replaces the default.
 
 ## 6. KPIs
 

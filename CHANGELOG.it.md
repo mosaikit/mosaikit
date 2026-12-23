@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.8.0
+
+### Prodotto
+
+- Un prodotto può portare pagine di default per la pagina di accesso e la Home: `[pages]` in `brand.toml` (`login`, `home`, file `pages/<nome>.json`, varianti di lingua `pages/<nome>.<lingua>.json`). Valgono finché un tenant non ha pubblicato una pagina propria.
+
 ## 1.7.3
 
 ### Prodotto
