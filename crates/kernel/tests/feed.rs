@@ -253,4 +253,16 @@ async fn a_folder_is_published_with_its_subfolders_or_for_its_own_level_only() {
     public_home::publish_scoped(&t, &anna, top.id, Scope::Tree).await.unwrap();
     let all = ids(&t, tenant).await;
     assert!(all.contains(&b.id) && all.contains(&d.id));
+
+    // a folder with an index.html is a site, not a collection; one without it is not
+    let site = files::mkdir(&t, &anna, FILES, None, "Site").await.unwrap();
+    let index =
+        files::upload(&t, &anna, FILES, Some(site.id), "Index.HTML", b"<h1>x</h1>", false).await.unwrap();
+    files::upload(&t, &anna, FILES, Some(site.id), "style.css", b"h1{}", false).await.unwrap();
+    public_home::publish_scoped(&t, &anna, site.id, Scope::Tree).await.unwrap();
+    let visitor = mosaikit_kernel::tenancy::anonymous(&t, "alfa").await.unwrap();
+    let item = feed::item(&t, &visitor, site.id).await.unwrap().unwrap();
+    assert_eq!(item["site"]["index"], serde_json::json!(index.id));
+    let item = feed::item(&t, &visitor, top.id).await.unwrap().unwrap();
+    assert!(item["site"].is_null(), "a collection has no index page");
 }

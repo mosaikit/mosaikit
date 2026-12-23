@@ -5,6 +5,13 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.7.1
+
+### Public Home
+
+- A folder with an `index.html` is shown as a website: the public feed item carries `site.index` (the page to open) and the details panel says so and how to publish it (a public link of the folder).
+- The count of visitor requests is kept per running app, not per process.
+
 ## 1.7.0
 
 ### Public Home

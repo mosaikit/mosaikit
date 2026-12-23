@@ -43,6 +43,8 @@ test.describe.serial('Public folder', () => {
     expect((await call('GET', `api/t/alfa/resources/${f.id}/public`)).json.scope).toBe('level')
     // a file that lands in the published folder says so
     const later = await call('POST', `${files}/upload?parent=${f.id}&name=later.txt`, 'later', true)
+    // a folder with an index.html is a website: the panel says so
+    expect((await call('POST', `${files}/upload?parent=${f.id}&name=index.html`, '<h1>hi</h1>', true)).status).toBe(200)
     expect(later.json.becomes_public).toBe(true)
 
     // a visitor: sees the folder, its files, downloads one and the ZIP
@@ -57,6 +59,7 @@ test.describe.serial('Public folder', () => {
     await expect(panel.getByTestId('details-folder')).toBeVisible()
     await expect(panel.getByTestId('details-folder-entry').filter({ hasText: 'hello.txt' })).toHaveCount(1)
     await expect(panel.getByTestId('details-folder-entry').filter({ hasText: 'later.txt' })).toHaveCount(1)
+    await expect(panel.getByTestId('details-site')).toBeVisible()
     const zip = await v.request.get((await panel.getByTestId('details-zip').getAttribute('href')) as string)
     expect(zip.status()).toBe(200)
     expect((await zip.body()).subarray(0, 2).toString()).toBe('PK')

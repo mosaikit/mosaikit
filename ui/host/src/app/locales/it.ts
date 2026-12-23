@@ -2588,4 +2588,5 @@ export const IT: Record<string, string> = {
   'Label': 'Etichetta',
   'Address (https://, mailto: or #/…)': 'Indirizzo (https://, mailto: o #/…)',
   'Add a card': 'Aggiungi una scheda',
+  'This folder is a website: it has an index.html. Share it with a public link to publish it as a site.': 'Questa cartella è un sito web: contiene un index.html. Condividila con un link pubblico per pubblicarla come sito.',
 }

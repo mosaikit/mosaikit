@@ -29,6 +29,8 @@ function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) 
   const q = useApi<{ entries: FolderEntry[] }>(['folder-content', slug, item.id], `/${base}?parent=${enc(item.id)}`)
   const entries = q.data?.entries ?? []
   if (q.isLoading || q.error || !entries.length) return null
+  // a folder with an index.html is a website, not a collection: its pages are served from a public link of the folder
+  const isSite = entries.some((e) => !e.is_dir && e.name.toLowerCase() === 'index.html')
   return (
     <div className="grid gap-1" data-testid="details-folder">
       <div className="flex items-center gap-2">
@@ -37,6 +39,11 @@ function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) 
           {t('Download as ZIP')}
         </a>
       </div>
+      {isSite && (
+        <p className="rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground" data-testid="details-site">
+          {t('This folder is a website: it has an index.html. Share it with a public link to publish it as a site.')}
+        </p>
+      )}
       <ul className="grid gap-0.5 text-sm">
         {entries.map((e) => (
           <li key={e.id} className="flex items-center gap-2" data-testid="details-folder-entry">
