@@ -290,7 +290,9 @@ const familyOf = (route: string): Family | null => {
 /** Waits until the page of the route is drawn (header shown, no spinner), in the host and, for an app, in its iframe. */
 async function settled(page: Page, expectSection: string | null, first: boolean): Promise<Frame | null> {
   await page.locator('#main h1, #main iframe.plugin-frame').first().waitFor()
-  const handle = await page.locator('#main iframe.plugin-frame').elementHandle({ timeout: 500 }).catch(() => null)
+  // a page of the settings of a tenant shows an app inside a card, under the header of the host: the host header is the one to judge
+  const inSettings = /#\/t\/[^/]+\/settings\//.test(page.url())
+  const handle = inSettings ? null : await page.locator('#main iframe.plugin-frame').elementHandle({ timeout: 500 }).catch(() => null)
   let frame: Frame | null = null
   if (handle) {
     frame = await handle.contentFrame()
