@@ -284,14 +284,14 @@ pub(super) async fn create_member_in(
     .bind(tenant)
     .bind(id)
     .bind(role.as_str())
-    .bind(actor)
+    .bind((!actor.is_nil()).then_some(actor))
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
     events::record(
         k,
         Some(tenant),
-        Some(actor),
+        (!actor.is_nil()).then_some(actor),
         None,
         None,
         "member.create",

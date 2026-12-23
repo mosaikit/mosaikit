@@ -1,5 +1,5 @@
 // Navigation with the hash: it works under a base path too.
-//   sign-in:        #/  ·  #/login/<tenant>  ·  #/admin  ·  #/reset/<token> (a new password, from a link)
+//   sign-in:        #/  ·  #/login/<tenant>  ·  #/admin  ·  #/reset/<token> (a new password, from a link)  ·  #/register/<token> (confirm the address of a new account)
 //   administrator:  #/admin  ·  #/admin/tenants[/<id>[/<tab>]]  ·  #/admin/people  ·  #/admin/person/<id>[/<tab>]  ·
 //                   #/admin/plugins[/<filter>]  ·  #/admin/plugin/<id>[/<tab>]  ·  #/admin/system[/<section>]  ·  #/admin/account[/<section>]  ·
 //                   #/admin/monitoring[/<section>]  ·  #/admin/notifications  ·  #/admin/log
@@ -21,6 +21,7 @@ export type Route =
   | { area: 'tenant'; tenant: string; page: TenantPage | 'plugin' | 'person' | 'group' | 'item'; id?: string; section?: string }
   | { area: 'login'; door: 'tenant' | 'admin'; tenant?: string }
   | { area: 'reset'; token: string }
+  | { area: 'register'; token: string }
 
 const ADMIN_PAGES: AdminPage[] = ['tenants', 'people', 'plugins', 'monitoring', 'system', 'account', 'notifications', 'log']
 const TENANT_PAGES: TenantPage[] = ['overview', 'manage', 'plugins', 'shares', 'usage', 'settings', 'account', 'notifications', 'requests', 'reviews', 'trash', 'log', 'schedules']
@@ -48,6 +49,7 @@ export function parse(hash: string): Route {
   }
   if (p[0] === 'login') return { area: 'login', door: 'tenant', tenant: p[1] }
   if (p[0] === 'reset' && p[1]) return { area: 'reset', token: p[1] }
+  if (p[0] === 'register' && p[1]) return { area: 'register', token: p[1] }
   return { area: 'login', door: 'tenant' }
 }
 
@@ -81,6 +83,7 @@ export function href(r: Route): string {
     return to.tenant(r.tenant, r.page, r.section)
   }
   if (r.area === 'reset') return `#/reset/${enc(r.token)}`
+  if (r.area === 'register') return `#/register/${enc(r.token)}`
   return r.door === 'admin' ? '#/admin' : r.tenant ? `#/login/${enc(r.tenant)}` : '#/'
 }
 
@@ -106,7 +109,7 @@ export function returnTarget(search: string, origin: string): string | null {
       return null
     }
   }
-  return /^#\/(?!\/)/.test(hash) && !/^#\/(login|reset)(\/|$)/.test(hash) ? hash : null
+  return /^#\/(?!\/)/.test(hash) && !/^#\/(login|reset|register)(\/|$)/.test(hash) ? hash : null
 }
 
 export function go(hash: string) {

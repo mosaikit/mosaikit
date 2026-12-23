@@ -3434,3 +3434,239 @@ async fn the_stop_does_not_wait_for_ever_for_an_open_event_stream() {
     assert!(at.elapsed() >= grace, "the stream was closed at once: this test no longer checks the deadline");
     drop(s);
 }
+
+#[tokio::test]
+async fn a_visitor_downloads_a_public_folder_as_a_zip_and_nothing_private() {
+    let a = App::new().await;
+    a.t.install("files").await;
+    let admin = a.admin().await;
+    let r = a
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/admin/tenants",
+            Some(json!({ "slug": "alfa", "name": "alfa", "manager_username": "gestore", "manager_email": "a@example.org", "manager_password": PASSWORD })),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let g = a.login("alfa", "gestore", PASSWORD).await;
+    let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
+    s["public_access_enabled"] = json!(true);
+    a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await;
+
+    let files = "/api/t/alfa/p/com.mosaikit.files/files";
+    let mut folder = Vec::new();
+    for name in ["Open", "Closed"] {
+        let f = a
+            .call(Some(&g), Method::POST, &format!("{files}/folder"), Some(json!({ "name": name })))
+            .await
+            .json();
+        let id = f["id"].as_str().unwrap().to_string();
+        a.raw(&g, &format!("{files}/upload?parent={id}&name=readme.txt"), b"hello".to_vec()).await;
+        folder.push(id);
+    }
+    // not published: a visitor gets nothing
+    let zip = |id: &str| format!("{files}/{id}/zip");
+    assert_ne!(a.call(None, Method::GET, &zip(&folder[0]), None).await.status, StatusCode::OK);
+    let r = a
+        .call(Some(&g), Method::PUT, &format!("/api/t/alfa/resources/{}/public?scope=level", folder[0]), None)
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let st = a
+        .call(Some(&g), Method::GET, &format!("/api/t/alfa/resources/{}/public", folder[0]), None)
+        .await
+        .json();
+    assert_eq!(st["scope"], "level");
+
+    let r = a.call(None, Method::GET, &zip(&folder[0]), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    assert_eq!(&r.body[..2], b"PK");
+    // the private folder stays closed
+    assert_ne!(a.call(None, Method::GET, &zip(&folder[1]), None).await.status, StatusCode::OK);
+
+    // what lands in a published folder says so: an upload, a move, a copy
+    let into =
+        a.raw(&g, &format!("{files}/upload?parent={}&name=later.txt", folder[0]), b"x".to_vec()).await.json();
+    assert_eq!(into["becomes_public"], true);
+    let alone = a.raw(&g, &format!("{files}/upload?name=alone.txt"), b"x".to_vec()).await.json();
+    assert!(alone.get("becomes_public").is_none());
+    let alone_id = alone["id"].as_str().unwrap();
+    let moved = a
+        .call(
+            Some(&g),
+            Method::POST,
+            &format!("{files}/{alone_id}/move"),
+            Some(json!({ "parent": folder[0] })),
+        )
+        .await
+        .json();
+    assert_eq!(moved["becomes_public"], true);
+    let copied = a
+        .call(
+            Some(&g),
+            Method::POST,
+            &format!("{files}/{alone_id}/copy"),
+            Some(json!({ "parent": folder[1] })),
+        )
+        .await
+        .json();
+    assert!(copied.get("becomes_public").is_none());
+}
+
+#[tokio::test]
+async fn a_public_item_has_a_page_for_search_engines_and_a_tenant_its_sitemap() {
+    let a = App::new().await;
+    a.t.install("files").await;
+    let admin = a.admin().await;
+    let r = a
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/admin/tenants",
+            Some(json!({ "slug": "alfa", "name": "Alfa <b>", "manager_username": "gestore", "manager_email": "a@example.org", "manager_password": PASSWORD })),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let g = a.login("alfa", "gestore", PASSWORD).await;
+    let files = "/api/t/alfa/p/com.mosaikit.files/files";
+    let open = a
+        .call(
+            Some(&g),
+            Method::POST,
+            &format!("{files}/folder"),
+            Some(json!({ "name": "Open <script> data" })),
+        )
+        .await
+        .json();
+    let open = open["id"].as_str().unwrap().to_string();
+    let closed = a
+        .call(Some(&g), Method::POST, &format!("{files}/folder"), Some(json!({ "name": "Closed" })))
+        .await
+        .json();
+    let closed = closed["id"].as_str().unwrap().to_string();
+
+    // public access off: nothing is revealed
+    for p in [format!("/t/alfa/i/{open}"), "/t/alfa/sitemap.xml".to_string()] {
+        assert_eq!(a.call(None, Method::GET, &p, None).await.status, StatusCode::NOT_FOUND, "{p}");
+    }
+    let robots = a.call(None, Method::GET, "/t/alfa/robots.txt", None).await.text();
+    assert!(robots.contains("Disallow: /"));
+
+    let mut s: Value = a.call(Some(&g), Method::GET, "/api/t/alfa/manage/settings", None).await.json();
+    s["public_access_enabled"] = json!(true);
+    a.call(Some(&g), Method::PUT, "/api/t/alfa/manage/settings", Some(s)).await;
+    let r = a.call(Some(&g), Method::PUT, &format!("/api/t/alfa/resources/{open}/public"), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+
+    let page = a.call(None, Method::GET, &format!("/t/alfa/i/{open}"), None).await;
+    assert_eq!(page.status, StatusCode::OK);
+    let html = page.text();
+    assert!(html.contains("rel=\"canonical\"") && html.contains(&format!("/t/alfa/i/{open}")));
+    assert!(html.contains("og:title") && html.contains("application/ld+json"));
+    // the title is escaped in the page and in the JSON-LD block
+    assert!(!html.contains("Open <script> data"), "{html}");
+    assert!(html.contains("Open &lt;script&gt; data"));
+    assert!(html.contains("Alfa &lt;b&gt;"));
+    // an item that is not public, or an address that is not an id, is a 404
+    assert_eq!(
+        a.call(None, Method::GET, &format!("/t/alfa/i/{closed}"), None).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(a.call(None, Method::GET, "/t/alfa/i/nope", None).await.status, StatusCode::NOT_FOUND);
+    assert_eq!(a.call(None, Method::GET, "/t/ghost/i/nope", None).await.status, StatusCode::NOT_FOUND);
+
+    let map = a.call(None, Method::GET, "/t/alfa/sitemap.xml", None).await.text();
+    assert!(map.contains(&format!("/t/alfa/i/{open}")) && !map.contains(&closed));
+    let robots = a.call(None, Method::GET, "/t/alfa/robots.txt", None).await.text();
+    assert!(robots.contains("Sitemap:") && robots.contains("Allow: /t/alfa/i/"));
+    // the address of the tenant leads to its Home
+    let r = a.call(None, Method::GET, "/t/alfa", None).await;
+    assert!(r.status.is_redirection(), "{}", r.status);
+}
+
+#[tokio::test]
+async fn references_to_what_an_app_lists_are_indexed_and_shown_only_to_who_sees_the_holder() {
+    let a = App::new().await;
+    a.t.install("files").await;
+    let g = a.t.tenant("alfa").await;
+    a.t.member(&g, "anna").await;
+    a.t.member(&g, "bruno").await;
+    let anna = a.login("alfa", "anna", PASSWORD).await;
+    let bruno = a.login("alfa", "bruno", PASSWORD).await;
+    let manifest = r#"
+id = "com.example.geo"
+name = "Geo"
+version = "1.0.0"
+[contribution]
+icon = "G"
+label = "Geo"
+[[resource_provider]]
+kind = "layer"
+label = "Layers"
+"#;
+    let files = std::collections::BTreeMap::from([("plugin.toml".to_string(), manifest.as_bytes().to_vec())]);
+    let pkg = mosaikit_mskp::pack(&files, Some(&mosaikit_kernel::testing::test_key())).unwrap();
+    a.t.install_package(&pkg).await.unwrap();
+    // a manifest with a provider of a bad kind is refused
+    let bad = manifest.replace("\"layer\"", "\"Bad Kind\"").replace("com.example.geo", "com.example.bad");
+    let bad_files = std::collections::BTreeMap::from([("plugin.toml".to_string(), bad.as_bytes().to_vec())]);
+    assert!(mosaikit_mskp::pack(&bad_files, Some(&mosaikit_kernel::testing::test_key())).is_err());
+
+    let listed = a.call(Some(&anna), Method::GET, "/api/t/alfa/providers", None).await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.text());
+    assert!(listed
+        .json()
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["provider"] == "com.example.geo" && p["kind"] == "layer"));
+
+    // Anna makes a folder (private) and says it uses the layer
+    let f = a
+        .call(
+            Some(&anna),
+            Method::POST,
+            "/api/t/alfa/p/com.mosaikit.files/files/folder",
+            Some(json!({ "name": "Map notes" })),
+        )
+        .await
+        .json();
+    let fid = f["id"].as_str().unwrap().to_string();
+    let put = |refs: Value| json!({ "refs": refs });
+    let r = a
+        .call(
+            Some(&anna),
+            Method::PUT,
+            &format!("/api/t/alfa/resources/{fid}/refs"),
+            Some(put(json!([{ "provider": "com.example.geo", "kind": "layer", "id": "roads" }, { "provider": "com.example.geo", "kind": "nope", "id": "x" }]))),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "an undeclared kind: {}", r.text());
+    let r = a
+        .call(
+            Some(&anna),
+            Method::PUT,
+            &format!("/api/t/alfa/resources/{fid}/refs"),
+            Some(put(json!([{ "provider": "com.example.geo", "kind": "layer", "id": "roads" }]))),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text());
+    let used_path = "/api/t/alfa/providers/com.example.geo/layer/used-by?id=roads";
+    let mine = a.call(Some(&anna), Method::GET, used_path, None).await.json();
+    assert_eq!(mine.as_array().unwrap().len(), 1);
+    assert_eq!(mine[0]["title"], "Map notes");
+    // Bruno does not see the folder: he does not see that the layer is used there
+    assert_eq!(a.call(Some(&bruno), Method::GET, used_path, None).await.json(), json!([]));
+    // and cannot change its references
+    let r = a
+        .call(Some(&bruno), Method::PUT, &format!("/api/t/alfa/resources/{fid}/refs"), Some(put(json!([]))))
+        .await;
+    assert!(r.status == StatusCode::FORBIDDEN || r.status == StatusCode::NOT_FOUND, "{}", r.status);
+    let back =
+        a.call(Some(&anna), Method::GET, &format!("/api/t/alfa/resources/{fid}/refs"), None).await.json();
+    assert_eq!(back, json!([{ "provider": "com.example.geo", "kind": "layer", "id": "roads" }]));
+    // the whole list is replaced
+    a.call(Some(&anna), Method::PUT, &format!("/api/t/alfa/resources/{fid}/refs"), Some(put(json!([]))))
+        .await;
+    assert_eq!(a.call(Some(&anna), Method::GET, used_path, None).await.json(), json!([]));
+}

@@ -20,11 +20,13 @@ mod ops_api;
 mod pages;
 mod people_api;
 mod plugins_api;
+mod providers_api;
 mod qa_api;
 mod quotas_api;
 mod realtime_api;
 mod run_api;
 mod schedule_api;
+mod seo;
 mod shell_api;
 mod ui;
 mod untrusted;
@@ -184,7 +186,9 @@ pub fn app_router(k: Arc<Kernel>) -> Router {
         .merge(run_api::router())
         .merge(realtime_api::router())
         .merge(schedule_api::router())
-        .merge(comments_api::router());
+        .merge(comments_api::router())
+        .merge(seo::router())
+        .merge(providers_api::router());
     // the routes of the developer profile exist only while it is on: a normal server has none of them
     if state.k.cfg.developer_profile {
         r = r.merge(dev_api::router());

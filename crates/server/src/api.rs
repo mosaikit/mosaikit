@@ -1446,6 +1446,14 @@ struct FolderReq {
     name: String,
 }
 
+/// Adds `becomes_public` to the answer of a file operation: the item landed in a published folder, so visitors see it.
+async fn with_public_flag(s: &AppState, mut v: Value, id: Uuid) -> Value {
+    if mosaikit_kernel::public_home::covered(&s.k, id).await {
+        v["becomes_public"] = json!(true);
+    }
+    v
+}
+
 async fn files_mkdir(
     State(s): State<AppState>,
     Tenant(c): Tenant,
@@ -1467,7 +1475,8 @@ async fn files_upload(
     let name = q.get("name").ok_or_else(|| bad("missing name"))?;
     let replace = q.get("replace").is_some_and(|v| v == "1" || v == "true");
     let plugin = files_target(&s, &p.plugin, &q, true)?;
-    Ok(Json(json!(files::upload(&s.k, &c, &plugin, opt_uuid(q.get("parent"))?, name, &body, replace).await?)))
+    let e = files::upload(&s.k, &c, &plugin, opt_uuid(q.get("parent"))?, name, &body, replace).await?;
+    Ok(Json(with_public_flag(&s, json!(e), e.id).await))
 }
 
 #[derive(Deserialize)]
@@ -1591,6 +1600,7 @@ fn attachment(name: &str, data: Vec<u8>) -> Response {
         h.insert(header::CONTENT_DISPOSITION, v);
     }
     h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     res
 }
 
@@ -1608,7 +1618,7 @@ async fn files_content(
 
 async fn files_zip(
     State(s): State<AppState>,
-    Tenant(c): Tenant,
+    MaybeTenant(c): MaybeTenant,
     Path(p): Path<PluginPath>,
 ) -> ApiResult<Response> {
     let (name, data) = files::zip_folder(&s.k, &c, &p.plugin, p.id()?).await?;
@@ -1640,7 +1650,8 @@ async fn files_move(
     Path(p): Path<PluginPath>,
     Json(r): Json<ParentReq>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(files::move_to(&s.k, &c, &p.plugin, p.id()?, r.parent).await?)))
+    let e = files::move_to(&s.k, &c, &p.plugin, p.id()?, r.parent).await?;
+    Ok(Json(with_public_flag(&s, json!(e), e.id).await))
 }
 
 async fn files_copy(
@@ -1649,7 +1660,8 @@ async fn files_copy(
     Path(p): Path<PluginPath>,
     Json(r): Json<ParentReq>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(files::copy_to(&s.k, &c, &p.plugin, p.id()?, r.parent).await?)))
+    let e = files::copy_to(&s.k, &c, &p.plugin, p.id()?, r.parent).await?;
+    Ok(Json(with_public_flag(&s, json!(e), e.id).await))
 }
 
 async fn files_delete(

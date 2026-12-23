@@ -249,6 +249,8 @@ export interface FileEntry {
   my_level: Level
   shared: boolean
   parent_id: string | null
+  /** answer of an upload, a move or a copy: the item landed in a published folder, so visitors can see it */
+  becomes_public?: boolean
 }
 
 export interface Listing {
@@ -682,6 +684,45 @@ export function isEvent(d: unknown): d is BridgeEvent {
 }
 
 /** A person or a group the share dialog can start with (`msk.share(id, { principals })`). `name` is a label only. */
+/** A reference to something an app lists for other apps (`[[resource_provider]]`): `provider` is the id of the app. */
+export interface ResourceRef {
+  provider: string
+  kind: string
+  id: string
+}
+
+/** A kind of thing an app lists (`msk.resourceProviders()`). */
+export interface ResourceProviderInfo {
+  provider: string
+  plugin: string
+  kind: string
+  label: string
+  icon: string | null
+}
+
+/** One thing of a provider, as the picker and the lists show it. */
+export interface ProvidedResource extends ResourceRef {
+  title: string
+  subtitle: string
+  icon: string
+  updated_at: string | null
+}
+
+/** What `msk.pickResource` asks the picker: a provider and kind to stay in (both absent: the person chooses among all). */
+export interface PickResourceOptions {
+  provider?: string
+  kind?: string
+  title?: string
+}
+
+/** Where an item that uses a provided thing is (only what the person sees). */
+export interface ResourceUse {
+  id: string
+  plugin: string
+  kind: string
+  title: string
+}
+
 export type SharePrincipal =
   | { type: 'user' | 'group'; id: string; name?: string }
   /** every member of the tenant (the built-in group «All members»): no `id` is needed (an empty one is ignored) */

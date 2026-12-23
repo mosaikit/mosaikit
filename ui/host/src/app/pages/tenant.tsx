@@ -7,10 +7,12 @@ import { toast } from 'sonner'
 import { Activity, Bell, Folder, Frame, Gauge, Grid2x2, KeyRound, KeySquare, Link2, Lock, Mail, MoreHorizontal, Palette, Plus, Share2, ShieldCheck, ShieldOff, Trash2, TrendingUp, Upload, UserRound, Users } from 'lucide-react'
 import { api, appUrl, fmtBytes, fmtDate } from '../../api.ts'
 import PluginFrame from '../../components/PluginFrame.tsx'
-import { UiContext, useUi, type PickedPrincipal, type PickOptions, type SharePre, type Ui } from '../../ui-context.ts'
+import { UiContext, useUi, type PickedPrincipal, type PickedResource, type PickOptions, type PickResourceRequest, type SharePre, type Ui } from '../../ui-context.ts'
 import ShareDialog from '../ShareDialog.tsx'
 import PrincipalPicker from '../PrincipalPicker.tsx'
+import ResourcePicker from '../ResourcePicker.tsx'
 import ReviewSettings from '../ReviewSettings.tsx'
+import Registration from '../Registration.tsx'
 import ServiceKeys from '../ServiceKeys.tsx'
 import CatalogHome from '../Catalog.tsx'
 import { SharedByMeSection } from './history.tsx'
@@ -332,6 +334,7 @@ export function PluginPage({ session, slug, id, at }: { session: Session; slug: 
   const reloads = useDevReload(session, slug)
   const [share, setShare] = useState<{ id: string; pre?: SharePre; done: () => void } | null>(null)
   const [pick, setPick] = useState<{ opts: PickOptions; done: (p: PickedPrincipal[]) => void } | null>(null)
+  const [pickRes, setPickRes] = useState<{ opts: PickResourceRequest; done: (r: PickedResource | null) => void } | null>(null)
   // the sharing asked by the plugin opens the dialog of the host, which knows the tenant
   const services = useMemo<Ui>(
     () => ({
@@ -350,6 +353,7 @@ export function PluginPage({ session, slug, id, at }: { session: Session; slug: 
         return new Promise<void>((done) => setShare({ id: rid, pre, done }))
       },
       pickPrincipals: (opts) => new Promise((done) => setPick({ opts: opts ?? {}, done })),
+      pickResource: (opts) => new Promise((done) => setPickRes({ opts: opts ?? {}, done })),
       open: (plugin, place) => {
         window.location.hash = `#/t/${slug}/p/${plugin}${place ? '/' + encodeURIComponent(place) : ''}`
       },
@@ -367,6 +371,14 @@ export function PluginPage({ session, slug, id, at }: { session: Session; slug: 
         {/* another place (a notification) opens the page again at that place */}
         <PluginFrame key={`${p.id}|${slug}|${at ?? ''}`} plugin={p} session={session} ctx={c} reloadKey={reloads[p.id] ?? 0} ui={ui} at={at} />
       </div>
+      <ResourcePicker
+        slug={slug}
+        request={pickRes?.opts ?? null}
+        onDone={(r) => {
+          pickRes?.done(r)
+          setPickRes(null)
+        }}
+      />
       <PrincipalPicker
         slug={slug}
         request={pick?.opts ?? null}
@@ -2018,6 +2030,7 @@ function Policy({ slug }: { slug: string }) {
         </Card>
       )}
       <ReviewSettings slug={slug} s={s} setV={setV} />
+      <Registration slug={slug} s={s} setV={setV} dirty={dirty} />
       {!dirty && s.public_access_enabled && <PublishedItems slug={slug} />}
       {!dirty && s.public_access_enabled && <ServiceKeys slug={slug} />}
       <SaveBar dirty={dirty} busy={save.isPending} onSave={() => v && save.mutate(v, { onSuccess: () => setV(null) })} onCancel={() => setV(null)} />

@@ -20,8 +20,18 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 - L'area si disegna su una mappa OpenStreetMap (un pulsante attiva il disegno; il rettangolo si può spostare e ridimensionare), nella scheda e come filtro della Home.
 - Un clic su una scheda della Home apre a destra un pannello di dettaglio, sopra la lista, con tutti i metadati e la mappa dell'area. Nell'intestazione ci sono le azioni: vai all'elemento, modifica i metadati, pubblica nella Home o rimuovi. Il menu a tre puntini delle schede non c'è più.
 
+### Cartelle, feed e traffico
+
+- Una cartella pubblicata è pubblica con le cartelle al suo interno o solo per il suo livello, e un file che vi arriva (caricamento, spostamento, copia) avvisa che diventa pubblico. Un visitatore vede i file di una cartella pubblica nel pannello dei dettagli, li scarica uno a uno o la cartella come ZIP.
+- Le chiavi di servizio (Impostazioni dell'organizzazione › Condivisione) danno a una macchina un feed del catalogo pubblico, con le modifiche e le lapidi, e un webhook firmato facoltativo; un'app può essere avvisata con il gancio `public_changed` (`[publication] on_change = true`).
+- Ogni elemento pubblico ha una pagina per i motori di ricerca (`/t/<organizzazione>/i/<id>`, con indirizzo canonico, Open Graph e JSON-LD) e ogni organizzazione una sitemap e un robots.txt; `/t/<organizzazione>` porta alla sua Home.
+- Un'organizzazione può far creare un account dalla pagina di accesso: su richiesta (un Gestore approva) oppure aperta, con un elenco facoltativo di domini email e l'indirizzo confermato prima.
+- Un'app può elencare cose sue per altre app (`[[resource_provider]]`): un selettore, riferimenti sugli elementi e «dove è usato».
+- I visitatori hanno un limite per indirizzo (`visitor_rate_per_minute`, 300 di default) e il catalogo della Home è in cache (ETag, `Cache-Control`).
+
 ### Marchio
 
+- Un prodotto può scegliere i tasselli della mappa dell'area (`[map]` in `brand.toml`: indirizzo, riconoscimento, zoom massimo).
 - Un prodotto può portare i propri caratteri (`[fonts]`, `.woff2` fino a 1 MB) e un tema di colori (`[theme]` con un set chiaro e uno scuro, con controllo del contrasto) in `branding/brand.toml`; il tema viene installato come tema di piattaforma.
 
 ## 1.6.0

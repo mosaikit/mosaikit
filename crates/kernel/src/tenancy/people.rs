@@ -378,7 +378,7 @@ pub async fn reset_link(k: &Kernel, by: By<'_>, user: Uuid) -> Result<ResetLink>
 
 /// A new single-use token for the account (the previous ones stop working): the address of the page and
 /// the end of its validity.
-async fn issue_token(k: &Kernel, user: Uuid, actor: Uuid) -> Result<(String, DateTime<Utc>)> {
+pub(super) async fn issue_token(k: &Kernel, user: Uuid, actor: Uuid) -> Result<(String, DateTime<Utc>)> {
     let token = random_token(32);
     let expires_at = Utc::now() + Duration::hours(RESET_HOURS);
     let mut tx = k.db.begin_app().await?;

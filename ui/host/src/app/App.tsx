@@ -23,7 +23,7 @@ import { AccountPage } from './pages/common.tsx'
 import { LogPage, TrashPage } from './pages/history.tsx'
 import { SchedulesPage } from './pages/schedules.tsx'
 import { MonitoringPage } from './pages/operations.tsx'
-import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAccessPage, RequestsPage, ResetPage } from './pages/people.tsx'
+import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAccessPage, RequestsPage, ResetPage, ConfirmPage } from './pages/people.tsx'
 import ReviewsPage from './Reviews.tsx'
 import { Manage, PluginPage, Shares, TenantHome, TenantOverview, TenantSettingsPage, Usage } from './pages/tenant.tsx'
 import { go, href, parse, to, useHash, type Route } from './router.ts'
@@ -37,7 +37,7 @@ const LAST_TENANT = 'msk_tenant'
 /** Where whoever signed in must be: the administrator in the platform, the others in one of their tenants;
  *  the old addresses lead to the new home. */
 function landing(s: Session, r: Route, hash: string): string | null {
-  if (r.area === 'reset') return null
+  if (r.area === 'reset' || r.area === 'register') return null
   // a visitor stays in the tenant that let them in; the sign-in page is open to them (the explicit address), a bare
   // address and the pages that need a person lead to the Home
   if (s.anonymous) {
@@ -218,6 +218,8 @@ export default function App() {
         {route.area === 'reset' ? (
           // the page of a link to choose a new password works with or without a session
           <ResetPage token={route.token} />
+        ) : route.area === 'register' ? (
+          <ConfirmPage token={route.token} />
         ) : s?.anonymous && target ? null /* a bare address of a visitor: on its way to the Home, no flash of the sign-in page */ : !s || (s.anonymous && (route.area === 'login' || route.area === 'admin')) ? (
           <Login door={route.area === 'login' ? route.door : route.area === 'admin' ? 'admin' : 'tenant'} tenant={route.area === 'login' ? route.tenant : undefined} />
         ) : !s.user.is_system_admin && s.memberships.length === 0 ? (

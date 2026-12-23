@@ -24,6 +24,23 @@ export interface PickedPrincipal {
   name: string
 }
 
+/** What a plugin asks the picker of the things the apps list (`msk.pickResource`). */
+export interface PickResourceRequest {
+  provider?: string
+  kind?: string
+  title?: string
+}
+
+export interface PickedResource {
+  provider: string
+  kind: string
+  id: string
+  title: string
+  subtitle: string
+  icon: string
+  updated_at: string | null
+}
+
 export interface ConfirmAction {
   title: string
   /** what the action does, one sentence */
@@ -43,6 +60,8 @@ export interface Ui {
   share: (resourceId: string, pre?: SharePre) => Promise<void>
   /** a picker of the people and groups of the tenant; empty when the person cancels */
   pickPrincipals: (opts?: PickOptions) => Promise<PickedPrincipal[]>
+  /** a picker of the things the apps list for other apps (`[[resource_provider]]`); `null` when the person cancels */
+  pickResource: (opts?: PickResourceRequest) => Promise<PickedResource | null>
   /** opens the page of a plugin of the tenant, at a place inside it */
   open: (plugin: string, at?: string) => void
 }
@@ -53,6 +72,7 @@ export const UiContext = createContext<Ui>({
   confirmAction: async () => false,
   share: async () => {},
   pickPrincipals: async () => [],
+  pickResource: async () => null,
   open: () => {},
 })
 

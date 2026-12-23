@@ -41,6 +41,7 @@ export function UiServices({ children }: { children: ReactNode }) {
       // the share dialog is opened by the page of the plugin, which knows the tenant (PluginPage)
       share: async () => {},
       pickPrincipals: async () => [],
+      pickResource: async () => null,
       // opening a plugin page needs the tenant: PluginPage provides it
       open: () => {},
     }),

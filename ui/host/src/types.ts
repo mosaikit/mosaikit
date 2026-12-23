@@ -126,6 +126,10 @@ export interface TenantSettings {
   public_publish_managers_only: boolean
   /** the organization is listed on the sign-in page (when the product lists only those that chose it) */
   directory_listed: boolean
+  /** who may create an account from the sign-in page: nobody, by request, or open (after confirming the address) */
+  registration: 'off' | 'request' | 'open'
+  /** with registration on: only these email domains (empty: any) */
+  registration_domains: string[]
   /** publications on the Home are reviewed first */
   publication_review_required: boolean
   /** per kind (`<plugin id>/<kind>`): true asks for review, false publishes directly */
@@ -838,6 +842,8 @@ export interface AdminUser {
 export interface LoginTenant {
   slug: string
   name: string
+  /** self registration: nobody, by request, or open (recent servers) */
+  registration?: 'off' | 'request' | 'open'
   /** sign-in method: username and password, or the identity provider of the tenant (OIDC) */
   auth: 'local' | 'oidc'
   /** text of the button of the identity provider ("" = the default one) */
