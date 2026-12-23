@@ -78,6 +78,28 @@ pub async fn scope_of(k: &Kernel, rid: Uuid) -> Result<Option<Scope>> {
     Ok(s.map(|s| Scope::parse(&s)))
 }
 
+/// Whether a published folder above the resource (or the resource itself) makes it public.
+pub async fn covered(k: &Kernel, rid: Uuid) -> bool {
+    mosaikit_db::query_scalar(
+        "select exists (select 1 from core.resources r join core.public_items p on
+             (p.resource_id = r.id
+              or (p.scope = 'tree' and p.resource_id = any(r.ancestors))
+              or (p.scope = 'level' and p.resource_id = r.parent_id))
+           where r.id = $1)",
+    )
+    .sqlite(
+        "select exists (select 1 from core_resources r join core_public_items p on
+             (p.resource_id = r.id
+              or (p.scope = 'tree' and p.resource_id in (select value from json_each(r.ancestors)))
+              or (p.scope = 'level' and p.resource_id = r.parent_id))
+           where r.id = ?1)",
+    )
+    .bind(rid)
+    .fetch_one(&k.db)
+    .await
+    .unwrap_or(false)
+}
+
 /// Items below a resource that are not in the trash (`level`: only the ones directly in it).
 pub async fn inside(k: &Kernel, rid: Uuid, scope: Scope) -> Result<i64> {
     let n: i64 = match scope {
@@ -97,6 +119,7 @@ pub async fn inside(k: &Kernel, rid: Uuid, scope: Scope) -> Result<i64> {
             mosaikit_db::query_scalar(
                 "select count(*) from core.resources where parent_id = $1 and deleted_at is null",
             )
+            .sqlite("select count(*) from core_resources where parent_id = ?1 and deleted_at is null")
             .bind(rid)
             .fetch_one(&k.db)
             .await?

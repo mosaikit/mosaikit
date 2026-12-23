@@ -1,9 +1,9 @@
 // The details of an item of the Home: a panel on the right, over the list and as wide as the filter panel. It shows every
 // metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
 // owner, publish it on the Home or take it off.
-import { ArrowUpRight, EyeOff, FileText, Globe, X } from 'lucide-react'
+import { ArrowUpRight, Download, EyeOff, FileText, Folder, Globe, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { errText } from '../api.ts'
+import { errText, fmtBytes } from '../api.ts'
 import type { HomeCatalogItem } from '../types.ts'
 import { Button } from '@/components/ui/button'
 import BboxMap, { type Box } from './BboxMap.tsx'
@@ -16,6 +16,46 @@ import MetadataSheet from './MetadataSheet.tsx'
 import { go, to } from './router.ts'
 
 const enc = encodeURIComponent
+interface FolderEntry {
+  id: string
+  name: string
+  is_dir: boolean
+  size: number
+}
+
+/** The files of a folder of the Home, live: visitors download them one by one or the whole folder as a ZIP. */
+function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) {
+  const base = `/api/t/${enc(slug)}/p/${enc(item.plugin_id)}/files`
+  const q = useApi<{ entries: FolderEntry[] }>(['folder-content', slug, item.id], `${base}?parent=${enc(item.id)}`)
+  const entries = q.data?.entries ?? []
+  if (q.isLoading || q.error || !entries.length) return null
+  return (
+    <div className="grid gap-1" data-testid="details-folder">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold">{t('In this folder')}</h3>
+        <a className="ml-auto text-xs font-medium text-primary-strong hover:underline" href={`${base}/${enc(item.id)}/zip`} data-testid="details-zip">
+          {t('Download as ZIP')}
+        </a>
+      </div>
+      <ul className="grid gap-0.5 text-sm">
+        {entries.map((e) => (
+          <li key={e.id} className="flex items-center gap-2" data-testid="details-folder-entry">
+            {e.is_dir ? <Folder className="size-4 shrink-0 text-muted-foreground" /> : <Download className="size-4 shrink-0 text-muted-foreground" />}
+            {e.is_dir ? (
+              <span className="min-w-0 flex-1 truncate">{e.name}</span>
+            ) : (
+              <a className="min-w-0 flex-1 truncate text-primary-strong hover:underline" href={`${base}/${enc(e.id)}/content`} download>
+                {e.name}
+              </a>
+            )}
+            {!e.is_dir && <span className="shrink-0 text-xs text-muted-foreground">{fmtBytes(e.size)}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 const LINK = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-medium text-primary-strong hover:bg-accent hover:underline'
 
 export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
@@ -118,6 +158,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
         ) : (
           <>
             {base.map(row)}
+            {item.kind === 'folder' && <FolderContent slug={slug} item={item} />}
             {box && (
               <div className="grid gap-1" data-testid="details-area">
                 <span className="text-xs text-muted-foreground">{t('Area')}</span>
@@ -126,7 +167,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             )}
             {plugin.length > 0 && <h3 className="mt-1 text-sm font-semibold">{t('Fields of the app')}</h3>}
             {plugin.map(row)}
-            {base.length + plugin.length === 0 && !box && (
+            {base.length + plugin.length === 0 && !box && item.kind !== 'folder' && (
               <Empty
                 art="documents"
                 title={t('No details yet')}

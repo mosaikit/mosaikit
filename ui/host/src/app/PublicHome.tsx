@@ -24,6 +24,10 @@ interface State {
   enabled: boolean
   can_publish: boolean
   inside: number
+  /** how a published folder covers what is in it */
+  scope?: 'tree' | 'level' | null
+  inside_level?: number
+  inside_tree?: number
   /** a reviewer decides before the item goes on the Home */
   review_required?: boolean
   /** the latest request of the item */
@@ -37,11 +41,12 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
   const refresh = usePublicRefresh(slug)
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
+  const [pick, setPick] = useState<'tree' | 'level'>('tree')
   const s = st.data
-  async function toggle(on: boolean) {
+  async function toggle(on: boolean, scope?: 'tree' | 'level') {
     setBusy(true)
     try {
-      const r = await api<{ status?: 'published' | 'requested' }>(on ? 'PUT' : 'DELETE', url)
+      const r = await api<{ status?: 'published' | 'requested' }>(on ? 'PUT' : 'DELETE', on && scope ? `${url}?scope=${scope}` : url)
       toast.success(on ? (r?.status === 'requested' ? t('Asked for review') : t('Published on the home')) : t('Removed from the home'))
       void qc.invalidateQueries({ queryKey: ['public-state', resourceId] })
       refresh()
@@ -70,7 +75,7 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
         {t('Anyone, listed in the Home')}
       </h3>
       <label className="flex items-start gap-3 text-sm">
-        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled || waiting} onCheckedChange={(v) => void toggle(v)} aria-label={t('Anyone, listed in the Home')} data-testid="public-home-switch" />
+        <Switch checked={s.published} disabled={busy || (!s.can_publish && !s.published) || !s.enabled || waiting} onCheckedChange={(v) => void toggle(v, pick)} aria-label={t('Anyone, listed in the Home')} data-testid="public-home-switch" />
         <span className="grid gap-0.5">
           <span>{t('Anybody, also without signing in, finds it listed on the Home and can read it. It is not the public link: the link stays a secret address and is never listed.')}</span>
           {asking && <span className="text-xs text-muted-foreground">{t('A reviewer decides before it goes on the Home: switching it on asks for their approval.')}</span>}
@@ -105,9 +110,29 @@ export default function PublicHomeSection({ ctx, resourceId }: { ctx: TenantCont
           {t('Changed since it was approved: waiting for a reviewer; stays public meanwhile.')}
         </p>
       )}
+      {(s.inside_tree ?? 0) > 0 && (s.can_publish || s.published) && (
+        <fieldset className="grid gap-1.5 text-sm" data-testid="public-home-scope" disabled={busy}>
+          <legend className="mb-1 text-xs font-medium text-muted-foreground">{t('What is public in this folder')}</legend>
+          {(['tree', 'level'] as const).map((v) => (
+            <label key={v} className="flex items-start gap-2">
+              <input
+                type="radio"
+                name={`scope-${resourceId}`}
+                className="mt-1"
+                checked={(s.published ? (s.scope ?? 'tree') : pick) === v}
+                data-testid={`public-home-scope-${v}`}
+                onChange={() => (s.published ? void toggle(true, v) : setPick(v))}
+              />
+              <span>
+                {v === 'tree' ? t('This folder and the folders below it ({n} items)', { n: s.inside_tree ?? 0 }) : t('This level only: what is directly in the folder ({n} items)', { n: s.inside_level ?? 0 })}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       {!s.published && s.can_publish && s.inside > 0 && (
         <p role="note" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs" data-testid="public-home-inside">
-          {t('It is a folder with {n} items. They become public too, and so will everything added to it later.', { n: s.inside })}
+          {t('It is a folder with {n} items. They become public too, and so will everything added to it later.', { n: (pick === 'level' ? s.inside_level : s.inside_tree) ?? s.inside })}
         </p>
       )}
       {s.published && s.inside > 0 && <p className="text-xs text-muted-foreground">{t('The {n} items inside it are public too.', { n: s.inside })}</p>}
