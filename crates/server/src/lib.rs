@@ -31,7 +31,7 @@ mod seo;
 mod shell_api;
 mod ui;
 mod untrusted;
-mod visitors;
+pub mod visitors;
 
 use std::sync::Arc;
 
@@ -45,6 +45,8 @@ pub use auth::SESSION_COOKIE;
 #[derive(Clone)]
 pub struct AppState {
     pub k: Arc<Kernel>,
+    /// the count of the requests of the visitors (one per running app, not per process)
+    pub visitors: Arc<visitors::Visitors>,
 }
 
 /// HTTP error with a JSON body `{"error": "...", "code": "..."}`: the code is stable, the message is not.
@@ -181,7 +183,7 @@ async fn maintenance_gate(
 /// Router of the app origin (API + host UI), under the base path of `url`.
 pub fn app_router(k: Arc<Kernel>) -> Router {
     let base = k.cfg.base_path.clone();
-    let state = AppState { k };
+    let state = AppState { k, visitors: Arc::default() };
     let mut r = api::router()
         .merge(oidc_api::router())
         .merge(run_api::router())
@@ -207,7 +209,7 @@ pub fn app_router(k: Arc<Kernel>) -> Router {
 /// under the base path of `plugin_url`.
 pub fn untrusted_router(k: Arc<Kernel>) -> Router {
     let base = k.cfg.plugin_base_path.clone();
-    let state = AppState { k };
+    let state = AppState { k, visitors: Arc::default() };
     let r = untrusted::router()
         .layer(axum::middleware::from_fn_with_state(state.clone(), request_info))
         .layer(axum::middleware::from_fn_with_state(state.clone(), maintenance_gate))

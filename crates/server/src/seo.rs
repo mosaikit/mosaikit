@@ -37,7 +37,7 @@ fn app(s: &AppState) -> String {
 
 /// A visitor is counted like on the API; `None` when the limit is reached.
 async fn admitted(s: &AppState, ip: &str) -> Option<Response> {
-    crate::visitors::admit(ip, s.k.cfg.visitor_rate_per_minute).err().map(|wait| {
+    s.visitors.admit(ip, s.k.cfg.visitor_rate_per_minute).err().map(|wait| {
         let mut r = (StatusCode::TOO_MANY_REQUESTS, "too many requests").into_response();
         if let Ok(v) = HeaderValue::from_str(&wait.to_string()) {
             r.headers_mut().insert(header::RETRY_AFTER, v);
