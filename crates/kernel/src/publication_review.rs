@@ -358,25 +358,6 @@ fn unwrap_values(out: Value) -> Value {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::unwrap_values;
-    use serde_json::json;
-
-    #[test]
-    fn the_sdk_wrapper_of_a_hook_answer_is_removed() {
-        assert_eq!(
-            unwrap_values(json!({"values": {"ok": false, "issues": ["x"]}})),
-            json!({"ok": false, "issues": ["x"]})
-        );
-        assert_eq!(
-            unwrap_values(json!({"ok": false, "issues": ["x"]})),
-            json!({"ok": false, "issues": ["x"]})
-        );
-        assert_eq!(unwrap_values(json!(null)), json!(null));
-    }
-}
-
 /// The issues the plugin finds that keep an item from being published (none: it may).
 async fn issues(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid) -> Result<Vec<String>> {
     let out = ask(k, c, plugin_id, kind, rid, "can_publish").await?;
@@ -758,4 +739,23 @@ pub async fn list(k: &Kernel, c: &Caller, f: &ListFilter) -> Result<Page> {
         .await?;
     let total = rows.first().map(|r| r.get::<i64, _>(13)).unwrap_or(0);
     Ok(Page { total, items: rows.iter().map(|r| request_of(k, r)).collect() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::unwrap_values;
+    use serde_json::json;
+
+    #[test]
+    fn the_sdk_wrapper_of_a_hook_answer_is_removed() {
+        assert_eq!(
+            unwrap_values(json!({"values": {"ok": false, "issues": ["x"]}})),
+            json!({"ok": false, "issues": ["x"]})
+        );
+        assert_eq!(
+            unwrap_values(json!({"ok": false, "issues": ["x"]})),
+            json!({"ok": false, "issues": ["x"]})
+        );
+        assert_eq!(unwrap_values(json!(null)), json!(null));
+    }
 }

@@ -533,7 +533,7 @@ pub async fn alert_states(k: &Kernel) -> Result<Vec<AlertState>> {
 async fn conditions(k: &Kernel, c: &AlertConfig) -> Result<HashMap<String, Option<String>>> {
     let mut out: HashMap<String, Option<String>> = HashMap::new();
     let cap = capacity(k).await?;
-    let disk = (cap.disk_total > 0).then(|| cap.disk_free as f64 * 100.0 / cap.disk_total as f64);
+    let disk = (cap.disk_total > 0).then_some(cap.disk_free as f64 * 100.0 / cap.disk_total as f64);
     out.insert(
         "disk".into(),
         disk.filter(|p| *p < c.disk_free_pct as f64).map(|p| format!("{p:.1}% of the disk free")),
