@@ -6,6 +6,10 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
 ## Unreleased
 
+### Pagina iniziale
+
+- La distribuzione predefinita ha una pagina iniziale su `/` nello stile del tema predefinito, che descrive cosa fa Mosaikit, con la scelta dell’organizzazione quando la piattaforma ne ha due o più (inglese e italiano, chiaro e scuro).
+
 ### Filtri della Home
 
 - La Home filtra sulla scheda metadati degli elementi: un pannello «Metadati» (parole chiave, licenza, lingua, creato, aggiornato) con i valori e il loro conteggio, senza scegliere un'app. Un'app può offrire come filtri i campi della propria scheda (`[[metadata]]`) con `filter = true` e un `group` (scelta, sì/no, numero, data, tag), mostrati dopo aver scelto l'app; i nomi dei gruppi, dei campi e dei loro valori si traducono nel manifest (`filter_groups`, `metadata`, `metadata_options`). I pannelli ricordano se erano aperti.

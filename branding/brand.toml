@@ -17,6 +17,9 @@ name = "Mosaikit"
 # Phrase under the name on the sign-in page.
 tagline = "apps, data and sharing for every tenant"
 
+# Landing page served at `/` when the platform has two or more tenants (one tenant: `/` leads to it).
+landing = "landing/index.html"
+
 # Message on the sign-in page (e.g. whom to ask for an account).
 # login_message = "For an account write to support@example.com"
 # `tagline`, `login_message` and `footer` can also be one string per language:

@@ -7,6 +7,10 @@ in step).
 
 ## Unreleased
 
+### Landing page
+
+- The default distribution has a landing page at `/` in the style of the default theme, describing what Mosaikit does, with the organization picker when the platform has two or more organizations (English and Italian, light and dark).
+
 ### Home filters
 
 - The Home filters on the metadata sheet of the items: a panel «Metadata» (keywords, licence, language, created, updated) with the values and their count, with no app chosen. An app can offer the fields of its own sheet (`[[metadata]]`) as filters with `filter = true` and a `group` (choice, yes/no, number, date, tags), shown once the app is chosen; the names of the groups, of the fields and of their values can be translated in the manifest (`filter_groups`, `metadata`, `metadata_options`). The panels remember whether they were open.
