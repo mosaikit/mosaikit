@@ -26,7 +26,7 @@ export default function PageFullPreview({ slug, page, data }: { slug: string; pa
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // the box is as tall as the page drawn in it (no empty band under it), up to a limit; then it scrolls
+  // the box is as tall as the page drawn in it (no empty band under it), up to a limit; then it is cut
   useEffect(() => {
     const el = page_.current
     if (!el) return
@@ -42,7 +42,7 @@ export default function PageFullPreview({ slug, page, data }: { slug: string; pa
         <b className="text-sm">{t('Preview')}</b>
         <span className="text-xs text-muted-foreground">{t('The whole page, read only')}</span>
       </div>
-      <div ref={box} className="overflow-x-hidden overflow-y-auto rounded-lg border bg-background" style={{ scrollbarGutter: 'stable', height: height ? `min(${height}px, 75svh)` : undefined, maxHeight: '75svh' }}>
+      <div ref={box} className="overflow-hidden rounded-lg border bg-background" style={{ height: height ? `min(${height}px, 75svh)` : undefined, maxHeight: '75svh' }}>
         <div ref={page_} inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom }}>
           <PagePreview.Provider value={data}>{page === 'home' ? <CatalogHome session={session} slug={slug} /> : <Login door="tenant" tenant={slug} preview />}</PagePreview.Provider>
         </div>
