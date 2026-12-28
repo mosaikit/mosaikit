@@ -52,3 +52,7 @@ tagline = "apps, data and sharing for every tenant"
 # dim    = "#8f887a"  # secondary text
 # ok     = "#5cb887"  # positive outcome
 # err    = "#e0615c"  # errors
+
+[pages]
+login = "pages/login.json"
+home = "pages/home.json"
