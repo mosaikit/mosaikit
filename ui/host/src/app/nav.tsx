@@ -4,7 +4,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import { Activity, Building2, CalendarClock, ClipboardCheck, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
-import type { Overview, PluginView, Session } from '../types.ts'
+import type { HomeCatalog, Overview, PluginView, Session } from '../types.ts'
 import { appUrl } from '../api.ts'
 import AppIcon from './AppIcon.tsx'
 import { useBrand } from '../brand.ts'
@@ -100,6 +100,9 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   const mine = useApi<Overview>(['overview', slug], route.area === 'tenant' && !session.anonymous ? `/api/t/${encodeURIComponent(slug)}/overview` : null).data
   const owned = new Map<string, number>()
   for (const r of mine?.me.resources ?? []) owned.set(r.plugin_id, (owned.get(r.plugin_id) ?? 0) + r.count - (r.trash_count ?? 0))
+  // a visitor has no items of their own: the badge counts what is published for everybody, per app (the facet of the Home)
+  const pub = useApi<HomeCatalog>(['catalog-nav', slug], route.area === 'tenant' && session.anonymous ? `/api/t/${encodeURIComponent(slug)}/catalog` : null).data
+  for (const v of pub?.facets.find((f) => f.key === 'plugin')?.values ?? []) owned.set(v.value, v.count)
   // the layout of the platform or of the tenant (Settings › Navigation), else the one of the distribution
   const own = ctx.data?.config?.['nav.layout']
   const defs = Array.isArray(own) ? (own as NonNullable<typeof brandDefs>) : brandDefs
