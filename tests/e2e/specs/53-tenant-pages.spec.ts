@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test'
 import { PASSWORD, fresh, login } from './support'
 
 // Pages of the tenant (docs/manual-tests.md, PA-32; docs/architecture.md "Pages of the tenant"): the Tenant Manager composes the
-// sign-in page and the Home with blocks, previews a draft, publishes it, and people and visitors see it; a draft is never public.
+// sign-in page and the pages they add (each with a pill on the Home) with blocks, previews a draft, publishes it, and people and visitors see it; a draft is never public.
 
 test.describe.serial('Pages of the tenant', () => {
-  test('compose, preview, publish and take down the sign-in page and the Home', async ({ browser }) => {
+  test('compose, preview, publish and take down the sign-in page and a page of its own', async ({ browser }) => {
     test.setTimeout(180_000)
     const m = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage()
     await login(m, 'Alfa', 'manager', PASSWORD)
@@ -44,15 +44,24 @@ test.describe.serial('Pages of the tenant', () => {
     await expect(v2.getByTestId('tenant-page-login')).toContainText('Welcome to Alfa e2e')
     await expect(v2.getByTestId('tenant-page-login').getByRole('link', { name: 'Open data' })).toHaveAttribute('href', 'https://example.org/data')
 
-    // the Home: composed apart, seen by a person who is signed in
-    await ed.getByTestId('page-select').selectOption('home')
-    await expect(ed.getByTestId('page-state')).toContainText('Nothing yet')
+    // a page of its own: the Home stays the one of the product, a pill on the Home leads to the new page
+    await m.goto('./#/t/alfa')
+    await expect(m.getByTestId('page-pills')).toHaveCount(0)
+    await m.goto('./#/t/alfa/settings/pages')
+    await ed.getByTestId('page-select').selectOption('__new')
+    await ed.getByTestId('page-new-title').fill('News e2e')
+    await ed.getByTestId('page-new-create').click()
     await ed.getByTestId('palette-heading').click()
     await ed.getByTestId('block-text').first().fill('News of the week e2e')
     await ed.getByTestId('page-publish').click()
     await expect(ed.getByTestId('page-state')).toContainText('Published')
     await m.goto('./#/t/alfa')
-    await expect(m.getByTestId('tenant-page-home')).toContainText('News of the week e2e')
+    await expect(m.getByTestId('pill-home')).toHaveAttribute('aria-current', 'page')
+    await m.getByTestId('pill-x-news-e2e').click()
+    await expect(m.getByTestId('tenant-page-custom')).toContainText('News of the week e2e')
+    await expect(m.getByTestId('pill-x-news-e2e')).toHaveAttribute('aria-current', 'page')
+    await m.getByTestId('pill-home').click()
+    await expect(m.getByTestId('catalog-home')).toBeVisible()
 
     // taken down: gone from the sign-in page
     await m.goto('./#/t/alfa/settings/pages')
@@ -60,11 +69,11 @@ test.describe.serial('Pages of the tenant', () => {
     await fresh(v, '#/login/alfa')
     await expect(v.getByLabel('Username')).toBeVisible()
     await expect(v.getByTestId('tenant-page-login')).toHaveCount(0)
-    // and the Home too
+    // and the page of its own: its pill is gone from the Home
     await m.goto('./#/t/alfa/settings/pages')
-    await m.getByTestId('page-select').selectOption('home')
+    await m.getByTestId('page-select').selectOption('x-news-e2e')
     await m.getByTestId('page-unpublish').click()
     await m.goto('./#/t/alfa')
-    await expect(m.getByTestId('tenant-page-home')).toHaveCount(0)
+    await expect(m.getByTestId('page-pills')).toHaveCount(0)
   })
 })

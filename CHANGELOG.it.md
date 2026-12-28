@@ -4,6 +4,25 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.10.0
+
+### Pagine
+
+- La Home resta quella del prodotto: il tenant non la compone più. In Impostazioni del tenant › Identità e aspetto › Pagine un Gestore aggiunge pagine proprie, composte con gli stessi blocchi e template, ciascuna con un nome. Sopra il banner della Home una riga di pillole porta a ogni pagina pubblicata, con una prima pillola che torna alla Home (la riga compare solo se c'è una pagina); la pillola della pagina in cui sei è evidenziata. Quello che un tenant aveva composto per la Home diventa la pagina «Welcome».
+- La pagina di accesso nasconde la scelta dell'organizzazione quando l'indirizzo la indica o ce n'è una sola; l'organizzazione ricordata dall'ultimo accesso resta comunque nella scelta.
+
+### Home e barra laterale
+
+- Il badge della barra laterale è su ogni app e conta gli elementi della persona (per un visitatore: gli elementi pubblicati nell'app), non più le app di un gruppo.
+- Il pannello di dettaglio di un elemento comincia con «Apri» quando la sua app dichiara come aprirlo (lo fanno Mappe, Dashboard e Siti), anche per un visitatore; «Vai all'elemento» porta alla pagina dell'app dove si trova. Il pannello ha l'header alto come gli altri due.
+- L'immagine di un elemento compare nelle schede, nell'elenco e nel pannello di dettaglio; gli elementi creati prima che le immagini fossero conservate la ricevono dal server.
+- I nomi delle app nelle schede, nei dettagli e negli elenchi della Home seguono la lingua della persona.
+- Un link di risorsa di un'app può essere marcato `open = true`: è il modo di aprire l'elemento stesso.
+
+### Aspetto
+
+- Il tema scuro di Mosaikit ha superfici più chiare e bluastre, una barra laterale non nera, un campo di ricerca visibile e bordi più marcati.
+
 ## 1.9.1
 
 ### Correzioni
