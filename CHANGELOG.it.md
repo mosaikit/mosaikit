@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## Unreleased
+
+### Filtri della Home
+
+- La Home filtra sulla scheda metadati degli elementi: un pannello «Metadati» (parole chiave, licenza, lingua, creato, aggiornato) con i valori e il loro conteggio, senza scegliere un'app. Un'app può offrire come filtri i campi della propria scheda (`[[metadata]]`) con `filter = true` e un `group` (scelta, sì/no, numero, data, tag), mostrati dopo aver scelto l'app; i nomi dei gruppi, dei campi e dei loro valori si traducono nel manifest (`filter_groups`, `metadata`, `metadata_options`). I pannelli ricordano se erano aperti.
+
 ## 1.10.0
 
 ### Pagine

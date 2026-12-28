@@ -57,7 +57,14 @@ pub struct CatalogQuery {
     pub offset: i64,
     #[serde(default)]
     pub limit: i64,
+    /// language of the labels of the filters of the apps (`it`, `en`); empty: English
+    #[serde(default)]
+    pub lang: String,
 }
+
+/// Fields of the metadata sheet the kernel offers as filters of the Home, in the group «Metadata» (the sheet keeps
+/// them as `meta.<key>` among the values of the filters).
+const SHEET_GROUP: &str = "Metadata";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct CatalogItem {
@@ -219,6 +226,37 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
         })
         && q.updated_days.is_none_or(|d| i.updated_at >= now - chrono::Duration::days(d))
         && (q.size.is_empty() || size_class(i.size_bytes) == q.size)
+}
+
+/// Fields of the sheet that are no filters (free text, contacts, the box: the box is a field of the apps).
+const SHEET_SKIP: &[&str] = &["description", "contact_name", "contact_email", "contact_url", "bbox"];
+
+/// The value of a field of the sheet as kept among the filters: text, a list of words as JSON, a number, yes/no.
+/// The languages (`it, en`) are a list.
+fn sheet_value(key: &str, v: &serde_json::Value) -> Option<String> {
+    use serde_json::Value as V;
+    let s = match v {
+        V::String(s) if key == "language" => {
+            let l: Vec<&str> = s.split([',', ' ']).filter(|x| !x.is_empty()).collect();
+            return (!l.is_empty()).then(|| serde_json::json!(l).to_string());
+        }
+        V::String(s) => s.trim().to_string(),
+        V::Array(a) => {
+            let l: Vec<&str> = a.iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect();
+            return (!l.is_empty()).then(|| serde_json::json!(l).to_string());
+        }
+        V::Number(n) => n.to_string(),
+        V::Bool(b) => b.to_string(),
+        _ => return None,
+    };
+    (!s.is_empty()).then_some(s)
+}
+
+/// A filter to offer: the key among the values of the items, the declaration, and the app it belongs to (none: all).
+struct Spec {
+    attr: String,
+    fd: mosaikit_mskp::FieldDecl,
+    plugin: Option<String>,
 }
 
 /// Does the value kept for a filter hold the wanted one (the same text, or one of the tags of a list)?
@@ -402,8 +440,9 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             }
         }
     }
-    // the words of the metadata sheet are searched too: a visitor only on the public version, never on a draft
-    if !q.q.trim().is_empty() {
+    // the metadata sheet: its words are searched, and its fields are filters (a visitor reads the public version
+    // only, never a draft)
+    {
         let table = if c.anon { "resource_metadata_published" } else { "resource_metadata" };
         let rows = mosaikit_db::query(format!(
             "select m.resource_id, m.data from core.{table} m join core.resources r on r.id = m.resource_id
@@ -412,9 +451,12 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         .bind(c.tenant.tenant_id)
         .fetch_all(&k.db)
         .await?;
-        let mut by: std::collections::HashMap<Uuid, String> = Default::default();
+        let mut by: std::collections::HashMap<Uuid, serde_json::Value> = Default::default();
         for r in &rows {
-            let data: serde_json::Value = r.get(1);
+            by.insert(r.get(0), r.get(1));
+        }
+        for i in &mut items {
+            let Some(data) = by.remove(&i.id) else { continue };
             let mut text = data.get("description").and_then(|v| v.as_str()).unwrap_or_default().to_string();
             if let Some(w) = data.get("keywords").and_then(|v| v.as_array()) {
                 for x in w.iter().filter_map(|x| x.as_str()) {
@@ -422,11 +464,16 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                     text.push_str(x);
                 }
             }
-            by.insert(r.get(0), text);
-        }
-        for i in &mut items {
-            if let Some(t) = by.remove(&i.id) {
-                i.sheet = t;
+            i.sheet = text;
+            if let Some(o) = data.as_object() {
+                for (key, v) in o {
+                    if SHEET_SKIP.contains(&key.as_str()) {
+                        continue;
+                    }
+                    if let Some(s) = sheet_value(key, v) {
+                        i.attrs.insert(format!("meta.{key}"), s);
+                    }
+                }
             }
         }
     }
@@ -460,13 +507,48 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 i.visibility().into_iter().map(|s| (s.to_string(), s.to_string())).collect()
             }));
         }
-        // the filters of an app, offered once one app is chosen
-        if let [only] = q.plugin.as_slice() {
-            if let Some(p) = k.plugins.get(only) {
-                for r in &p.manifest.resources {
-                    for fd in r.fields.iter().filter(|fd| fd.filter) {
-                        use mosaikit_mskp::FieldKind as K;
-                        let key = format!("attr:{}", fd.key);
+        // the filters of the metadata sheet every item has, then the ones of an app, offered once one app is chosen
+        {
+            use mosaikit_mskp::FieldKind as K;
+            let mut specs: Vec<Spec> = crate::metadata::base_fields()
+                .into_iter()
+                .filter(|fd| {
+                    ["keywords", "licence", "language", "created", "updated"].contains(&fd.key.as_str())
+                })
+                .map(|mut fd| {
+                    if fd.key == "licence" {
+                        fd.kind = K::Choice;
+                    } else if fd.key == "language" {
+                        fd.kind = K::Tags;
+                    }
+                    fd.group = Some(SHEET_GROUP.to_string());
+                    Spec { attr: format!("meta.{}", fd.key), fd, plugin: None }
+                })
+                .collect();
+            if let [only] = q.plugin.as_slice() {
+                if let Some(p) = k.plugins.get(only) {
+                    let m = p.manifest.localized(if q.lang.is_empty() { "en" } else { &q.lang });
+                    for r in &m.resources {
+                        for fd in r.fields.iter().filter(|fd| fd.filter) {
+                            specs.push(Spec {
+                                attr: fd.key.clone(),
+                                fd: fd.clone(),
+                                plugin: Some(only.clone()),
+                            });
+                        }
+                    }
+                    for fd in m.metadata.iter().flat_map(|md| &md.fields).filter(|fd| fd.filter) {
+                        let mut fd = fd.clone();
+                        fd.group.get_or_insert_with(|| SHEET_GROUP.to_string());
+                        specs.push(Spec { attr: format!("meta.{}", fd.key), fd, plugin: Some(only.clone()) });
+                    }
+                }
+            }
+            {
+                {
+                    for sp in &specs {
+                        let (fd, only) = (&sp.fd, &sp.plugin);
+                        let key = format!("attr:{}", sp.attr);
                         let title = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
                         let group = fd.group.clone().unwrap_or_default();
                         if matches!(fd.kind, K::Number | K::Date | K::Bbox) {
@@ -474,8 +556,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                             let here = of(&key);
                             let have = here
                                 .iter()
-                                .filter(|i| i.plugin_id == *only)
-                                .filter_map(|i| i.attrs.get(&fd.key));
+                                .filter(|i| only.as_ref().is_none_or(|o| i.plugin_id == *o))
+                                .filter_map(|i| i.attrs.get(&sp.attr));
                             let mut x = facet(&key, &[], |_| vec![]);
                             x.label = title;
                             x.group = group;
@@ -505,19 +587,19 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                             continue;
                         }
                         let mut x = facet(&key, &of(&key), |i| {
-                            if i.plugin_id != *only {
+                            if only.as_ref().is_some_and(|o| i.plugin_id != *o) {
                                 return vec![];
                             }
                             if fd.kind == K::Tags {
                                 let l: Vec<String> = i
                                     .attrs
-                                    .get(&fd.key)
+                                    .get(&sp.attr)
                                     .and_then(|v| serde_json::from_str(v).ok())
                                     .unwrap_or_default();
                                 return l.into_iter().map(|t| (t.clone(), t)).collect();
                             }
                             i.attrs
-                                .get(&fd.key)
+                                .get(&sp.attr)
                                 .map(|v| {
                                     let label = match fd.kind {
                                         mosaikit_mskp::FieldKind::Bool => {
