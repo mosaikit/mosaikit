@@ -187,20 +187,21 @@ const hasContent = (facet: HomeCatalogFacet, f: Filters): boolean =>
 
 /** One filter, or several of an app that share a `group`, in one collapsible panel. */
 function FacetGroup({ title, facets, f, set, onToggle }: { title: string; facets: HomeCatalogFacet[]; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
-  // open or closed is remembered for the next visit, by the name of the panel
-  const memo = `msk.facet-closed.${facets[0].group || facets[0].key}`
+  // closed at first; what the person opens or closes is remembered for the next visit, by the name of the panel
+  const memo = `msk.facet-open.${facets[0].group || facets[0].key}`
   const [open, setOpenState] = useState(() => {
     try {
-      return localStorage.getItem(memo) !== '1'
+      const v = localStorage.getItem(memo)
+      // a panel with a filter on stays open, so the filter can be seen
+      return v === null ? facets.some((x) => chosenOf(f, x.key).length > 0) : v === '1'
     } catch {
-      return true
+      return false
     }
   })
   const setOpen = (v: boolean) => {
     setOpenState(v)
     try {
-      if (v) localStorage.removeItem(memo)
-      else localStorage.setItem(memo, '1')
+      localStorage.setItem(memo, v ? '1' : '0')
     } catch {
       /* storage not available: the state lasts for the visit */
     }
