@@ -4,7 +4,7 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
-## Unreleased
+## 1.11.0
 
 ### Pagina iniziale
 
@@ -12,7 +12,11 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
 ### Filtri della Home
 
-- La Home filtra sulla scheda metadati degli elementi: un pannello «Metadati» (parole chiave, licenza, lingua, creato, aggiornato) con i valori e il loro conteggio, senza scegliere un'app. Un'app può offrire come filtri i campi della propria scheda (`[[metadata]]`) con `filter = true` e un `group` (scelta, sì/no, numero, data, tag), mostrati dopo aver scelto l'app; i nomi dei gruppi, dei campi e dei loro valori si traducono nel manifest (`filter_groups`, `metadata`, `metadata_options`). I pannelli ricordano se erano aperti.
+- La Home filtra sulla scheda metadati degli elementi, in pannelli per argomento (Descrizione, Licenza, Contatto, Tempo, Area): parole chiave, lingua, licenza, contatto, date di creazione e aggiornamento, area su mappa e una parola da cercare nella descrizione. Un filtro compare solo se almeno un elemento ha un valore, e ogni pannello parte chiuso (la scelta viene ricordata). Un'app può offrire come filtri i campi della propria scheda (`[[metadata]]`) con `filter = true` e un `group` (scelta, sì/no, numero, data, tag), mostrati dopo aver scelto l'app. Un campo `[[metadata]]` non può ripetere un campo del profilo base (si usa quello base) né un altro della stessa tabella. I nomi di gruppi, campi e valori si traducono nel manifest (`filter_groups`, `metadata`, `metadata_options`).
+
+### Correzioni
+
+- Con una landing page, `/t/<tenant>` porta alla shell su `/app/`, e un indirizzo `<host>/#/...` (un link in una email, un segnalibro) porta lì anch'esso.
 
 ## 1.10.0
 
