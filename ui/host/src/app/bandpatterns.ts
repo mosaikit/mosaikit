@@ -53,7 +53,8 @@ export const BAND_PATTERNS: BandPattern[] = [
         c.beginPath()
         for (let x = 0; x <= w; x += 8) {
           const y = h / 2 + Math.sin(x / (120 + k * 40) + k) * (14 + k * 5) + (k - 1.5) * 9
-          x === 0 ? c.moveTo(x, y) : c.lineTo(x, y)
+          if (x === 0) c.moveTo(x, y)
+          else c.lineTo(x, y)
         }
         c.stroke()
       }
