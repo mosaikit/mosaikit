@@ -5,7 +5,7 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
-## Unreleased
+## 1.11.0
 
 ### Landing page
 
@@ -13,7 +13,11 @@ in step).
 
 ### Home filters
 
-- The Home filters on the metadata sheet of the items: a panel «Metadata» (keywords, licence, language, created, updated) with the values and their count, with no app chosen. An app can offer the fields of its own sheet (`[[metadata]]`) as filters with `filter = true` and a `group` (choice, yes/no, number, date, tags), shown once the app is chosen; the names of the groups, of the fields and of their values can be translated in the manifest (`filter_groups`, `metadata`, `metadata_options`). The panels remember whether they were open.
+- The Home filters on the metadata sheet of the items, in panels by subject (Description, Licence, Contact, Time, Area): keywords, language, licence, contact, created and updated dates, area on a map and a word to find in the description. A filter is offered only when some item has a value for it, and every panel starts closed (the choice is remembered). An app can offer the fields of its own sheet (`[[metadata]]`) as filters with `filter = true` and a `group` (choice, yes/no, number, date, tags), shown once the app is chosen. A `[[metadata]]` field cannot repeat a field of the base profile (use the base one) nor another of the same table. Names of groups, fields and values can be translated in the manifest (`filter_groups`, `metadata`, `metadata_options`).
+
+### Fixes
+
+- With a landing page, `/t/<tenant>` leads to the shell at `/app/`, and an address `<host>/#/...` (a link in an e-mail, a bookmark) leads there too.
 
 ## 1.10.0
 
