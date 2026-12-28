@@ -145,7 +145,7 @@ export default function PageEditor({ slug }: { slug: string }) {
         {q.isLoading ? (
           <Loading />
         ) : (
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <div className="grid content-start gap-3" data-testid="page-blocks">
               {work.blocks.map((b, i) => (
                 <div key={i} className={`grid gap-2 rounded-lg border p-3 ${issueOf(i).length ? 'border-destructive' : ''}`} data-testid="page-block" data-invalid={issueOf(i).length ? 'true' : undefined}>
