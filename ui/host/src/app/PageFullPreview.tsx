@@ -27,7 +27,7 @@ export default function PageFullPreview({ slug, page, data, selected, onSelect, 
   const [zoom, setZoom] = useState(0.6)
   const [height, setHeight] = useState(0)
   const [frame, setFrame] = useState<Rect | null>(null)
-  const [line, setLine] = useState<number | null>(null)
+  const [line, setLine] = useState<{ top: number; left: number; width: number } | null>(null)
   const blocks = useCallback(() => [...(page_.current?.querySelectorAll<HTMLElement>('[data-block]') ?? [])].map((el) => ({ el, i: Number(el.dataset.block) })).sort((a, b) => a.i - b.i), [])
   const place = useCallback(() => {
     const b = box.current?.getBoundingClientRect()
@@ -62,17 +62,27 @@ export default function PageFullPreview({ slug, page, data, selected, onSelect, 
   useLayoutEffect(() => {
     place()
   }, [place, data, zoom, height])
-  // the place of an insertion at a height of the screen: before the first block whose middle is below it
-  const insertion = (y: number) => {
+  // where a component dropped at this point lands: before the first block whose middle is below the pointer, and only when the
+  // pointer is over the column the blocks are in (the part of the page where a block can be put), else nowhere
+  const insertion = (x: number, y: number): { at: number; zone: { top: number; left: number; width: number } } | null => {
     const b = box.current?.getBoundingClientRect()
     const all = blocks()
-    if (!b) return { at: data.blocks.length, y: 0 }
-    for (const x of all) {
-      const r = x.el.getBoundingClientRect()
-      if (y < r.top + r.height / 2) return { at: x.i, y: r.top - b.top }
+    if (!b || all.length === 0) return null
+    let ref = all[all.length - 1]!
+    let at = ref.i + 1
+    let edge = 'bottom'
+    for (const k of all) {
+      const r = k.el.getBoundingClientRect()
+      if (y < r.top + r.height / 2) {
+        ref = k
+        at = k.i
+        edge = 'top'
+        break
+      }
     }
-    const last = all[all.length - 1]
-    return last ? { at: last.i + 1, y: last.el.getBoundingClientRect().bottom - b.top } : { at: data.blocks.length, y: 0 }
+    const r = ref.el.getBoundingClientRect()
+    if (x < r.left - 8 || x > r.right + 8) return null
+    return { at, zone: { top: (edge === 'top' ? r.top : r.bottom) - b.top, left: r.left - b.left, width: r.width } }
   }
   const pick = (e: React.MouseEvent) => {
     const hit = blocks().find((x) => {
@@ -95,8 +105,9 @@ export default function PageFullPreview({ slug, page, data, selected, onSelect, 
         onClick={pick}
         onDragOver={(e) => {
           if (!dragging()) return
-          e.preventDefault()
-          setLine(insertion(e.clientY).y)
+          const at = insertion(e.clientX, e.clientY)
+          setLine(at ? at.zone : null)
+          if (at) e.preventDefault()
         }}
         onDragLeave={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setLine(null)
@@ -104,16 +115,23 @@ export default function PageFullPreview({ slug, page, data, selected, onSelect, 
         onDrop={(e) => {
           const d = dragging()
           setLine(null)
-          if (!d) return
+          const at = insertion(e.clientX, e.clientY)
+          if (!d || !at) return
           e.preventDefault()
-          onDropAt(d, insertion(e.clientY).at)
+          onDropAt(d, at.at)
         }}
       >
         <div ref={page_} inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom }}>
           <PagePreview.Provider value={data}>{page === 'home' ? <CatalogHome session={session} slug={slug} /> : <Login door="tenant" tenant={slug} preview />}</PagePreview.Provider>
         </div>
         {frame && <div aria-hidden="true" data-testid="page-selection" className="pointer-events-none absolute rounded-sm outline-2 -outline-offset-1 outline-primary" style={{ ...frame, outlineStyle: 'solid', background: 'color-mix(in srgb, var(--primary) 8%, transparent)' }} />}
-        {line !== null && <div aria-hidden="true" data-testid="page-drop-line" className="pointer-events-none absolute inset-x-0 h-1 rounded bg-primary" style={{ top: Math.max(0, line - 2) }} />}
+        {line !== null && (
+          <div aria-hidden="true" data-testid="page-drop-line" className="pointer-events-none absolute flex items-center" style={{ top: Math.max(0, line.top - 5), left: line.left, width: line.width, height: 10 }}>
+            <span className="size-2.5 shrink-0 rounded-full bg-primary" />
+            <span className="h-0.5 flex-1 bg-primary" />
+            <span className="size-2.5 shrink-0 rounded-full bg-primary" />
+          </div>
+        )}
       </div>
     </div>
   )

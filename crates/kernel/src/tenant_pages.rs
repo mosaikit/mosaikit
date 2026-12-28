@@ -12,6 +12,7 @@ const MAX_TEXT: usize = 2000;
 const MAX_CARDS: usize = 6;
 const MAX_COLUMNS: usize = 3;
 const MAX_LINKS: usize = 10;
+const MAX_FEATURES: usize = 4;
 const PAGES: [&str; 2] = ["login", "home"];
 
 fn check_page(page: &str) -> Result<()> {
@@ -154,6 +155,26 @@ fn block(page: &str, b: &Value) -> Result<Value> {
     })
 }
 
+/// The side panel of the sign-in page: its texts, its colours and whether the image of the band shows under them.
+fn panel_options(p: &Value) -> Result<Value> {
+    let features = p.get("features").and_then(Value::as_array).cloned().unwrap_or_default();
+    if features.len() > MAX_FEATURES {
+        return Err(Error::bad(format!("panel: at most {MAX_FEATURES} lines")));
+    }
+    let mut lines = Vec::new();
+    for f in &features {
+        let line = text(&json!({ "f": f }), "f", 120)?;
+        if !line.is_empty() {
+            lines.push(line);
+        }
+    }
+    Ok(json!({
+        "title": text(p, "title", 120)?, "text": text(p, "text", 300)?, "features": lines,
+        "tone": token(p, "tone", &["band", "accent", "soft", "plain"], "band")?,
+        "image": token(p, "image", &["show", "hide"], "show")?
+    }))
+}
+
 /// The page as it is stored: only the known blocks and tokens.
 pub fn clean(page: &str, v: &Value) -> Result<Value> {
     check_page(page)?;
@@ -170,6 +191,9 @@ pub fn clean(page: &str, v: &Value) -> Result<Value> {
     options
         .insert("background".into(), json!(token(&opts, "background", &["none", "soft", "accent"], "none")?));
     options.insert("intro".into(), json!(token(&opts, "intro", &["show", "hide"], "show")?));
+    if let Some(panel) = opts.get("panel").filter(|p| p.is_object()) {
+        options.insert("panel".into(), panel_options(panel)?);
+    }
     Ok(json!({ "options": options, "blocks": blocks }))
 }
 
@@ -360,6 +384,12 @@ mod tests {
         assert_eq!(c["options"]["intro"], "hide");
         assert_eq!(c["blocks"].as_array().unwrap().len(), 5);
         assert!(clean("login", &page).is_err(), "the catalog is not a part of the sign-in page");
+        let panel = json!({ "options": { "panel": { "title": "T", "features": ["a", "", "b"], "tone": "soft" } }, "blocks": [] });
+        let c = clean("login", &panel).unwrap();
+        assert_eq!(c["options"]["panel"]["features"], json!(["a", "b"]));
+        assert_eq!(c["options"]["panel"]["image"], "show");
+        assert!(clean("login", &json!({ "options": { "panel": { "tone": "neon" } } })).is_err());
+        assert!(clean("login", &json!({ "options": { "panel": { "features": ["1", "2", "3", "4", "5"] } } })).is_err());
         let two = json!({ "blocks": [{ "type": "slot", "slot": "form" }, { "type": "slot", "slot": "form" }] });
         assert!(clean("login", &two).is_err());
         let half = json!({ "blocks": [{ "type": "hero", "title": "x", "label": "Go" }] });

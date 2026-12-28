@@ -7,6 +7,7 @@
 // platform, and the ones of the tenant as soon as the tenant is known.
 // While the server does not answer it says so and tries again, never "no tenant".
 
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Contrast, Globe, KeyRound, LifeBuoy, Loader2, LogIn, Moon, Sun } from 'lucide-react'
@@ -26,7 +27,7 @@ import { MaintenanceNotice } from './pages/operations.tsx'
 import { applyStyle, styleOf, TEAMS, useBandImage } from './layouts.ts'
 import { bandStyle } from './nav.tsx'
 import { copyText } from '../clipboard.ts'
-import { PageRun } from './PageBlocks.tsx'
+import { PageRun, type SidePanel } from './PageBlocks.tsx'
 import { useTenantPage } from './tenantpage.ts'
 
 const LAST = 'msk_last_login_tenant'
@@ -134,7 +135,7 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
   }
   return (
     <div className={`grid min-h-full bg-background ${pg.intro ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]' : ''}`}>
-      {pg.intro && <Hero admin={admin} name={tn?.name ?? brand.name} product={brand.name} tagline={tn ? '' : brandText(brand, 'tagline', lang)} welcome={tn?.welcome || brand.welcome} version={brand.version} logo={tn && (tn.logo_dark || tn.logo_light) ? `api/auth/tenants/${encodeURIComponent(tn.slug)}/logo/${tn.logo_dark ? 'logo_dark' : 'logo_light'}` : undefined} />}
+      {pg.intro && <Hero admin={admin} name={tn?.name ?? brand.name} product={brand.name} tagline={tn ? '' : brandText(brand, 'tagline', lang)} welcome={tn?.welcome || brand.welcome} version={brand.version} panel={pg.panel} logo={tn && (tn.logo_dark || tn.logo_light) ? `api/auth/tenants/${encodeURIComponent(tn.slug)}/logo/${tn.logo_dark ? 'logo_dark' : 'logo_light'}` : undefined} />}
       <section className="flex min-h-full flex-col">
         <div className="flex items-center justify-end gap-1 p-4">
           <LanguageSelect />
@@ -215,21 +216,31 @@ function mosaic(seed: number) {
 }
 
 /** The brand panel: colours of the band of the theme and a mosaic of tiles that moves slowly. */
-function Hero({ admin, name, product, tagline, welcome, version, logo }: { admin: boolean; name: string; product: string; tagline: string; welcome?: string; version: string; logo?: string }) {
+function Hero({ admin, name, product, tagline, welcome, version, logo, panel }: { admin: boolean; name: string; product: string; tagline: string; welcome?: string; version: string; logo?: string; panel?: SidePanel }) {
   const tiles = useMemo(() => mosaic(admin ? 7 : 3), [admin])
   // the band image of the platform under the panel, darkened as the band
   const brand = useBrand()
-  const bandImage = useBandImage(brand.band_image ? `brand/band?v=${brand.band_image.v ?? ''}` : null)
-  const features = admin
+  const tone = admin ? 'band' : (panel?.tone ?? 'band')
+  const bandImage = useBandImage(brand.band_image && tone === 'band' && panel?.image !== 'hide' ? `brand/band?v=${brand.band_image.v ?? ''}` : null)
+  // what the tenant wrote on its page replaces the texts of the product
+  const own = admin ? [] : (panel?.features ?? []).filter(Boolean)
+  const muted = tone === 'band' ? 'text-band-muted' : 'opacity-75'
+  const features = own.length > 0 ? own : admin
     ? ['Tenants, users and managers', 'Signed plugins, catalog and KPIs', 'Second factor at every sign-in']
     : ['The apps of the tenant, with everyone’s permissions', 'Shares, public links and activity in one place', 'Accessible according to WCAG 2.1 AA']
   return (
     <section
       aria-label={name}
-      className="band-surface relative overflow-hidden bg-band bg-[linear-gradient(160deg,var(--band)_0%,color-mix(in_srgb,var(--band)_78%,black)_100%)] text-band-foreground max-lg:hidden"
+      className={cn(
+        'relative overflow-hidden max-lg:hidden',
+        tone === 'band' && 'band-surface bg-band bg-[linear-gradient(160deg,var(--band)_0%,color-mix(in_srgb,var(--band)_78%,black)_100%)] text-band-foreground',
+        tone === 'accent' && 'bg-primary text-primary-foreground',
+        tone === 'soft' && 'bg-muted text-foreground',
+        tone === 'plain' && 'border-r bg-background text-foreground',
+      )}
       {...bandStyle(bandImage)}
     >
-      <div
+      {(tone === 'band' || tone === 'accent') && <div
         aria-hidden="true"
         className="absolute inset-x-0 top-0 grid h-[60%] grid-cols-8 content-start gap-3 overflow-hidden p-6 [mask-image:radial-gradient(ellipse_75%_90%_at_100%_0%,black_25%,transparent_72%)]"
       >
@@ -240,33 +251,33 @@ function Hero({ admin, name, product, tagline, welcome, version, logo }: { admin
             style={{ opacity: x.accent ? 0.55 : 0.04 + x.o * 0.14, animationDelay: `${x.delay}s` }}
           />
         ))}
-      </div>
+      </div>}
       <div className="relative flex h-full min-h-[640px] flex-col justify-between p-12">
         <div className="flex items-center gap-3">
-          {logo ? <img src={logo} alt="" className="size-12 object-contain" /> : <AppMark variant="negative" className="size-12" />}
+          {logo ? <img src={logo} alt="" className="size-12 object-contain" /> : <AppMark variant={tone === 'band' || tone === 'accent' ? 'negative' : undefined} className="size-12" />}
           <div>
             <b className="block text-xl">{name}</b>
-            <span className="text-sm text-band-muted">{admin ? t('Platform') : tagline || t('Workspace')}</span>
+            <span className={cn('text-sm', muted)}>{admin ? t('Platform') : tagline || t('Workspace')}</span>
           </div>
         </div>
         <div className="max-w-md">
-          <h2 className="text-4xl leading-tight font-bold">{admin ? t('The platform, in one place') : t('Your work, in one place')}</h2>
-          <p className="mt-4 text-lg text-band-muted">
-            {admin ? t('Tenants, plugins and administrators: the whole platform from here.') : welcome || t('The apps of your tenant, for the people who work in it every day.')}
+          <h2 className="text-4xl leading-tight font-bold">{admin ? t('The platform, in one place') : panel?.title || t('Your work, in one place')}</h2>
+          <p className={cn('mt-4 text-lg', muted)}>
+            {admin ? t('Tenants, plugins and administrators: the whole platform from here.') : panel?.text || welcome || t('The apps of your tenant, for the people who work in it every day.')}
           </p>
           <ul className="mt-8 grid gap-3">
             {features.map((f) => (
               <li key={f} className="flex items-center gap-3">
-                <span className="flex size-6 items-center justify-center rounded-full bg-white/15">
+                <span className="flex size-6 items-center justify-center rounded-full bg-current/15">
                   <Check className="size-3.5" />
                 </span>
-                {t(f)}
+                {own.length > 0 ? f : t(f)}
               </li>
             ))}
           </ul>
         </div>
         {/* on the same line as the legal links on the right: as tall as that footer */}
-        <p className="absolute bottom-0 left-12 flex h-12 items-center text-xs text-band-muted">{version && `${product} ${version}`}</p>
+        <p className={cn('absolute bottom-0 left-12 flex h-12 items-center text-xs', muted)}>{version && `${product} ${version}`}</p>
         <span aria-hidden="true" />
       </div>
     </section>

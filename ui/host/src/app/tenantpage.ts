@@ -3,7 +3,7 @@
 import { useContext } from 'react'
 import { useApi } from './core.ts'
 import { useLang } from './i18n.ts'
-import type { PageData } from './PageBlocks.tsx'
+import type { PageData, SidePanel } from './PageBlocks.tsx'
 import { PagePreview } from './pagepreview.ts'
 
 /** The blocks above and below the part of the product, each with its place in the page (the editor selects by it). A page
@@ -18,12 +18,12 @@ export function splitPage(p: PageData | null | undefined): { before: PageData; a
 
 /** The published page of a tenant for the language of the person: the blocks above and below the part of the product, and
  *  whether the product's own introduction shows. Nothing when the tenant did not compose it. */
-export function useTenantPage(slug: string, page: 'login' | 'home'): ReturnType<typeof splitPage> & { intro: boolean } {
+export function useTenantPage(slug: string, page: 'login' | 'home'): ReturnType<typeof splitPage> & { intro: boolean; panel: SidePanel | undefined } {
   const preview = useContext(PagePreview)
   const lang = useLang()
   const path = !slug ? null : page === 'login' ? `/api/auth/tenants/${encodeURIComponent(slug)}/page/login?lang=${lang}` : `/api/t/${encodeURIComponent(slug)}/page/home?lang=${lang}`
   const q = useApi<{ page: PageData | null }>(['tenant-page', slug, page, lang], path)
   const p = preview !== undefined ? preview : q.data?.page
-  return { ...splitPage(p), intro: p?.options?.intro !== 'hide' }
+  return { ...splitPage(p), intro: p?.options?.intro !== 'hide', panel: p?.options?.panel }
 }
 

@@ -60,6 +60,14 @@ const KIND: Record<Block['type'], () => string> = {
 /** Every wrong value of the page, in the order of the page. */
 export function checkPage(page: PageData): PageIssue[] {
   const out: PageIssue[] = []
+  const panel = page.options?.panel
+  if (panel) {
+    const add = (field: string, message: string | null) => message && out.push({ block: -1, field, message, where: `${t('Side panel')} › ${field === 'panel.title' ? t('Title') : field === 'panel.text' ? t('Text') : t('Lines')}` })
+    add('panel.title', textIssue(panel.title ?? '', 120))
+    add('panel.text', textIssue(panel.text ?? '', 300))
+    const lines = (panel.features ?? []).filter((x) => x.trim())
+    add('panel.features', lines.length > 4 ? t('At most {n} lines.', { n: 4 }) : (lines.map((x) => textIssue(x, 120)).find(Boolean) ?? null))
+  }
   if (page.blocks.length > MAX_BLOCKS) out.push({ block: -1, field: 'blocks', message: t('At most {n} blocks.', { n: MAX_BLOCKS }), where: t('Page') })
   const seen: Record<string, number> = {}
   page.blocks.forEach((b, i) => {
