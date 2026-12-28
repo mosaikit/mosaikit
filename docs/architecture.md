@@ -819,13 +819,13 @@ ones and the published ones. The mockup is [mockup/public-access.html](mockup/pu
   items (`PUT /resources/<id>/refs`, write level on the item) and `GET /providers/<provider>/<kind>/used-by?id=` answers «where is it
   used» with the items the caller can see. The host offers the picker (`msk.pickResource`, bridge operation `resource.pick`).
 
-- **Pages of the tenant.** The sign-in page and the Home of a tenant can be composed with blocks (Tenant settings › Identity and
+- **Pages of the tenant.** The sign-in page of a tenant, and pages it adds (`x-<name>`, each with a name that is the text of its pill; the Home stays the one of the product and is no longer composed by the tenant), can be composed with blocks (Tenant settings › Identity and
   appearance › Pages; table `core.tenant_pages`, `crates/kernel/src/tenant_pages.rs`). A page is `{ options, blocks }` with a closed set
   of blocks (heading, text, button, cards, divider, spacer) and style tokens (alignment, tone, size, background `none|soft|accent`):
   never free HTML or CSS, an address must be `https://`, `mailto:` or `#/…`, and the checks run on the server. A Tenant Manager saves a
   **draft** per language (`""` is the page for every language), previews it and **publishes** it; the sign-in page is read without
   signing in (`GET /api/auth/tenants/<slug>/page/login?lang=`, counted against the visitor limit) and the Home with
-  `GET /api/t/<tenant>/page/home?lang=`. The language of the person is tried first, then the page for every language, then the **default of the product**: `[pages]` of
+  `GET /api/t/<tenant>/page/<home|x-name>?lang=`; the published pages are listed for the pills of the Home with `GET /api/t/<tenant>/pages?lang=` (the Home gets a first pill back to itself only when there is at least one page), and a Tenant Manager lists, edits and removes them with `GET /api/t/<tenant>/manage/pages`, `PUT|DELETE .../manage/pages/<page>` and `DELETE .../manage/pages/<page>/all` (migration 0046 turns what was composed for the Home into the page `x-welcome`). A page has no fixed part: the catalog belongs to the Home. The language of the person is tried first, then the page for every language, then the **default of the product**: `[pages]` of
   `brand.toml` names `pages/login.json` and `pages/home.json` (same `{ options, blocks }`, checked at start with the same rules), and
   `pages/<name>.<lang>.json` is the variant of a language. A page the tenant publishes replaces the default.
 

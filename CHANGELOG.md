@@ -5,6 +5,25 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.10.0
+
+### Pages
+
+- The Home stays the one of the product: a tenant no longer composes it. In Tenant settings › Identity and appearance › Pages a Tenant Manager adds pages of their own, composed with the same blocks and templates, each with a name. Above the banner of the Home a row of pills leads to every published page, with a first pill back to the Home (the row shows only when there is a page); the pill of the page you are on is marked. What a tenant had composed for the Home becomes the page «Welcome».
+- The sign-in page hides the selector of the organization when the address names it or there is only one; the organization remembered from the last sign-in is still shown in the selector.
+
+### Home and sidebar
+
+- The badge of the sidebar is on every app and counts the items of the person in it (a visitor: the items published in the app), no longer the apps of a group.
+- The details panel of an item starts with «Open» when its app declares how to open it (Maps, Dashboard and Sites do), also for a visitor; «Go to the item» leads to the page of the app where it is. The panel has the same header height as the other two.
+- The picture of an item shows on the cards, in the list and in the details panel; items made before pictures were kept get theirs copied by the server.
+- The names of the apps on the cards, in the details and in the lists of the Home follow the language of the person.
+- A resource link of an app can be marked `open = true`: it is the way to open the item itself.
+
+### Look
+
+- The dark theme of Mosaikit has lighter bluish surfaces, a sidebar that is not black, a visible search field and stronger borders.
+
 ## 1.9.1
 
 ### Fixes
