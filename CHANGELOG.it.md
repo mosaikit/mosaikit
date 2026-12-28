@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.9.1
+
+### Correzioni
+
+- La pagina di accesso nasconde la scelta dell’organizzazione quando l’indirizzo la indica (`#/login/<organizzazione>`), come già faceva con una sola organizzazione sulla piattaforma: il modulo occupa meno spazio e l’accesso porta comunque l’organizzazione.
+
 ## 1.9.0
 
 ### App

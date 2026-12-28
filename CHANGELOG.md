@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.9.1
+
+### Fixes
+
+- The sign-in page hides the organization selector when the address names it (`#/login/<organization>`), as it already did when the platform has a single organization: the form takes less room and the sign-in still carries the organization.
+
 ## 1.9.0
 
 ### Apps
