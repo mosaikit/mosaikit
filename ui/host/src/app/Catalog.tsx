@@ -321,7 +321,9 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
   }
   // the picture of the item, unless it cannot be loaded: then the cover of the app
   const [broken, setBroken] = useState(false)
-  const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : item.plugin
+  // the name of the app in the language of the person (the catalog carries the one of the manifest)
+  const appName = useTenantCtx(slug).data?.plugins.find((p) => p.id === item.plugin_id)?.label ?? item.plugin
+  const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : appName
   // the whole text of the card, for the tooltip: what is cut with an ellipsis can be read in full
   const full = [
     item.title || t('(untitled)'),
@@ -358,7 +360,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
           ) : (
             <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
           )}
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{item.plugin}</span>
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{appName}</span>
           {!anonymous && item.mine && (item.public || item.shared_by_me) && (
             <span className="absolute bottom-2.5 left-2.5 flex gap-1">
               {item.public && (
@@ -407,7 +409,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
         <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
       </a>
       <span className="w-72 shrink-0 truncate text-xs text-muted-foreground max-[820px]:hidden">
-        {[item.plugin, anonymous ? '' : item.owner, fmtDate(item.updated_at)].filter(Boolean).join(' · ')}
+        {[appName, anonymous ? '' : item.owner, fmtDate(item.updated_at)].filter(Boolean).join(' · ')}
       </span>
       {!anonymous && item.mine && (
         <span className="flex flex-wrap gap-1">

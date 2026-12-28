@@ -72,13 +72,14 @@ const cumulative = (v: number[]) => v.reduce<number[]>((a, x) => [...a, (a[a.len
 function HomeLists({ slug, pickUp, due, notifications = true }: { slug: string; pickUp: HomeItem[]; due: HomeItem[]; notifications?: boolean }) {
   const notes = useNoteList({ limit: 4 })
   const [now] = useState(() => new Date())
+  const apps = useTenantCtx(slug).data?.plugins
   const item = (x: HomeItem, when: ReactNode) => (
     <li key={x.resource_id}>
       <a href={to.item(slug, x.resource_id)} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent">
         <AppIcon id={x.plugin_id} />
         <span className="min-w-0 flex-1">
           <b className="block truncate font-medium">{x.title || t('(untitled)')}</b>
-          <span className="text-xs text-muted-foreground">{x.plugin}</span>
+          <span className="text-xs text-muted-foreground">{apps?.find((p) => p.id === x.plugin_id)?.label ?? x.plugin}</span>
         </span>
         <span className="shrink-0 text-xs text-muted-foreground">{when}</span>
       </a>

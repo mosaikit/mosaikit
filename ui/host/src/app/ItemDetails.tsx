@@ -142,7 +142,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
           <h2 className="truncate text-base font-semibold" title={item.title}>
             {item.title || t('(untitled)')}
           </h2>
-          <p className="truncate text-xs text-muted-foreground">{[item.plugin, anonymous ? '' : item.owner].filter(Boolean).join(' · ')}</p>
+          <p className="truncate text-xs text-muted-foreground">{[ctx.data?.plugins.find((p) => p.id === item.plugin_id)?.label ?? item.plugin, anonymous ? '' : item.owner].filter(Boolean).join(' · ')}</p>
         </div>
         <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={t('Close')} data-testid="details-close" onClick={onClose}>
           <X />
