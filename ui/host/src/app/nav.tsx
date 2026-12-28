@@ -4,13 +4,13 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import { Activity, Building2, CalendarClock, ClipboardCheck, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
-import type { PluginView, Session } from '../types.ts'
+import type { Overview, PluginView, Session } from '../types.ts'
 import { appUrl } from '../api.ts'
 import AppIcon from './AppIcon.tsx'
 import { useBrand } from '../brand.ts'
 import { allItems, DEFAULT_GROUP_ICON, splitApps, type Grouped } from './navgroups.ts'
 import type { SearchGroup } from './SearchBox.tsx'
-import { isApp, useTenantCtx } from './core.ts'
+import { isApp, useApi, useTenantCtx } from './core.ts'
 import { lang, t } from './i18n.ts'
 import { to, type Route } from './router.ts'
 import { usePublicationSummary } from './publication.ts'
@@ -45,6 +45,8 @@ export interface NavItem {
   plugin?: string
   /** a number to show in a small pill (what waits for the person) */
   count?: number
+  /** the items of the person in this app (the ones in the trash left out): a quiet number on the app */
+  resources?: number
 }
 export interface NavGroup {
   id: string
@@ -94,6 +96,10 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   const ctx = useTenantCtx(slug)
   // publications waiting for review: an entry only for a reviewer, when review is on
   const review = usePublicationSummary(slug, route.area === 'tenant' && !session.anonymous).data
+  // the items of the person in every app (the badge of the app); the overview is shared with the pages that show it
+  const mine = useApi<Overview>(['overview', slug], route.area === 'tenant' && !session.anonymous ? `/api/t/${encodeURIComponent(slug)}/overview` : null).data
+  const owned = new Map<string, number>()
+  for (const r of mine?.me.resources ?? []) owned.set(r.plugin_id, (owned.get(r.plugin_id) ?? 0) + r.count - (r.trash_count ?? 0))
   // the layout of the platform or of the tenant (Settings › Navigation), else the one of the distribution
   const own = ctx.data?.config?.['nav.layout']
   const defs = Array.isArray(own) ? (own as NonNullable<typeof brandDefs>) : brandDefs
@@ -139,6 +145,7 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
         iconId: p.icon_name || p.id,
         iconImage: iconImageOf(p),
         href: to.plugin(slug, p.id),
+        resources: owned.get(p.id),
         active: page === 'plugin' && route.id === p.id && !(children ?? []).some(hasActive),
         children,
       }
