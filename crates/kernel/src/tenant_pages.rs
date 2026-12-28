@@ -13,13 +13,32 @@ const MAX_CARDS: usize = 6;
 const MAX_COLUMNS: usize = 3;
 const MAX_LINKS: usize = 10;
 const MAX_FEATURES: usize = 4;
-const PAGES: [&str; 2] = ["login", "home"];
+const MAX_TITLE: usize = 60;
 
+/// A page a tenant added: `x-` and a name of letters, digits and dashes.
+pub fn is_custom(page: &str) -> bool {
+    page.strip_prefix("x-").is_some_and(|n| {
+        (1..=40).contains(&n.len())
+            && n.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    })
+}
+
+/// The pages that exist: the sign-in page, the Home (the one of the product, read only) and the ones a tenant added.
 fn check_page(page: &str) -> Result<()> {
-    if PAGES.contains(&page) {
+    if page == "login" || page == "home" || is_custom(page) {
         Ok(())
     } else {
         Err(Error::not_found("unknown page"))
+    }
+}
+
+/// What a Tenant Manager may write: not the Home, which stays the one of the product.
+fn check_writable(page: &str) -> Result<()> {
+    check_page(page)?;
+    if page == "home" {
+        Err(Error::bad("the Home of the product is not edited: add a page of your own"))
+    } else {
+        Ok(())
     }
 }
 
@@ -144,7 +163,7 @@ fn block(page: &str, b: &Value) -> Result<Value> {
         "slot" => {
             // the part of the page the product draws itself, placed where the Tenant Manager wants it
             let slot = b.get("slot").and_then(Value::as_str).unwrap_or_default();
-            if slot != if page == "home" { "catalog" } else { "form" } {
+            if page != "login" || slot != "form" {
                 return Err(Error::bad("slot: not a part of this page"));
             }
             json!({ "type": "slot", "slot": slot })
@@ -188,6 +207,13 @@ pub fn clean(page: &str, v: &Value) -> Result<Value> {
     }
     let opts = v.get("options").cloned().unwrap_or_else(|| json!({}));
     let mut options = Map::new();
+    if is_custom(page) {
+        let title = text(&opts, "title", MAX_TITLE)?;
+        if title.is_empty() {
+            return Err(Error::bad("title: a page needs a name"));
+        }
+        options.insert("title".into(), json!(title));
+    }
     options
         .insert("background".into(), json!(token(&opts, "background", &["none", "soft", "accent"], "none")?));
     options.insert("intro".into(), json!(token(&opts, "intro", &["show", "hide"], "show")?));
@@ -268,6 +294,7 @@ pub async fn editor(k: &Kernel, c: &Caller, page: &str, lang: &str) -> Result<Va
 /// Saves the draft (validated). Nothing is public until it is published.
 pub async fn save_draft(k: &Kernel, c: &Caller, page: &str, lang: &str, v: &Value) -> Result<Value> {
     c.require_manager()?;
+    check_writable(page)?;
     let lang = check_lang(lang)?;
     let page_json = clean(page, v)?;
     mosaikit_db::query(
@@ -287,7 +314,7 @@ pub async fn save_draft(k: &Kernel, c: &Caller, page: &str, lang: &str, v: &Valu
 /// Publishes the draft: it becomes the page of the language and the draft is cleared.
 pub async fn publish(k: &Kernel, c: &Caller, page: &str, lang: &str) -> Result<()> {
     c.require_manager()?;
-    check_page(page)?;
+    check_writable(page)?;
     let lang = check_lang(lang)?;
     let (draft, _) = row(k, c.tenant.tenant_id, page, &lang).await?;
     let draft = draft.ok_or_else(|| Error::bad("there is no draft to publish"))?;
@@ -315,10 +342,84 @@ pub async fn publish(k: &Kernel, c: &Caller, page: &str, lang: &str) -> Result<(
     Ok(())
 }
 
+/// The pages a visitor can reach from the Home: the published ones of the language (else the one for every language), in the
+/// order they were published. `[{ id, title }]`.
+pub async fn published_list(k: &Kernel, tenant: uuid::Uuid, lang: &str) -> Result<Vec<Value>> {
+    let lang = check_lang(lang).unwrap_or_default();
+    let rows = mosaikit_db::query(
+        "select page, lang, published->'options'->>'title', published_at from core.tenant_pages
+         where tenant_id = $1 and page like 'x-%' and published is not null and lang in ($2, '')
+         order by published_at nulls last, page",
+    )
+    .bind(tenant)
+    .bind(&lang)
+    .fetch_all(&k.db)
+    .await?;
+    let mut out: Vec<(String, String, bool)> = Vec::new();
+    for r in &rows {
+        let (id, l, title) =
+            (r.get::<String, _>(0), r.get::<String, _>(1), r.get::<Option<String>, _>(2).unwrap_or_default());
+        match out.iter_mut().find(|x| x.0 == id) {
+            Some(x) if !l.is_empty() => *x = (id, title, true),
+            Some(_) => {}
+            None => out.push((id, title, !l.is_empty())),
+        }
+    }
+    Ok(out
+        .into_iter()
+        .map(|(id, title, _)| json!({ "id": id, "title": if title.is_empty() { id.clone() } else { title } }))
+        .collect())
+}
+
+/// The pages a Tenant Manager added: `[{ id, title, published }]`, with a draft or published in any language.
+pub async fn manage_list(k: &Kernel, c: &Caller) -> Result<Vec<Value>> {
+    c.require_manager()?;
+    let rows = mosaikit_db::query(
+        "select page, coalesce(max(coalesce(published, draft)->'options'->>'title') filter (where lang = ''), max(coalesce(published, draft)->'options'->>'title')),
+                bool_or(published is not null), min(coalesce(published_at, updated_at))
+         from core.tenant_pages where tenant_id = $1 and page like 'x-%' group by page order by 4, 1",
+    )
+    .bind(c.tenant.tenant_id)
+    .fetch_all(&k.db)
+    .await?;
+    Ok(rows
+        .iter()
+        .map(|r| {
+            let id = r.get::<String, _>(0);
+            let title = r.get::<Option<String>, _>(1).unwrap_or_default();
+            json!({ "id": id, "title": if title.is_empty() { id.clone() } else { title }, "published": r.get::<bool, _>(2) })
+        })
+        .collect())
+}
+
+/// Removes a page the tenant added, in every language (draft and published).
+pub async fn remove(k: &Kernel, c: &Caller, page: &str) -> Result<()> {
+    c.require_manager()?;
+    if !is_custom(page) {
+        return Err(Error::bad("only a page you added can be removed"));
+    }
+    mosaikit_db::query("delete from core.tenant_pages where tenant_id = $1 and page = $2")
+        .bind(c.tenant.tenant_id)
+        .bind(page)
+        .execute(&k.db)
+        .await?;
+    events::record(
+        k,
+        Some(c.tenant.tenant_id),
+        Some(c.user.user_id),
+        None,
+        None,
+        "tenant_page.remove",
+        json!({ "page": page }),
+    )
+    .await;
+    Ok(())
+}
+
 /// Drops the draft (`published = false`) or takes the published page down (`true`).
 pub async fn discard(k: &Kernel, c: &Caller, page: &str, lang: &str, published: bool) -> Result<()> {
     c.require_manager()?;
-    check_page(page)?;
+    check_writable(page)?;
     let lang = check_lang(lang)?;
     let col = if published { "published" } else { "draft" };
     mosaikit_db::query(format!(
@@ -352,7 +453,7 @@ pub async fn discard(k: &Kernel, c: &Caller, page: &str, lang: &str, published: 
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, pick_default};
+    use super::{clean, is_custom, pick_default};
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -371,19 +472,22 @@ mod tests {
     #[test]
     fn new_blocks_and_the_place_of_the_fixed_part_are_checked() {
         let page = json!({
-            "options": { "intro": "hide" },
+            "options": { "intro": "hide", "title": "Hello" },
             "blocks": [
                 { "type": "hero", "title": "Hi", "text": "x", "label": "Go", "href": "https://example.org", "tone": "accent" },
-                { "type": "slot", "slot": "catalog" },
                 { "type": "columns", "items": [{ "title": "a", "text": "b" }, { "title": "c", "text": "d", "label": "l", "href": "#/x" }] },
                 { "type": "links", "title": "t", "items": [{ "label": "l", "href": "mailto:a@b.c" }] },
                 { "type": "note", "text": "n", "tone": "warning" }
             ]
         });
-        let c = clean("home", &page).unwrap();
+        let c = clean("x-hello", &page).unwrap();
         assert_eq!(c["options"]["intro"], "hide");
-        assert_eq!(c["blocks"].as_array().unwrap().len(), 5);
-        assert!(clean("login", &page).is_err(), "the catalog is not a part of the sign-in page");
+        assert_eq!(c["options"]["title"], "Hello");
+        assert_eq!(c["blocks"].as_array().unwrap().len(), 4);
+        let with_catalog =
+            json!({ "options": { "title": "Hello" }, "blocks": [{ "type": "slot", "slot": "catalog" }] });
+        assert!(clean("x-hello", &with_catalog).is_err(), "the catalog belongs to the Home of the product");
+        assert!(is_custom("x-a-1") && !is_custom("x-") && !is_custom("x-A") && !is_custom("home"));
         let panel = json!({ "options": { "panel": { "title": "T", "features": ["a", "", "b"], "tone": "soft" } }, "blocks": [] });
         let c = clean("login", &panel).unwrap();
         assert_eq!(c["options"]["panel"]["features"], json!(["a", "b"]));
@@ -398,9 +502,9 @@ mod tests {
             json!({ "blocks": [{ "type": "slot", "slot": "form" }, { "type": "slot", "slot": "form" }] });
         assert!(clean("login", &two).is_err());
         let half = json!({ "blocks": [{ "type": "hero", "title": "x", "label": "Go" }] });
-        assert!(clean("home", &half).is_err(), "a button needs its address");
+        assert!(clean("x-a", &half).is_err(), "a button needs its address");
         let plain =
             json!({ "blocks": [{ "type": "links", "items": [{ "label": "l", "href": "http://x.y" }] }] });
-        assert!(clean("home", &plain).is_err(), "http is not allowed");
+        assert!(clean("x-a", &plain).is_err(), "http is not allowed");
     }
 }

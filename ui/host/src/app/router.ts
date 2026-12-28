@@ -18,7 +18,7 @@ export type TenantPage = 'home' | 'overview' | 'manage' | 'plugins' | 'shares' |
 
 export type Route =
   | { area: 'admin'; page: AdminPage | 'tenant' | 'person' | 'plugin'; id?: string; section?: string }
-  | { area: 'tenant'; tenant: string; page: TenantPage | 'plugin' | 'person' | 'group' | 'item'; id?: string; section?: string }
+  | { area: 'tenant'; tenant: string; page: TenantPage | 'plugin' | 'person' | 'group' | 'item' | 'page'; id?: string; section?: string }
   | { area: 'login'; door: 'tenant' | 'admin'; tenant?: string }
   | { area: 'reset'; token: string }
   | { area: 'register'; token: string }
@@ -41,6 +41,7 @@ export function parse(hash: string): Route {
     const tenant = p[1]
     // the place inside the plugin (from a notification) is given to its page
     if (p[2] === 'p' && p[3]) return { area: 'tenant', tenant, page: 'plugin', id: p[3], section: p[4] }
+    if (p[2] === 'page' && p[3]) return { area: 'tenant', tenant, page: 'page', id: p[3] }
     if ((p[2] === 'person' || p[2] === 'group' || p[2] === 'item') && p[3]) return { area: 'tenant', tenant, page: p[2], id: p[3], section: p[4] }
     if (p[2] === 'settings' && (p[3] === 'appearance' || p[3] === 'account')) return { area: 'tenant', tenant, page: 'account', section: p[3] === 'account' ? 'security' : 'appearance' }
     if (p[2] === 'manage' && p[3] === 'invitations') return { area: 'tenant', tenant, page: 'manage', section: 'pending' }
@@ -62,6 +63,8 @@ export const to = {
   plugin: (slug: string, id: string, at?: string) => `#/t/${enc(slug)}/p/${enc(id)}${sub(at)}`,
   person: (slug: string, id: string, tab?: string) => `#/t/${enc(slug)}/person/${enc(id)}${sub(tab)}`,
   group: (slug: string, id: string, tab?: string) => `#/t/${enc(slug)}/group/${enc(id)}${sub(tab)}`,
+  /** a page the tenant added (reached from a pill of the Home) */
+  page: (slug: string, id: string) => `#/t/${enc(slug)}/page/${enc(id)}`,
   item: (slug: string, id: string) => `#/t/${enc(slug)}/item/${enc(id)}`,
   adminPerson: (id: string, tab?: string) => `#/admin/person/${enc(id)}${sub(tab)}`,
   adminPlugin: (id: string, tab?: string) => `#/admin/plugin/${enc(id)}${sub(tab)}`,
@@ -80,6 +83,7 @@ export function href(r: Route): string {
     if (r.page === 'person') return to.person(r.tenant, r.id!, r.section)
     if (r.page === 'group') return to.group(r.tenant, r.id!, r.section)
     if (r.page === 'item') return to.item(r.tenant, r.id!)
+    if (r.page === 'page') return to.page(r.tenant, r.id!)
     return to.tenant(r.tenant, r.page, r.section)
   }
   if (r.area === 'reset') return `#/reset/${enc(r.token)}`

@@ -27,7 +27,7 @@ export interface SidePanel {
 }
 
 export interface PageData {
-  options: { background?: 'none' | 'soft' | 'accent'; intro?: 'show' | 'hide'; panel?: SidePanel }
+  options: { background?: 'none' | 'soft' | 'accent'; intro?: 'show' | 'hide'; panel?: SidePanel; /** the name of a page the tenant added (its pill) */ title?: string }
   blocks: Block[]
 }
 

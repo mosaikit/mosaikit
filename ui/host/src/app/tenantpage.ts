@@ -18,12 +18,19 @@ export function splitPage(p: PageData | null | undefined): { before: PageData; a
 
 /** The published page of a tenant for the language of the person: the blocks above and below the part of the product, and
  *  whether the product's own introduction shows. Nothing when the tenant did not compose it. */
-export function useTenantPage(slug: string, page: 'login' | 'home'): ReturnType<typeof splitPage> & { intro: boolean; panel: SidePanel | undefined } {
+export function useTenantPage(slug: string, page: string): ReturnType<typeof splitPage> & { intro: boolean; panel: SidePanel | undefined; loading: boolean; found: boolean; title: string } {
   const preview = useContext(PagePreview)
   const lang = useLang()
-  const path = !slug ? null : page === 'login' ? `/api/auth/tenants/${encodeURIComponent(slug)}/page/login?lang=${lang}` : `/api/t/${encodeURIComponent(slug)}/page/home?lang=${lang}`
+  const path = !slug ? null : page === 'login' ? `/api/auth/tenants/${encodeURIComponent(slug)}/page/login?lang=${lang}` : `/api/t/${encodeURIComponent(slug)}/page/${encodeURIComponent(page)}?lang=${lang}`
   const q = useApi<{ page: PageData | null }>(['tenant-page', slug, page, lang], path)
   const p = preview !== undefined ? preview : q.data?.page
-  return { ...splitPage(p), intro: p?.options?.intro !== 'hide', panel: p?.options?.panel }
+  return { ...splitPage(p), intro: p?.options?.intro !== 'hide', panel: p?.options?.panel, loading: p === undefined, found: !!p, title: p?.options?.title ?? '' }
 }
 
+
+/** The pages the tenant added that are published, for the pills of the Home: `{ id, title }` in the order they were published. */
+export function useTenantPageList(slug: string): { id: string; title: string }[] {
+  const lang = useLang()
+  const q = useApi<{ pages: { id: string; title: string }[] }>(['tenant-pages', slug, lang], slug ? `/api/t/${encodeURIComponent(slug)}/pages?lang=${lang}` : null)
+  return q.data?.pages ?? []
+}

@@ -16,8 +16,11 @@ use crate::{ApiResult, AppState};
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/auth/tenants/{slug}/page/login", get(login_page))
-        .route("/api/t/{t}/page/home", get(home_page))
+        .route("/api/t/{t}/page/{page}", get(public_page))
+        .route("/api/t/{t}/pages", get(public_list))
+        .route("/api/t/{t}/manage/pages", get(manage_list))
         .route("/api/t/{t}/manage/pages/{page}", get(editor).put(save).delete(discard))
+        .route("/api/t/{t}/manage/pages/{page}/all", axum::routing::delete(remove))
         .route("/api/t/{t}/manage/pages/{page}/publish", axum::routing::post(publish))
 }
 
@@ -53,12 +56,39 @@ async fn login_page(
     Ok(Json(json!({ "page": page })))
 }
 
-async fn home_page(
+/// The Home of the product, or a published page the tenant added (public: visitors read them).
+async fn public_page(
+    State(s): State<AppState>,
+    MaybeTenant(c): MaybeTenant,
+    Path((_t, page)): Path<(String, String)>,
+    Query(q): Query<HashMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    if page == "login" {
+        return Err(mosaikit_kernel::Error::not_found("unknown page").into());
+    }
+    Ok(Json(json!({ "page": tenant_pages::published(&s.k, c.tenant.tenant_id, &page, lang(&q)).await? })))
+}
+
+/// The pages added by the tenant that are published: the pills of the Home.
+async fn public_list(
     State(s): State<AppState>,
     MaybeTenant(c): MaybeTenant,
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!({ "page": tenant_pages::published(&s.k, c.tenant.tenant_id, "home", lang(&q)).await? })))
+    Ok(Json(json!({ "pages": tenant_pages::published_list(&s.k, c.tenant.tenant_id, lang(&q)).await? })))
+}
+
+async fn manage_list(State(s): State<AppState>, Tenant(c): Tenant) -> ApiResult<Json<Value>> {
+    Ok(Json(json!({ "pages": tenant_pages::manage_list(&s.k, &c).await? })))
+}
+
+async fn remove(
+    State(s): State<AppState>,
+    Tenant(c): Tenant,
+    Path((_t, page)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    tenant_pages::remove(&s.k, &c, &page).await?;
+    Ok(ok())
 }
 
 async fn editor(

@@ -75,10 +75,14 @@ async fn a_tenant_composes_its_pages_with_a_draft_and_a_publication_per_language
         json!({ "options": { "background": "url(x)" }, "blocks": [] }),
         json!({ "blocks": (0..41).map(|_| json!({ "type": "divider" })).collect::<Vec<_>>() }),
     ] {
-        assert_eq!(save_draft(&t, &mgr, "home", "", &bad).await.unwrap_err().kind, Kind::BadRequest, "{bad}");
+        assert_eq!(
+            save_draft(&t, &mgr, "login", "", &bad).await.unwrap_err().kind,
+            Kind::BadRequest,
+            "{bad}"
+        );
     }
     assert_eq!(save_draft(&t, &mgr, "nope", "", &page).await.unwrap_err().kind, Kind::NotFound);
-    assert_eq!(save_draft(&t, &mgr, "home", "EN us!", &page).await.unwrap_err().kind, Kind::BadRequest);
+    assert_eq!(save_draft(&t, &mgr, "login", "EN us!", &page).await.unwrap_err().kind, Kind::BadRequest);
 
     // taking the published page down
     discard(&t, &mgr, "login", "en", true).await.unwrap();
@@ -86,6 +90,26 @@ async fn a_tenant_composes_its_pages_with_a_draft_and_a_publication_per_language
         tenant_pages::published(&t, tenant, "login", "en").await.unwrap().unwrap()["blocks"][0]["text"],
         "Per tutti"
     );
+    // the Home stays the one of the product; a page the tenant adds is reached from a pill of the Home
+    assert_eq!(save_draft(&t, &mgr, "home", "", &page).await.unwrap_err().kind, Kind::BadRequest);
+    let own = json!({ "options": { "title": "Services" }, "blocks": [{ "type": "text", "text": "Hello" }] });
+    assert_eq!(save_draft(&t, &anna, "x-services", "", &own).await.unwrap_err().kind, Kind::Forbidden);
+    assert_eq!(
+        save_draft(&t, &mgr, "x-services", "", &json!({ "blocks": [] })).await.unwrap_err().kind,
+        Kind::BadRequest,
+        "a page needs a name"
+    );
+    assert_eq!(save_draft(&t, &mgr, "x-Bad Name", "", &own).await.unwrap_err().kind, Kind::NotFound);
+    save_draft(&t, &mgr, "x-services", "", &own).await.unwrap();
+    assert!(tenant_pages::published_list(&t, tenant, "en").await.unwrap().is_empty(), "a draft has no pill");
+    assert_eq!(tenant_pages::manage_list(&t, &mgr).await.unwrap()[0]["published"], false);
+    publish(&t, &mgr, "x-services", "").await.unwrap();
+    assert_eq!(
+        tenant_pages::published_list(&t, tenant, "en").await.unwrap(),
+        vec![json!({ "id": "x-services", "title": "Services" })]
+    );
+    tenant_pages::remove(&t, &mgr, "x-services").await.unwrap();
+    assert!(tenant_pages::published_list(&t, tenant, "en").await.unwrap().is_empty());
     // another tenant never sees it
     let h = t.tenant("beta").await;
     let other = t.home(&h).await;

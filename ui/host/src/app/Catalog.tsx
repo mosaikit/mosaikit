@@ -25,6 +25,7 @@ import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { to } from './router.ts'
 import { PageRun } from './PageBlocks.tsx'
+import PagePills from './PagePills.tsx'
 import { useTenantPage } from './tenantpage.ts'
 
 const enc = encodeURIComponent
@@ -455,6 +456,9 @@ function CatalogHero({ anonymous, name, slug, pg }: { anonymous: boolean; name: 
   return (
     <div className="shrink-0 px-6 pt-6 pb-4 max-[620px]:px-4 max-[620px]:pt-4" data-testid="catalog-hero">
       <h1 className="sr-only">{t('Overview')}</h1>
+      <div className="mb-4 empty:hidden">
+        <PagePills slug={slug} current="home" />
+      </div>
       {pg.intro && <Hero
         id="catalog-hero-title"
         eyebrow={anonymous ? undefined : name}

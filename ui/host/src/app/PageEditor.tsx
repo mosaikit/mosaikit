@@ -10,6 +10,7 @@ import { api, errText } from '../api.ts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { useConfirm } from './confirm.ts'
@@ -55,17 +56,26 @@ const NEW: Record<Kind, () => Block> = {
 
 const KINDS = Object.keys(NEW) as Kind[]
 
-const label = (type: Block['type'], page: 'login' | 'home' = 'home') =>
+const label = (type: Block['type']) =>
   ({
     heading: t('Heading'), text: t('Text'), button: t('Button'), hero: t('Banner'), cards: t('Cards'), columns: t('Columns'),
     links: t('Links'), note: t('Note'), divider: t('Divider'), spacer: t('Space'),
-    slot: page === 'home' ? t('Catalog (fixed part)') : t('Sign-in form (fixed part)'),
+    slot: t('Sign-in form (fixed part)'),
   })[type]
 
-/** The page always carries the place of the part of the product, so the editor can show it and move it. */
-function withSlot(p: PageData, page: 'login' | 'home'): PageData {
+/** The sign-in page always carries the place of its form, so the editor can show it and move it; a page the tenant added has none. */
+function withSlot(p: PageData, page: string): PageData {
+  if (page !== 'login') return { ...p, blocks: p.blocks.filter((b) => b.type !== 'slot') }
   if (p.blocks.some((b) => b.type === 'slot')) return p
-  return { ...p, blocks: [...p.blocks, { type: 'slot', slot: page === 'home' ? 'catalog' : 'form' }] }
+  return { ...p, blocks: [...p.blocks, { type: 'slot', slot: 'form' }] }
+}
+
+/** The address of a page from its name: `x-` and letters, digits and dashes, free among the pages there are. */
+function pageId(title: string, taken: string[]): string {
+  const base = 'x-' + (title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'page')
+  let id = base
+  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`
+  return id
 }
 
 /** A few words of a block, to tell the rows of the list apart. */
@@ -109,7 +119,12 @@ function savedPanes() {
 }
 
 export default function PageEditor({ slug }: { slug: string }) {
-  const [page, setPage] = useState<'login' | 'home'>('login')
+  const [page, setPage] = useState('login')
+  const custom = page !== 'login'
+  const list = useApi<{ pages: { id: string; title: string; published: boolean }[] }>(['page-list', slug], `/api/t/${enc(slug)}/manage/pages`)
+  const [creating, setCreating] = useState(false)
+  const [newTitle, setNewTitle] = useState('')
+  const pendingTitle = useRef('')
   const [lang, setLang] = useState('')
   const langs = useLanguages()
   const key = ['page-editor', slug, page, lang]
@@ -135,13 +150,19 @@ export default function PageEditor({ slug }: { slug: string }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (q.data) {
-      setWork(withSlot(q.data.draft ?? q.data.published ?? q.data.default ?? { options: { background: 'none' }, blocks: [] }, page))
+      const fresh = custom && !q.data.draft && !q.data.published
+      const start: PageData = { options: { background: 'none', ...(custom ? { title: pendingTitle.current } : {}) }, blocks: [] }
+      setWork(withSlot(q.data.draft ?? q.data.published ?? q.data.default ?? start, page))
       setFromDefault(!q.data.draft && !q.data.published && !!q.data.default)
-      setDirty(false)
+      // a page just added is not stored until it is saved
+      setDirty(fresh)
       setSelected(null)
     }
-  }, [q.data, page])
-  const issues = useMemo(() => checkPage(work), [work])
+  }, [q.data, page, custom])
+  const issues = useMemo(() => {
+    const found = checkPage(work)
+    return custom && !(work.options?.title ?? '').trim() ? [{ block: -1, field: 'title', message: t('A page needs a name.'), where: t('Name of the page') }, ...found] : found
+  }, [work, custom])
   const issueOf = (block: number) => issues.filter((i) => i.block === block)
   const edit = (f: (p: PageData) => PageData) => {
     setWork((w) => f(w))
@@ -184,7 +205,7 @@ export default function PageEditor({ slug }: { slug: string }) {
     const tpl = TEMPLATES.find((x) => x.id === id)
     if (!tpl) return
     if (work.blocks.some((b) => b.type !== 'slot') && !(await confirm(t('Replace the blocks of the page with the template "{name}"?', { name: tpl.name() }), true))) return
-    edit(() => tpl.page(page))
+    edit(() => withSlot(tpl.page(custom ? 'home' : 'login'), page))
     setSelected(null)
   }
   const base = `/api/t/${enc(slug)}/manage/pages/${page}`
@@ -195,6 +216,8 @@ export default function PageEditor({ slug }: { slug: string }) {
       toast.success(ok)
       await qc.invalidateQueries({ queryKey: key })
       void qc.invalidateQueries({ queryKey: ['tenant-page', slug] })
+      void qc.invalidateQueries({ queryKey: ['tenant-pages', slug] })
+      void qc.invalidateQueries({ queryKey: ['page-list', slug] })
     } catch (e) {
       toast.error(errText(e))
     } finally {
@@ -206,6 +229,20 @@ export default function PageEditor({ slug }: { slug: string }) {
     if (dirty || fromDefault) await save()
     await api('POST', `${base}/publish?lang=${enc(lang)}`)
   }
+  const create = () => {
+    const title = newTitle.trim()
+    if (!title) return
+    pendingTitle.current = title
+    setPage(pageId(title, (list.data?.pages ?? []).map((p) => p.id)))
+    setCreating(false)
+    setNewTitle('')
+  }
+  const removePage = async () => {
+    const name = work.options?.title || page
+    if (!(await confirm(t('Remove the page "{name}" in every language? This cannot be undone.', { name }), true))) return
+    await run(() => api('DELETE', `${base}/all`), t('Page removed'))
+    setPage('login')
+  }
   const d = q.data
   const room = useWidth(box, [q.isLoading])
   // three panes side by side when the room allows it, else one under the other
@@ -213,6 +250,13 @@ export default function PageEditor({ slug }: { slug: string }) {
   const sel = selected !== null ? work.blocks[selected] : undefined
   const pageSettings = (
     <>
+      {custom && (
+        <div className="grid gap-1">
+          <Label htmlFor="pe-title">{t('Name of the page')}</Label>
+          <Input id="pe-title" data-testid="page-title" maxLength={60} value={work.options?.title ?? ''} onChange={(e) => edit((w) => ({ ...w, options: { ...w.options, title: e.target.value } }))} />
+          <p className="text-xs text-muted-foreground">{t('It is the text of the pill that leads to the page.')}</p>
+        </div>
+      )}
       {page === 'login' ? (
         <>
           <b className="text-sm">{t('Side panel of the sign-in page')}</b>
@@ -228,17 +272,46 @@ export default function PageEditor({ slug }: { slug: string }) {
     <Card data-testid="page-editor">
       <CardHeader>
         <CardTitle>{t('Pages')}</CardTitle>
-        <CardDescription>{t('Compose the sign-in page and the Home with blocks. Save a draft, look at the preview and publish it; nobody sees a draft.')}</CardDescription>
+        <CardDescription>{t('Compose the sign-in page and the pages you add with blocks. Each published page has a pill on the Home. Save a draft, look at the preview and publish it; nobody sees a draft.')}</CardDescription>
       </CardHeader>
       <CardContent ref={box} className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1">
             <Label htmlFor="pe-page">{t('Page')}</Label>
-            <select id="pe-page" className={SELECT} data-testid="page-select" value={page} onChange={(e) => setPage(e.target.value as 'login' | 'home')}>
+            <select
+              id="pe-page"
+              className={SELECT}
+              data-testid="page-select"
+              value={creating ? '__new' : page}
+              onChange={(e) => {
+                if (e.target.value === '__new') return setCreating(true)
+                setCreating(false)
+                pendingTitle.current = ''
+                setPage(e.target.value)
+              }}
+            >
               <option value="login">{t('Sign-in page')}</option>
-              <option value="home">{t('Home')}</option>
+              {(list.data?.pages ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                  {p.published ? '' : ` (${t('draft')})`}
+                </option>
+              ))}
+              {custom && !(list.data?.pages ?? []).some((p) => p.id === page) && <option value={page}>{work.options?.title || page}</option>}
+              <option value="__new">{t('Add a page…')}</option>
             </select>
           </div>
+          {creating && (
+            <div className="flex items-end gap-2">
+              <div className="grid gap-1">
+                <Label htmlFor="pe-new">{t('Name of the page')}</Label>
+                <Input id="pe-new" data-testid="page-new-title" maxLength={60} autoFocus value={newTitle} placeholder={t('For example: Services')} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); create() } }} />
+              </div>
+              <Button type="button" data-testid="page-new-create" disabled={!newTitle.trim()} onClick={create}>
+                {t('Create')}
+              </Button>
+            </div>
+          )}
           <div className="grid gap-1">
             <Label htmlFor="pe-lang">{t('Language')}</Label>
             <select id="pe-lang" className={SELECT} data-testid="page-lang" value={lang} onChange={(e) => setLang(e.target.value)}>
@@ -259,13 +332,13 @@ export default function PageEditor({ slug }: { slug: string }) {
               <option value="accent">{t('Accent')}</option>
             </select>
           </div>
-          <div className="grid gap-1">
-            <Label htmlFor="pe-intro">{page === 'home' ? t('Introduction of the product') : t('Panel of the product')}</Label>
+          {!custom && <div className="grid gap-1">
+            <Label htmlFor="pe-intro">{t('Panel of the product')}</Label>
             <select id="pe-intro" className={SELECT} data-testid="page-intro" value={work.options?.intro ?? 'show'} onChange={(e) => edit((w) => ({ ...w, options: { ...w.options, intro: e.target.value as 'show' | 'hide' } }))}>
               <option value="show">{t('Show')}</option>
               <option value="hide">{t('Hide')}</option>
             </select>
-          </div>
+          </div>}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" data-testid="page-templates">
@@ -352,7 +425,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                           <div className="flex items-center gap-1">
                             <GripVertical className="size-4 shrink-0 cursor-grab text-muted-foreground" aria-hidden="true" />
                             <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isSel} data-testid="page-block-select" onClick={() => setSelected(isSel ? null : i)}>
-                              <b className="block truncate text-sm">{label(b.type, page)}</b>
+                              <b className="block truncate text-sm">{label(b.type)}</b>
                               {summary(b) && <span className="block truncate text-xs text-muted-foreground">{summary(b)}</span>}
                             </button>
                             <Button size="icon" variant="ghost" className="size-7" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
@@ -424,6 +497,11 @@ export default function PageEditor({ slug }: { slug: string }) {
                   <Button size="sm" variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
                     {t('Discard the draft')}
                   </Button>
+                  {custom && (
+                    <Button size="sm" variant="outline" className="ml-auto text-destructive" disabled={busy} data-testid="page-remove" onClick={() => void removePage()}>
+                      <Trash2 /> {t('Remove the page')}
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" disabled={busy || !d?.published} data-testid="page-unpublish" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}&published=1`), t('Taken down'))}>
                     {t('Take it down')}
                   </Button>
@@ -434,7 +512,7 @@ export default function PageEditor({ slug }: { slug: string }) {
             {wide ? (
               <Pane style={{ width: widths.r }} testid="page-settings" label={t('Settings of the block')}>
                 <PaneHead>
-                  <b className="text-sm">{sel && selected !== null ? label(sel.type, page) : t('Page settings')}</b>
+                  <b className="text-sm">{sel && selected !== null ? label(sel.type) : t('Page settings')}</b>
                 </PaneHead>
                 <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-3">
                   {sel && selected !== null ? fields(selected, sel) : pageSettings}
