@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { t } from './i18n.ts'
 import { endPreview, previewStyle, STYLE_KEYS, STYLE_OPTIONS, useLayouts, type LayoutInfo, type Pattern, type StyleVars } from './layouts.ts'
 import { to } from './router.ts'
+import { BandTemplates } from './BandTemplates.tsx'
 import { ImageSlot, Panel, Row } from './SettingsPanels.tsx'
 import { useLevelSettings, type Draft, type Level } from './settingsdraft.ts'
 
@@ -224,8 +225,9 @@ export function BandImagePanel({ level }: { level: Level }) {
           {t('A PNG under the band, at most 512 KB. The band colour darkens it as much as needed for the texts of the band to read at 4.5:1 over its brightest part; an image too bright even then is refused. Without one, the image of the layout, if it has one.')}
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <ImageSlot level={level} slot="band" label={t('Band image')} hint={t('Covers the band, centred')} setting={q.data?.find((x: Setting) => x.key === 'style.band_image')} accept="image/png" wide />
+      <CardContent className="grid gap-5">
+        <BandTemplates level={level} setting={q.data?.find((x: Setting) => x.key === 'style.band_image')} />
+        <ImageSlot level={level} slot="band" label={t('Or an image of your own')} hint={t('Covers the band, centred')} setting={q.data?.find((x: Setting) => x.key === 'style.band_image')} accept="image/png" wide />
       </CardContent>
     </Card>
   )
