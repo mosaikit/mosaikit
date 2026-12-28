@@ -167,7 +167,7 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
                 <Waiting unavailable={status === 'unavailable'} />
               )
             ) : (
-              <TenantDoor initial={tenant ?? remembered()} platformTheme={brand.theme} onEnter={enter} onPick={setPicked} preview={preview} />
+              <TenantDoor initial={tenant ?? remembered()} fromAddress={!!tenant} platformTheme={brand.theme} onEnter={enter} onPick={setPicked} preview={preview} />
             )}
             </div>
             {!admin && tn && pg.after.blocks.length > 0 && (
@@ -356,7 +356,7 @@ function Title({ icon, title, sub }: { icon?: ReactNode; title: string; sub: Rea
   )
 }
 
-function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }: { initial: string; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void; preview?: boolean }) {
+function TenantDoor({ initial, fromAddress = false, platformTheme, onEnter, onPick, preview = false }: { initial: string; fromAddress?: boolean; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void; preview?: boolean }) {
   const qc = useQueryClient()
   const unlisted = (useBrand().tenant_directory ?? 'all') !== 'all'
   const [tenants, setTenants] = useState<LoginTenant[] | null>(null)
@@ -470,7 +470,8 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }
   if (!tenants || !shown) return <Waiting unavailable={unavailable} />
   const only = tenants.length === 1 && !unlisted ? tenants[0] : null
   // the address names the organization (#/login/<slug>): it is implied, like the only one
-  const named = picked && initial.trim().toLowerCase() === picked.slug ? picked : null
+  // (the organization remembered from the last sign-in is preselected, but still shown)
+  const named = fromAddress && picked && initial.trim().toLowerCase() === picked.slug ? picked : null
   const implied = only ?? named
   return (
     <>
