@@ -14,7 +14,9 @@ const WINDOW = 1280
 export default function PageFullPreview({ slug, page, data }: { slug: string; page: 'login' | 'home'; data: PageData }) {
   const session = useSessionValue()
   const box = useRef<HTMLDivElement>(null)
+  const page_ = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState(0.6)
+  const [height, setHeight] = useState(0)
   useEffect(() => {
     const el = box.current
     if (!el) return
@@ -24,15 +26,24 @@ export default function PageFullPreview({ slug, page, data }: { slug: string; pa
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // the box is as tall as the page drawn in it (no empty band under it), up to a limit; then it scrolls
+  useEffect(() => {
+    const el = page_.current
+    if (!el) return
+    const measure = () => setHeight(Math.ceil(el.getBoundingClientRect().height))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
     <div className="grid gap-2" data-testid="page-full-preview">
       <div className="flex items-center gap-2">
         <b className="text-sm">{t('Preview')}</b>
         <span className="text-xs text-muted-foreground">{t('The whole page, read only')}</span>
       </div>
-      {/* the box takes the width the column gives; its height follows a window of 16:10 */}
-      <div ref={box} className="overflow-auto rounded-lg border bg-background" style={{ height: `${Math.round((WINDOW * 0.625 * zoom) + 2)}px`, minHeight: '20rem' }}>
-        <div inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom }}>
+      <div ref={box} className="overflow-auto rounded-lg border bg-background" style={{ height: height ? `min(${height}px, 75svh)` : undefined, maxHeight: '75svh' }}>
+        <div ref={page_} inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom }}>
           <PagePreview.Provider value={data}>{page === 'home' ? <CatalogHome session={session} slug={slug} /> : <Login door="tenant" tenant={slug} preview />}</PagePreview.Provider>
         </div>
       </div>
