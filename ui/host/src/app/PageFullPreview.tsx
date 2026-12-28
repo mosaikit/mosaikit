@@ -3,8 +3,7 @@
 // under it (for the editor to configure), and a component or a block dragged over it drops where the line shows. The page is laid
 // out as in a window of `WINDOW` pixels and drawn smaller to fit the width of its container.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import CatalogHome from './Catalog.tsx'
-import { useSessionValue } from './core.ts'
+import CustomPage from './CustomPage.tsx'
 import Login from './Login.tsx'
 import type { PageData } from './PageBlocks.tsx'
 import { dragging, type Drag } from './pagedrag.ts'
@@ -20,8 +19,7 @@ interface Rect {
 }
 
 /** `fit`: `both` draws the page as large as the room (width and height) allows, so nothing scrolls; `width` fits the width only. */
-export default function PageFullPreview({ slug, page, data, selected, onSelect, onDropAt, fit = 'width' }: { slug: string; page: 'login' | 'home'; data: PageData; selected: number | null; onSelect: (i: number | null) => void; onDropAt: (d: Drag, at: number) => void; fit?: 'both' | 'width' }) {
-  const session = useSessionValue()
+export default function PageFullPreview({ slug, page, data, selected, onSelect, onDropAt, fit = 'width' }: { slug: string; page: string; data: PageData; selected: number | null; onSelect: (i: number | null) => void; onDropAt: (d: Drag, at: number) => void; fit?: 'both' | 'width' }) {
   const area = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const page_ = useRef<HTMLDivElement>(null)
@@ -131,7 +129,7 @@ export default function PageFullPreview({ slug, page, data, selected, onSelect, 
         }}
       >
         <div ref={page_} inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom, width: WINDOW }}>
-          <PagePreview.Provider value={data}>{page === 'home' ? <CatalogHome session={session} slug={slug} /> : <Login door="tenant" tenant={slug} preview />}</PagePreview.Provider>
+          <PagePreview.Provider value={data}>{page === 'login' ? <Login door="tenant" tenant={slug} preview /> : <CustomPage slug={slug} id={page} />}</PagePreview.Provider>
         </div>
         {frame && <div aria-hidden="true" data-testid="page-selection" className="pointer-events-none absolute rounded-sm outline-2 -outline-offset-1 outline-primary" style={{ ...frame, outlineStyle: 'solid', background: 'color-mix(in srgb, var(--primary) 8%, transparent)' }} />}
         {line !== null && (

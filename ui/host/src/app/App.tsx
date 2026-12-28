@@ -24,6 +24,7 @@ import { LogPage, TrashPage } from './pages/history.tsx'
 import { SchedulesPage } from './pages/schedules.tsx'
 import { MonitoringPage } from './pages/operations.tsx'
 import { AdminPeople, AdminPersonPage, GroupPage, ItemPage, PersonPage, PluginAccessPage, RequestsPage, ResetPage, ConfirmPage } from './pages/people.tsx'
+import CustomPage from './CustomPage.tsx'
 import ReviewsPage from './Reviews.tsx'
 import { Manage, PluginPage, Shares, TenantHome, TenantOverview, TenantSettingsPage, Usage } from './pages/tenant.tsx'
 import { go, href, parse, to, useHash, type Route } from './router.ts'
@@ -46,7 +47,7 @@ function landing(s: Session, r: Route, hash: string): string | null {
     if (r.area === 'login') return hash.replace(/^#\/?/, '') === '' ? to.tenant(slug) : null
     if (r.area === 'admin') return null
     if (r.area !== 'tenant' || r.tenant !== slug) return to.tenant(slug)
-    return ['home', 'plugin', 'item'].includes(r.page) ? null : to.tenant(slug)
+    return ['home', 'plugin', 'item', 'page'].includes(r.page) ? null : to.tenant(slug)
   }
   const canonical = r.area === 'login' ? null : href(r)
   if (s.user.is_system_admin) return r.area === 'admin' ? (canonical !== hash ? canonical : null) : to.admin()
@@ -115,6 +116,7 @@ function Page({ session, route }: { session: Session; route: Route }) {
     if (route.page === 'requests') return <RequestsPage slug={route.tenant} />
     // before the gate: reviewers who are not Tenant Managers reach it
     if (route.page === 'reviews') return <ReviewsPage slug={route.tenant} tab={route.section} />
+    if (route.page === 'page') return <CustomPage session={session} slug={route.tenant} id={route.id!} />
     if (route.page === 'item') return <ItemPage slug={route.tenant} id={route.id!} />
     if (route.page === 'trash') return <TrashPage slug={route.tenant} />
     if (route.page !== 'home' && route.page !== 'overview' && !manager) return <Empty title={t('Reserved to Tenant Managers')} />
