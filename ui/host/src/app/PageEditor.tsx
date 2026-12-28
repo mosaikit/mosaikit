@@ -4,17 +4,19 @@
 // drop a component where the line shows) and the settings of the selected block. On a narrow screen the settings open under the
 // block in the list and the panels stack.
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, LayoutTemplate, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { api, errText } from '../api.ts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
 import { useConfirm } from './confirm.ts'
 import { useApi } from './core.ts'
 import { t, useLanguages } from './i18n.ts'
 import { Loading } from './kit.tsx'
+import { Splitter } from './PaneSplit.tsx'
 import { Fields, PanelFields } from './PageFields.tsx'
 import { PageBlocks, type Block, type PageData } from './PageBlocks.tsx'
 import { checkPage } from './pagecheck.ts'
@@ -79,16 +81,31 @@ function summary(b: Block): string {
   return (s ?? '').replace(/\s+/g, ' ').slice(0, 60)
 }
 
-/** True when the window is at least `px` wide. */
-function useMinWidth(px: number) {
-  const [yes, setYes] = useState(() => window.matchMedia(`(min-width: ${px}px)`).matches)
+/** The width of an element, followed. */
+function useWidth(ref: React.RefObject<HTMLElement | null>, deps: unknown[]) {
+  const [w, setW] = useState(0)
   useEffect(() => {
-    const m = window.matchMedia(`(min-width: ${px}px)`)
-    const f = () => setYes(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [px])
-  return yes
+    const el = ref.current
+    if (!el) return
+    const f = () => setW(el.clientWidth)
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return w
+}
+
+const PANES = 'msk_pages_panes'
+const DEFAULT_PANES = { l: 272, r: 320 }
+function savedPanes() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PANES) ?? 'null') as { l?: number; r?: number } | null
+    return { l: Math.min(460, Math.max(200, v?.l ?? DEFAULT_PANES.l)), r: Math.min(520, Math.max(240, v?.r ?? DEFAULT_PANES.r)) }
+  } catch {
+    return DEFAULT_PANES
+  }
 }
 
 export default function PageEditor({ slug }: { slug: string }) {
@@ -99,7 +116,15 @@ export default function PageEditor({ slug }: { slug: string }) {
   const q = useApi<Editor>(key, `/api/t/${enc(slug)}/manage/pages/${page}?lang=${enc(lang)}`)
   const qc = useQueryClient()
   const confirm = useConfirm()
-  const wide = useMinWidth(1536)
+  const bench = useRef<HTMLDivElement>(null)
+  const [widths, setWidths] = useState(savedPanes)
+  useEffect(() => {
+    try {
+      localStorage.setItem(PANES, JSON.stringify(widths))
+    } catch {
+      /* storage not available */
+    }
+  }, [widths])
   const [work, setWork] = useState<PageData>({ options: { background: 'none' }, blocks: [] })
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -107,6 +132,7 @@ export default function PageEditor({ slug }: { slug: string }) {
   const [collapsed, setCollapsed] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (q.data) {
       setWork(withSlot(q.data.draft ?? q.data.published ?? q.data.default ?? { options: { background: 'none' }, blocks: [] }, page))
@@ -181,7 +207,22 @@ export default function PageEditor({ slug }: { slug: string }) {
     await api('POST', `${base}/publish?lang=${enc(lang)}`)
   }
   const d = q.data
+  const room = useWidth(box, [q.isLoading])
+  // three panes side by side when the room allows it, else one under the other
+  const wide = room >= 960
   const sel = selected !== null ? work.blocks[selected] : undefined
+  const pageSettings = (
+    <>
+      {page === 'login' ? (
+        <>
+          <b className="text-sm">{t('Side panel of the sign-in page')}</b>
+          {work.options?.intro === 'hide' && <p className="text-xs text-muted-foreground">{t('The panel is hidden: turn on «Panel of the product» to see these changes.')}</p>}
+          <PanelFields panel={work.options?.panel} set={(p) => edit((w) => ({ ...w, options: { ...w.options, panel: p } }))} issues={issues.filter((i) => i.block === -1)} />
+        </>
+      ) : null}
+      <p className="text-sm text-muted-foreground">{t('Click a block in the preview or in the list to change it.')}</p>
+    </>
+  )
   const fields = (i: number, b: Block) => <Fields b={b} set={(nb) => setBlock(i, nb)} issues={issueOf(i)} />
   return (
     <Card data-testid="page-editor">
@@ -189,7 +230,7 @@ export default function PageEditor({ slug }: { slug: string }) {
         <CardTitle>{t('Pages')}</CardTitle>
         <CardDescription>{t('Compose the sign-in page and the Home with blocks. Save a draft, look at the preview and publish it; nobody sees a draft.')}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4">
+      <CardContent ref={box} className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid gap-1">
             <Label htmlFor="pe-page">{t('Page')}</Label>
@@ -240,52 +281,40 @@ export default function PageEditor({ slug }: { slug: string }) {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          {d && (
-            <span className="ml-auto text-xs text-muted-foreground" data-testid="page-state">
-              {dirty ? t('Unsaved changes') : fromDefault ? t('Default of the product') : d.draft ? t('Draft saved, not published') : d.published ? t('Published') : t('Nothing yet')}
-            </span>
-          )}
         </div>
-        {page === 'login' && !q.isLoading && (
-          <details className="rounded-lg border" data-testid="panel-settings">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('Side panel of the sign-in page')}</summary>
-            <div className="border-t p-3">
-              {work.options?.intro === 'hide' && <p className="mb-2 text-xs text-muted-foreground">{t('The panel is hidden: turn on «Panel of the product» to see these changes.')}</p>}
-              <PanelFields panel={work.options?.panel} set={(p) => edit((w) => ({ ...w, options: { ...w.options, panel: p } }))} issues={issues.filter((i) => i.block === -1)} />
-            </div>
-          </details>
-        )}
         {q.isLoading ? (
           <Loading />
         ) : (
-          <div className={`grid gap-4 ${collapsed ? 'lg:grid-cols-[3rem_minmax(0,1fr)] 2xl:grid-cols-[3rem_minmax(0,1fr)_20rem]' : 'lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_21rem]'}`}>
-            <div className="flex min-h-0 min-w-0 flex-col rounded-lg border lg:sticky lg:top-16 lg:max-h-[calc(100svh-6rem)] lg:self-start" data-testid="page-blocks">
-              <div className={`flex shrink-0 items-center gap-2 p-2 ${collapsed ? 'lg:flex-col' : 'border-b'}`}>
-                <Button size="icon" variant="ghost" className="size-8" data-testid="page-collapse" aria-expanded={!collapsed} aria-label={collapsed ? t('Show the components') : t('Hide the components')} title={collapsed ? t('Show the components') : t('Hide the components')} onClick={() => setCollapsed((c) => !c)}>
+          <div ref={bench} className={cn('min-w-0', wide ? 'flex h-[max(26rem,calc(100svh-var(--msk-top)-var(--msk-head)-19rem))]' : 'grid gap-4')} data-testid="page-bench">
+            <Pane className={wide ? '' : 'lg:max-h-none'} style={wide ? { width: collapsed ? 48 : widths.l } : undefined} testid="page-blocks">
+              <PaneHead>
+                <Button size="icon" variant="ghost" className="-ml-1 size-7" data-testid="page-collapse" aria-expanded={!collapsed} aria-label={collapsed ? t('Show the components') : t('Hide the components')} title={collapsed ? t('Show the components') : t('Hide the components')} onClick={() => setCollapsed((c) => !c)}>
                   {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
                 </Button>
                 {!collapsed && <b className="text-sm">{t('Components')}</b>}
-                {!collapsed && <span className="ml-auto text-xs text-muted-foreground">{work.blocks.length}</span>}
-                {collapsed && <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" className="lg:size-8 lg:px-0" data-testid="add-menu" aria-label={t('Add a block')}>
-                      <Plus />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    {KINDS.map((type) => (
-                      <DropdownMenuItem key={type} data-testid={`add-${type}`} onSelect={() => add(type)}>
-                        {label(type)}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>}
-              </div>
+                {!collapsed && <span className="text-xs text-muted-foreground">{work.blocks.length}</span>}
+                {collapsed && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="icon" variant="outline" className="size-7" data-testid="add-menu" aria-label={t('Add a block')}>
+                        <Plus />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {KINDS.map((type) => (
+                        <DropdownMenuItem key={type} data-testid={`add-${type}`} onSelect={() => add(type)}>
+                          {label(type)}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </PaneHead>
               {!collapsed && (
-                <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3" data-testid="page-blocks-list">
+                <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3" data-testid="page-blocks-list">
                   <div className="grid gap-1.5" data-testid="page-palette">
                     <span className="text-xs text-muted-foreground">{t('Drag a component onto the preview, or click it.')}</span>
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-1.5">
                       {KINDS.map((type) => (
                         <button key={type} type="button" draggable data-testid={`palette-${type}`} className="flex cursor-grab items-center gap-1 rounded-md border bg-background px-2 py-1.5 text-left text-xs hover:bg-muted active:cursor-grabbing" onDragStart={(e) => startDrag(e, { kind: 'new', type })} onDragEnd={endDrag} onClick={() => add(type)}>
                           <GripVertical className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -357,46 +386,82 @@ export default function PageEditor({ slug }: { slug: string }) {
                   </ol>
                 </div>
               )}
-            </div>
-            <div className="grid content-start gap-3 lg:sticky lg:top-16 lg:self-start" aria-label={t('Preview')}>
-              <PageFullPreview slug={slug} page={page} data={work} selected={selected} onSelect={setSelected} onDropAt={drop} />
+            </Pane>
+            {wide && !collapsed && <Splitter side="left" value={widths.l} min={200} max={460} label={t('Resize the components')} onChange={(l) => setWidths((w) => ({ ...w, l }))} />}
+            {wide && collapsed && <span className="w-1.5 shrink-0" />}
+            <Pane className="min-w-0 flex-1" testid="page-preview-pane">
+              <PaneHead>
+                <b className="text-sm">{t('Preview')}</b>
+                <span className="truncate text-xs text-muted-foreground">{t('Click a block to change it; drag components here.')}</span>
+                {d && (
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground" data-testid="page-state">
+                    {dirty ? t('Unsaved changes') : fromDefault ? t('Default of the product') : d.draft ? t('Draft saved, not published') : d.published ? t('Published') : t('Nothing yet')}
+                  </span>
+                )}
+              </PaneHead>
+              <div className={cn('relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted/30 p-3', !wide && 'flex-none')} aria-label={t('Preview')}>
+                <PageFullPreview slug={slug} page={page} data={work} selected={selected} onSelect={setSelected} onDropAt={drop} fit={wide ? 'both' : 'width'} />
+              </div>
               {/* the blocks alone, for a test that reads them and for a screen reader */}
               <div className="sr-only">{work.blocks.length ? <PageBlocks page={work} testid="page-preview" /> : null}</div>
-              {issues.length > 0 && (
-                <ul className="grid gap-0.5 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive" role="alert" data-testid="page-issues">
-                  {issues.map((i, k) => (
-                    <li key={k}>
-                      {i.where}: {i.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={busy || issues.length > 0 || !(dirty || fromDefault)} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
-                  {t('Save the draft')}
-                </Button>
-                <Button variant="default" disabled={busy || issues.length > 0 || (!dirty && !fromDefault && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
-                  {t('Publish')}
-                </Button>
-                <Button variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
-                  {t('Discard the draft')}
-                </Button>
-                <Button variant="outline" disabled={busy || !d?.published} data-testid="page-unpublish" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}&published=1`), t('Taken down'))}>
-                  {t('Take it down')}
-                </Button>
-              </div>
-            </div>
-            {wide && (
-              <aside className="rounded-lg border 2xl:sticky 2xl:top-16 2xl:max-h-[calc(100svh-6rem)] 2xl:self-start 2xl:overflow-y-auto" data-testid="page-settings" aria-label={t('Settings of the block')}>
-                <div className="border-b p-3">
-                  <b className="text-sm">{sel && selected !== null ? label(sel.type, page) : t('Settings')}</b>
+              <div className="grid shrink-0 gap-2 border-t p-3">
+                {issues.length > 0 && (
+                  <ul className="grid max-h-20 gap-0.5 overflow-y-auto rounded-md border border-destructive/50 bg-destructive/5 p-2 text-xs text-destructive" role="alert" data-testid="page-issues">
+                    {issues.map((i, k) => (
+                      <li key={k}>
+                        {i.where}: {i.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={busy || issues.length > 0 || !(dirty || fromDefault)} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
+                    {t('Save the draft')}
+                  </Button>
+                  <Button size="sm" variant="default" disabled={busy || issues.length > 0 || (!dirty && !fromDefault && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
+                    {t('Publish')}
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
+                    {t('Discard the draft')}
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={busy || !d?.published} data-testid="page-unpublish" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}&published=1`), t('Taken down'))}>
+                    {t('Take it down')}
+                  </Button>
                 </div>
-                <div className="grid gap-2 p-3">{sel && selected !== null ? fields(selected, sel) : <p className="text-sm text-muted-foreground">{t('Click a block in the preview or in the list to change it.')}</p>}</div>
-              </aside>
+              </div>
+            </Pane>
+            {wide && <Splitter side="right" value={widths.r} min={240} max={520} label={t('Resize the settings')} onChange={(r) => setWidths((w) => ({ ...w, r }))} />}
+            {wide ? (
+              <Pane style={{ width: widths.r }} testid="page-settings" label={t('Settings of the block')}>
+                <PaneHead>
+                  <b className="text-sm">{sel && selected !== null ? label(sel.type, page) : t('Page settings')}</b>
+                </PaneHead>
+                <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-3">
+                  {sel && selected !== null ? fields(selected, sel) : pageSettings}
+                </div>
+              </Pane>
+            ) : (
+              <details className="rounded-lg border" data-testid="panel-settings-narrow">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('Page settings')}</summary>
+                <div className="grid gap-3 border-t p-3">{pageSettings}</div>
+              </details>
             )}
           </div>
         )}
       </CardContent>
     </Card>
   )
+}
+
+/** One of the panes of the editor: the same frame, header and scrolling body for the three. */
+function Pane({ children, className, style, testid, label }: { children: React.ReactNode; className?: string; style?: React.CSSProperties; testid: string; label?: string }) {
+  return (
+    <section className={cn('flex min-h-0 min-w-0 shrink-0 flex-col overflow-hidden rounded-lg border bg-card', className)} style={style} data-testid={testid} aria-label={label}>
+      {children}
+    </section>
+  )
+}
+
+function PaneHead({ children }: { children: React.ReactNode }) {
+  return <header className="flex h-11 shrink-0 items-center gap-2 border-b bg-muted/40 px-3">{children}</header>
 }

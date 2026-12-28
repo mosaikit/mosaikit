@@ -247,7 +247,7 @@ export function PanelFields({ panel, set, issues }: { panel: SidePanel | undefin
   const err = (field: string) => issues.find((x) => x.field === field)
   const tone = p.tone ?? 'band'
   return (
-    <div className="grid gap-3 md:grid-cols-2" data-testid="panel-fields">
+    <div className="grid gap-3" data-testid="panel-fields">
       <Field id="pf-tone" label={t('Colours')}>
         <select id="pf-tone" className={SELECT} data-testid="panel-tone" value={tone} onChange={(e) => set({ ...p, tone: e.target.value as SidePanel['tone'] })}>
           <option value="band">{t('Band of the theme')}</option>
@@ -272,7 +272,7 @@ export function PanelFields({ panel, set, issues }: { panel: SidePanel | undefin
         <Textarea id="pf-text" rows={2} value={p.text ?? ''} maxLength={300} aria-invalid={!!err('panel.text')} onChange={(e) => set({ ...p, text: e.target.value })} />
         {err('panel.text') && <p className="text-xs text-destructive">{err('panel.text')!.message}</p>}
       </Field>
-      <div className="md:col-span-2">
+      <div>
         <Field id="pf-lines" label={t('Lines with a tick (one per line, up to 4)')}>
           <Textarea id="pf-lines" rows={4} value={(p.features ?? []).join('\n')} aria-invalid={!!err('panel.features')} onChange={(e) => set({ ...p, features: e.target.value.split('\n') })} />
           {err('panel.features') && <p className="text-xs text-destructive">{err('panel.features')!.message}</p>}
