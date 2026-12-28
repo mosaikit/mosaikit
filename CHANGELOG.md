@@ -12,6 +12,11 @@ in step).
 - An app can add links to the details panel of its items (`[[resources.links]]` in the manifest, with a label that can be translated and an optional condition): they open the item in a page of the app, for example the sheet of metadata the app keeps itself.
 - The page editor (Tenant settings › Identity and appearance › Pages) checks every field with the rules of the server: a wrong value is marked on its field with the reason, the block is marked, a list names «Button 1 › Address» and so on, and saving is disabled while there are errors.
 - The preview of the page editor shows the whole page, read only, as people see it: the Home with its banner and catalog, the sign-in page with its form, with the draft in the place of the published page.
+- The page editor has three panes with the same header and resizable widths: the components (a palette to drag from and the blocks in order, with a menu when folded), the preview (click a block to change it, drag a component where the drop zone shows) and the settings of the selected block. On a narrow window the panes stack.
+- New blocks for the Home and the sign-in page: banner, columns, links and note. The part the product draws itself (the catalog of the Home, the sign-in form) is a row that can be moved above or below the blocks, and the introduction of the product can be hidden. Ready-made page templates start a page in one click.
+- The side panel of the sign-in page can be changed: colours, title, text and up to four lines with a tick.
+- Top bar: ready-made templates for its items (System) and ready-made patterns for the image under the bar (Tenant settings).
+- The list of sections of a settings page can be folded with a button in the header; the choice is kept.
 - When a product brings a default page (`[pages]`) and the tenant has none of its own, the editor and the preview start from that page, with a note; nothing is stored until the manager saves.
 - When an app refuses a publication (`can_publish`) it can say where to complete the item (`link: { label, route }`): the message shows a button that opens that page. The sentence of the refusal is now translated.
 
