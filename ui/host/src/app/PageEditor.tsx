@@ -139,11 +139,6 @@ export default function PageEditor({ slug }: { slug: string }) {
             </span>
           )}
         </div>
-        {fromDefault && (
-          <p className="rounded-md border border-dashed bg-muted/50 p-3 text-sm" data-testid="page-default-note">
-            {t('This is the default of the product; saving a draft creates your own page.')}
-          </p>
-        )}
         {q.isLoading ? (
           <Loading />
         ) : (
