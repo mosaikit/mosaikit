@@ -171,7 +171,7 @@ async fn the_metadata_sheet_is_filterable() {
     let f = |k: &str| {
         c.facets.iter().find(|f| f.key == format!("attr:meta.{k}")).unwrap_or_else(|| panic!("{k}"))
     };
-    assert_eq!(f("licence").group, "Metadata");
+    assert_eq!(f("licence").group, "Licence");
     assert_eq!(f("licence").values.len(), 2);
     let langs: Vec<_> = f("language").values.iter().map(|v| (v.value.as_str(), v.count)).collect();
     assert_eq!(langs, [("it", 2), ("en", 1)]);

@@ -209,7 +209,17 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
             q.attr
                 .iter()
                 .filter(|x| x.split_once('=').is_some_and(|(kk, _)| kk == k))
-                .any(|x| x.split_once('=').is_some_and(|(_, v)| i.attrs.get(k).is_some_and(|have| holds(have, v))))
+                .any(|x| {
+                    x.split_once('=').is_some_and(|(_, v)| {
+                        i.attrs.get(k).is_some_and(|have| {
+                            if k == "meta.description" {
+                                have.to_lowercase().contains(&v.to_lowercase())
+                            } else {
+                                holds(have, v)
+                            }
+                        })
+                    })
+                })
         })
         && q.range.iter().all(|a| {
             let Some((k, r)) = a.split_once('=') else { return true };
@@ -229,7 +239,7 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
 }
 
 /// Fields of the sheet that are no filters (free text, contacts, the box: the box is a field of the apps).
-const SHEET_SKIP: &[&str] = &["description", "contact_name", "contact_email", "contact_url", "bbox"];
+const SHEET_SKIP: &[&str] = &["contact_url"];
 
 /// The value of a field of the sheet as kept among the filters: text, a list of words as JSON, a number, yes/no.
 /// The languages (`it, en`) are a list.
@@ -241,6 +251,7 @@ fn sheet_value(key: &str, v: &serde_json::Value) -> Option<String> {
             return (!l.is_empty()).then(|| serde_json::json!(l).to_string());
         }
         V::String(s) => s.trim().to_string(),
+        V::Array(a) if !a.is_empty() && a.iter().all(|x| x.is_number()) => return Some(v.to_string()),
         V::Array(a) => {
             let l: Vec<&str> = a.iter().filter_map(|x| x.as_str()).filter(|x| !x.is_empty()).collect();
             return (!l.is_empty()).then(|| serde_json::json!(l).to_string());
@@ -512,16 +523,22 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
             use mosaikit_mskp::FieldKind as K;
             let mut specs: Vec<Spec> = crate::metadata::base_fields()
                 .into_iter()
-                .filter(|fd| {
-                    ["keywords", "licence", "language", "created", "updated"].contains(&fd.key.as_str())
-                })
+                .filter(|fd| fd.key != "contact_url")
                 .map(|mut fd| {
-                    if fd.key == "licence" {
+                    if ["licence", "contact_name", "contact_email"].contains(&fd.key.as_str()) {
                         fd.kind = K::Choice;
                     } else if fd.key == "language" {
                         fd.kind = K::Tags;
                     }
-                    fd.group = Some(SHEET_GROUP.to_string());
+                    // every field in the panel of what it is about
+                    let group = match fd.key.as_str() {
+                        "licence" => "Licence",
+                        "contact_name" | "contact_email" => "Contact",
+                        "created" | "updated" => "Time",
+                        "bbox" => "Area",
+                        _ => "Description",
+                    };
+                    fd.group = Some(group.to_string());
                     Spec { attr: format!("meta.{}", fd.key), fd, plugin: None }
                 })
                 .collect();
@@ -548,8 +565,6 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 {
                     for sp in &specs {
                         let (fd, only) = (&sp.fd, &sp.plugin);
-                        // the fields of the sheet every item has are always offered, even before any item has a value
-                        let always = sp.plugin.is_none();
                         let key = format!("attr:{}", sp.attr);
                         let title = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
                         let group = fd.group.clone().unwrap_or_default();
@@ -568,7 +583,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                 x.extent = have.filter_map(|h| parse_box(h)).reduce(|a, b| {
                                     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
                                 });
-                                if always || x.extent.is_some() {
+                                if x.extent.is_some() {
                                     f.push(x);
                                 }
                             } else {
@@ -582,9 +597,20 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                     };
                                 x.min = vals.iter().min_by(by).map(|s| s.to_string());
                                 x.max = vals.iter().max_by(by).map(|s| s.to_string());
-                                if always || x.min.is_some() {
+                                if x.min.is_some() {
                                     f.push(x);
                                 }
+                            }
+                            continue;
+                        }
+                        if fd.kind == K::Text {
+                            // a word to find in the text (the description of the sheet)
+                            let mut x = facet(&key, &[], |_| vec![]);
+                            x.label = title;
+                            x.group = group;
+                            x.kind = "text".into();
+                            if of(&key).iter().any(|i| i.attrs.contains_key(&sp.attr)) {
+                                f.push(x);
                             }
                             continue;
                         }
@@ -621,7 +647,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                             _ => "choice",
                         }
                         .into();
-                        if always || !x.values.is_empty() {
+                        if !x.values.is_empty() {
                             f.push(x);
                         }
                     }

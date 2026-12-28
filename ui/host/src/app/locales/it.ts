@@ -2501,6 +2501,7 @@ export const IT: Record<string, string> = {
   'Changed since it was approved: waiting for a reviewer; stays public meanwhile.': 'Modificato dopo l’approvazione: in attesa di un revisore; nel frattempo resta pubblico.',
   '{n} waiting': '{n} in attesa',
   'Metadata': 'Metadati',
+  'Contact': 'Contatto',
   'Keywords': 'Parole chiave',
   'Contact name': 'Nome del contatto',
   'Contact email': 'Email del contatto',
