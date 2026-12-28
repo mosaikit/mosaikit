@@ -825,6 +825,31 @@ pub struct MetadataDecl {
     pub fields: Vec<FieldDecl>,
 }
 
+/// How a name is compared to see whether two fields are the same: letters and digits, lower case, `license` as `licence`.
+fn same_name(s: &str) -> String {
+    s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase().replace("license", "licence")
+}
+
+/// The names the base profile of the metadata sheet is known by (as `same_name` gives them) and the key of the field: a
+/// plugin that wants one of these uses the base field. Names of the same thing in other words (`contact`, `responsible
+/// party`, `reference date`) are in the guide of the plugins.
+const METADATA_BASE_NAMES: &[(&str, &str)] = &[
+    ("description", "description"),
+    ("abstract", "description"),
+    ("keywords", "keywords"),
+    ("tags", "keywords"),
+    ("licence", "licence"),
+    ("contactname", "contact_name"),
+    ("contactemail", "contact_email"),
+    ("contactwebpage", "contact_url"),
+    ("created", "created"),
+    ("updated", "updated"),
+    ("language", "language"),
+    ("area", "bbox"),
+    ("boundingbox", "bbox"),
+    ("extent", "bbox"),
+];
+
 /// Keys of the base profile of the metadata sheet: a plugin cannot reuse them.
 pub const METADATA_BASE_KEYS: &[&str] = &[
     "description",
@@ -1371,6 +1396,7 @@ impl Manifest {
                 return bad("a [[metadata]] has 1 to 30 fields".to_string());
             }
             let mut keys = std::collections::HashSet::new();
+            let mut labels = std::collections::HashSet::new();
             for f in &m.fields {
                 if !is_identifier(&f.key) || METADATA_BASE_KEYS.contains(&f.key.as_str()) {
                     return bad(format!("metadata field '{}' invalid or part of the base profile", f.key));
@@ -1380,6 +1406,18 @@ impl Manifest {
                 }
                 if f.kind == FieldKind::Choice && f.options.is_empty() {
                     return bad(format!("the choice metadata field '{}' has no options", f.key));
+                }
+                // a field that says what a field of the base profile says is the same field: use that one (a second
+                // one would be a second filter of the same name on the Home, acting on other values)
+                let name = same_name(if f.label.is_empty() { &f.key } else { &f.label });
+                if let Some(base) = METADATA_BASE_NAMES.iter().find(|(n, _)| *n == name) {
+                    return bad(format!(
+                        "the metadata field '{}' repeats the base field '{}': use the base field",
+                        f.key, base.1
+                    ));
+                }
+                if !labels.insert(name) {
+                    return bad(format!("two metadata fields are named alike ('{}')", f.key));
                 }
                 if f.references.is_some() {
                     return bad(format!("the metadata field '{}' cannot have `references`", f.key));
@@ -2850,6 +2888,23 @@ label = \"Mine\"
         }
         let unknown = format!("{NOTES}{LINKS}\n[i18n.it.resources.notes]\nlinks = {{ other = \"x\" }}\n");
         assert!(Manifest::from_toml(&unknown).is_err());
+    }
+
+    #[test]
+    fn metadata_fields_do_not_repeat_the_base_profile() {
+        let md = |fields: &str| format!("{NOTES}\n[[metadata]]\nfields = [{fields}]\n");
+        let ok = md(
+            r#"{ key = "theme", label = "INSPIRE theme", kind = "choice", options = ["a"], filter = true }"#,
+        );
+        assert!(Manifest::from_toml(&ok).is_ok());
+        for bad in [
+            r#"{ key = "rndt_licence", label = "License", kind = "tags" }"#,
+            r#"{ key = "abstract_text", label = "Abstract", kind = "text" }"#,
+            r#"{ key = "extent", kind = "bbox" }"#,
+            r#"{ key = "a", label = "Theme", kind = "tags" }, { key = "b", label = "theme", kind = "tags" }"#,
+        ] {
+            assert!(Manifest::from_toml(&md(bad)).is_err(), "{bad}");
+        }
     }
 
     #[test]

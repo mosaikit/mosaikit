@@ -35,6 +35,15 @@ fn app(s: &AppState) -> String {
     s.k.cfg.app_url.trim_end_matches('/').to_string()
 }
 
+/// The address of the shell: the one of the app, and `/app` when a landing page of the brand holds `/`.
+fn shell(s: &AppState) -> String {
+    if s.k.brand.landing.is_some() {
+        format!("{}/app", app(s))
+    } else {
+        app(s)
+    }
+}
+
 /// A visitor is counted like on the API; `None` when the limit is reached.
 async fn admitted(s: &AppState, ip: &str) -> Option<Response> {
     s.visitors.admit(ip, s.k.cfg.visitor_rate_per_minute).err().map(|wait| {
@@ -47,7 +56,7 @@ async fn admitted(s: &AppState, ip: &str) -> Option<Response> {
 }
 
 async fn home(State(s): State<AppState>, Path(t): Path<String>) -> Response {
-    Redirect::temporary(&format!("{}/#/t/{}", app(&s), t)).into_response()
+    Redirect::temporary(&format!("{}/#/t/{}", shell(&s), t)).into_response()
 }
 
 async fn item_page(
@@ -63,7 +72,7 @@ async fn item_page(
     let Ok(Some(item)) = feed::item(&s.k, &anon, rid).await else { return not_found() };
     let base = app(&s);
     let canonical = format!("{base}/t/{}/i/{rid}", anon.tenant.slug);
-    let inapp = format!("{base}/#/t/{}/item/{rid}", anon.tenant.slug);
+    let inapp = format!("{}/#/t/{}/item/{rid}", shell(&s), anon.tenant.slug);
     let html = render(&s.k.brand.name, &anon.tenant.name, &item, &canonical, &inapp, &base);
     let mut r = html.into_response();
     let h = r.headers_mut();
