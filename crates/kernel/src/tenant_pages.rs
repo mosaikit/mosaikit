@@ -376,7 +376,7 @@ pub async fn manage_list(k: &Kernel, c: &Caller) -> Result<Vec<Value>> {
     c.require_manager()?;
     let rows = mosaikit_db::query(
         "select page, coalesce(max(coalesce(published, draft)->'options'->>'title') filter (where lang = ''), max(coalesce(published, draft)->'options'->>'title')),
-                bool_or(published is not null), min(coalesce(published_at, updated_at))
+                max(case when published is not null then 1 else 0 end) = 1, min(coalesce(published_at, updated_at))
          from core.tenant_pages where tenant_id = $1 and page like 'x-%' group by page order by 4, 1",
     )
     .bind(c.tenant.tenant_id)
