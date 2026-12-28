@@ -548,6 +548,8 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 {
                     for sp in &specs {
                         let (fd, only) = (&sp.fd, &sp.plugin);
+                        // the fields of the sheet every item has are always offered, even before any item has a value
+                        let always = sp.plugin.is_none();
                         let key = format!("attr:{}", sp.attr);
                         let title = if fd.label.is_empty() { fd.key.clone() } else { fd.label.clone() };
                         let group = fd.group.clone().unwrap_or_default();
@@ -566,7 +568,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                 x.extent = have.filter_map(|h| parse_box(h)).reduce(|a, b| {
                                     [a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]
                                 });
-                                if x.extent.is_some() {
+                                if always || x.extent.is_some() {
                                     f.push(x);
                                 }
                             } else {
@@ -580,7 +582,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                                     };
                                 x.min = vals.iter().min_by(by).map(|s| s.to_string());
                                 x.max = vals.iter().max_by(by).map(|s| s.to_string());
-                                if x.min.is_some() {
+                                if always || x.min.is_some() {
                                     f.push(x);
                                 }
                             }
@@ -619,7 +621,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                             _ => "choice",
                         }
                         .into();
-                        if !x.values.is_empty() {
+                        if always || !x.values.is_empty() {
                             f.push(x);
                         }
                     }

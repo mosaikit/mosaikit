@@ -164,7 +164,7 @@ function FacetBody({ facet, f, set, onToggle }: { facet: HomeCatalogFacet; f: Fi
 }
 
 const hasContent = (facet: HomeCatalogFacet, f: Filters): boolean =>
-  facet.kind === 'number' || facet.kind === 'date' || facet.kind === 'bbox' || facet.values.length > 0 || chosenOf(f, facet.key).length > 0
+  facet.key.startsWith('attr:meta.') || facet.kind === 'number' || facet.kind === 'date' || facet.kind === 'bbox' || facet.values.length > 0 || chosenOf(f, facet.key).length > 0
 
 /** One filter, or several of an app that share a `group`, in one collapsible panel. */
 function FacetGroup({ title, facets, f, set, onToggle }: { title: string; facets: HomeCatalogFacet[]; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
