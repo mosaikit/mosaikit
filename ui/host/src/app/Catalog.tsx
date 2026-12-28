@@ -404,8 +404,12 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
   return (
     <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap" data-testid="catalog-tile" data-title={item.title}>
       <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary-strong">
-          <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
+        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-primary-strong">
+          {item.thumb && !broken ? (
+            <img src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`} alt="" loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />
+          ) : (
+            <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
+          )}
         </span>
         <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
       </a>
