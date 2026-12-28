@@ -82,6 +82,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (41, "registrations", include_str!("0041_registrations.sql")),
     (42, "resource_refs", include_str!("0042_resource_refs.sql")),
     (43, "tenant_pages", include_str!("0043_tenant_pages.sql")),
+    (44, "custom_pages", include_str!("0044_custom_pages.sql")),
 ];
 
 /// Context of the transaction on the connection (read by `core_ctx_*()`).
