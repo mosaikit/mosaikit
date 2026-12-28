@@ -78,6 +78,9 @@ function chosenOf(f: Filters, key: HomeCatalogFacet['key']): string[] {
   return f.attr.filter((x) => x.startsWith(p)).map((x) => x.slice(p.length))
 }
 
+/** The panels the kernel names itself for the fields of the metadata sheet (the host translates them). */
+const KERNEL_GROUPS = ['Description', 'Licence', 'Contact', 'Time', 'Area', 'Metadata']
+
 function facetTitle(facet: HomeCatalogFacet): string {
   // the labels of the apps come translated by the server; the ones of the sheet of the kernel are the host's
   if (facet.label) return facet.key.startsWith('attr:meta.') ? t(facet.label) : facet.label
@@ -109,8 +112,14 @@ function RangeBody({ facet, f, set }: { facet: HomeCatalogFacet; f: Filters; set
   const put = (a: string, b: string) => set({ ...f, range: withEntry(f.range, field, a || b ? `${a}..${b}` : '') })
   return (
     <div className="grid grid-cols-2 gap-2" data-testid={`range-${field}`}>
-      <Input type={type} value={from ?? ''} placeholder={facet.min} aria-label={`${facetTitle(facet)}: ${t('From')}`} data-testid={`range-${field}-from`} onChange={(e) => put(e.target.value, to ?? '')} />
-      <Input type={type} value={to ?? ''} placeholder={facet.max} aria-label={`${facetTitle(facet)}: ${t('To')}`} data-testid={`range-${field}-to`} onChange={(e) => put(from ?? '', e.target.value)} />
+      <label className="grid gap-0.5 text-xs text-muted-foreground">
+        {t('From')}
+        <Input type={type} value={from ?? ''} placeholder={facet.min} aria-label={`${facetTitle(facet)}: ${t('From')}`} data-testid={`range-${field}-from`} onChange={(e) => put(e.target.value, to ?? '')} />
+      </label>
+      <label className="grid gap-0.5 text-xs text-muted-foreground">
+        {t('To')}
+        <Input type={type} value={to ?? ''} placeholder={facet.max} aria-label={`${facetTitle(facet)}: ${t('To')}`} data-testid={`range-${field}-to`} onChange={(e) => put(from ?? '', e.target.value)} />
+      </label>
     </div>
   )
 }
@@ -157,14 +166,24 @@ function ValuesBody({ facet, f, onToggle }: { facet: HomeCatalogFacet; f: Filter
   )
 }
 
+/** A word to find in a text (the description of the sheet). */
+function TextBody({ facet, f, set }: { facet: HomeCatalogFacet; f: Filters; set: (f: Filters) => void }) {
+  const field = facet.key.slice(5)
+  const value = chosenOf(f, facet.key)[0] ?? ''
+  return (
+    <Input value={value} placeholder={t('Search…')} aria-label={facetTitle(facet)} data-testid={`text-${field}`} onChange={(e) => set({ ...f, attr: [...f.attr.filter((x) => !x.startsWith(`${field}=`)), ...(e.target.value ? [`${field}=${e.target.value}`] : [])] })} />
+  )
+}
+
 function FacetBody({ facet, f, set, onToggle }: { facet: HomeCatalogFacet; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
   if (facet.kind === 'number' || facet.kind === 'date') return <RangeBody facet={facet} f={f} set={set} />
   if (facet.kind === 'bbox') return <BboxBody facet={facet} f={f} set={set} />
+  if (facet.kind === 'text') return <TextBody facet={facet} f={f} set={set} />
   return <ValuesBody facet={facet} f={f} onToggle={onToggle} />
 }
 
 const hasContent = (facet: HomeCatalogFacet, f: Filters): boolean =>
-  facet.key.startsWith('attr:meta.') || facet.kind === 'number' || facet.kind === 'date' || facet.kind === 'bbox' || facet.values.length > 0 || chosenOf(f, facet.key).length > 0
+  facet.kind === 'text' || facet.kind === 'number' || facet.kind === 'date' || facet.kind === 'bbox' || facet.values.length > 0 || chosenOf(f, facet.key).length > 0
 
 /** One filter, or several of an app that share a `group`, in one collapsible panel. */
 function FacetGroup({ title, facets, f, set, onToggle }: { title: string; facets: HomeCatalogFacet[]; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
@@ -261,7 +280,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
           return rows
         }, [])
         .map((row) => (
-          <FacetGroup key={row[0].key} title={row[0].group ? (row[0].group === 'Metadata' ? t('Metadata') : row[0].group) : facetTitle(row[0])} facets={row} f={f} set={set} onToggle={toggle} />
+          <FacetGroup key={row[0].key} title={row[0].group ? (KERNEL_GROUPS.includes(row[0].group) ? t(row[0].group) : row[0].group) : facetTitle(row[0])} facets={row} f={f} set={set} onToggle={toggle} />
         ))}
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>

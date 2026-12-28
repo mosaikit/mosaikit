@@ -1094,7 +1094,7 @@ export interface HomeCatalogFacet {
   key: 'source' | 'plugin' | 'kind' | 'owner' | 'visibility' | `attr:${string}`
   label?: string
   /** how a filter of an app is shown: values (`choice`, `bool`, `tags`), a from-to range (`number`, `date`) or a box (`bbox`) */
-  kind?: 'choice' | 'bool' | 'tags' | 'number' | 'date' | 'bbox'
+  kind?: 'choice' | 'bool' | 'tags' | 'number' | 'date' | 'bbox' | 'text'
   /** the panel of the Home the filter belongs to */
   group?: string
   values: { value: string; label: string; count: number }[]
