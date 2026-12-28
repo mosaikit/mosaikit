@@ -684,6 +684,16 @@ pub struct Translation {
     /// labels of the `[[folder_profiles]]`, by id
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub folder_profiles: BTreeMap<String, String>,
+    /// labels of the fields of the metadata sheet (`[[metadata]]`), by key
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata: BTreeMap<String, String>,
+    /// labels of the values of the choice fields of the metadata sheet: key of the field -> value -> label
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub metadata_options: BTreeMap<String, BTreeMap<String, String>>,
+    /// names of the `group` of the filters of the Home (of the fields of the resources and of the metadata sheet),
+    /// by the name written in the manifest
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub filter_groups: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -1371,11 +1381,23 @@ impl Manifest {
                 if f.kind == FieldKind::Choice && f.options.is_empty() {
                     return bad(format!("the choice metadata field '{}' has no options", f.key));
                 }
-                if f.filter || f.group.is_some() || f.references.is_some() {
+                if f.references.is_some() {
+                    return bad(format!("the metadata field '{}' cannot have `references`", f.key));
+                }
+                if f.filter && f.kind == FieldKind::Text {
                     return bad(format!(
-                        "the metadata field '{}' cannot have `filter`, `group` or `references`",
+                        "the metadata field '{}' with `filter` cannot be a text field (a choice, yes/no, number, date, tags or bbox field can)",
                         f.key
                     ));
+                }
+                if f.group.as_ref().is_some_and(|g| g.trim().is_empty() || g.len() > 60) {
+                    return bad(format!(
+                        "the `group` of the metadata field '{}' must be a name of 1 to 60 characters",
+                        f.key
+                    ));
+                }
+                if f.group.is_some() && !f.filter {
+                    return bad(format!("the metadata field '{}' has a `group` but no `filter`", f.key));
                 }
             }
         }
@@ -2379,6 +2401,26 @@ impl Manifest {
                 }
                 if let Some(labels) = rt.options.get(&f.key) {
                     f.option_labels.extend(labels.iter().map(|(k, v)| (k.clone(), v.clone())));
+                }
+            }
+        }
+        for r in &mut m.resources {
+            for f in &mut r.fields {
+                if let Some(g) = f.group.as_ref().and_then(|g| tr.filter_groups.get(g)) {
+                    f.group = Some(g.clone());
+                }
+            }
+        }
+        for md in &mut m.metadata {
+            for f in &mut md.fields {
+                if let Some(label) = tr.metadata.get(&f.key) {
+                    f.label = label.clone();
+                }
+                if let Some(labels) = tr.metadata_options.get(&f.key) {
+                    f.option_labels.extend(labels.iter().map(|(k, v)| (k.clone(), v.clone())));
+                }
+                if let Some(g) = f.group.as_ref().and_then(|g| tr.filter_groups.get(g)) {
+                    f.group = Some(g.clone());
                 }
             }
         }

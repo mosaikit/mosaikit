@@ -35,6 +35,11 @@ fields = [
   { key = "updated", label = "Updated", kind = "date", filter = true, group = "Time" },
   { key = "extent", label = "Extent", kind = "bbox", filter = true, group = "Place" },
 ]
+[[metadata]]
+fields = [
+  { key = "theme", label = "Theme", kind = "choice", options = ["roads", "water"], filter = true, group = "ISO sheet" },
+  { key = "scale", label = "Scale", kind = "number", filter = true, group = "ISO sheet" },
+]
 [ui]
 entry = "index.html"
 "#,
@@ -133,4 +138,61 @@ async fn an_app_filters_on_tags_ranges_and_a_box() {
         .unwrap();
     assert_eq!(catalog(&t, &anna, &q(&["themes=water"], &[], &[])).await.unwrap().total, 0);
     assert_eq!(catalog(&t, &anna, &q(&[], &["year=2021.."], &[])).await.unwrap().total, 0);
+}
+
+#[tokio::test]
+async fn the_metadata_sheet_is_filterable() {
+    let t = start().await;
+    t.install_package(&package()).await.expect("install");
+    let g = t.tenant("alfa").await;
+    let anna = t.member(&g, "anna").await;
+    let anna = t.home(&anna).await;
+    let mut ids = vec![];
+    for (title, sheet) in [
+        (
+            "roads",
+            json!({ "keywords": ["Roads"], "licence": "CC-BY", "language": "it, en", "theme": "roads", "scale": 5000 }),
+        ),
+        (
+            "rivers",
+            json!({ "keywords": ["water"], "licence": "ODbL", "language": "it", "theme": "water", "scale": 25000 }),
+        ),
+    ] {
+        let r = crud::create(&t, &anna, ID, "datasets", json!({ "title": title }).as_object().unwrap(), None)
+            .await
+            .unwrap();
+        let id: uuid::Uuid = r["id"].as_str().unwrap().parse().unwrap();
+        mosaikit_kernel::metadata::put(&t, &anna, id, sheet.as_object().unwrap()).await.unwrap();
+        ids.push(id);
+    }
+    // the base fields are offered with no app chosen, in one group; the ones of the app once it is chosen
+    let all = |plugin: Vec<String>| CatalogQuery { plugin, ..Default::default() };
+    let c = catalog(&t, &anna, &all(vec![])).await.unwrap();
+    let f = |k: &str| {
+        c.facets.iter().find(|f| f.key == format!("attr:meta.{k}")).unwrap_or_else(|| panic!("{k}"))
+    };
+    assert_eq!(f("licence").group, "Metadata");
+    assert_eq!(f("licence").values.len(), 2);
+    let langs: Vec<_> = f("language").values.iter().map(|v| (v.value.as_str(), v.count)).collect();
+    assert_eq!(langs, [("it", 2), ("en", 1)]);
+    assert!(c.facets.iter().all(|f| f.key != "attr:meta.theme"));
+    let c = catalog(&t, &anna, &all(vec![ID.into()])).await.unwrap();
+    let theme = c.facets.iter().find(|f| f.key == "attr:meta.theme").expect("theme");
+    assert_eq!((theme.group.as_str(), theme.label.as_str()), ("ISO sheet", "Theme"));
+    let scale = c.facets.iter().find(|f| f.key == "attr:meta.scale").expect("scale");
+    assert_eq!((scale.min.as_deref(), scale.max.as_deref()), (Some("5000"), Some("25000")));
+    // combined filters narrow the result
+    let with = |attr: &[&str], range: &[&str]| CatalogQuery {
+        plugin: vec![ID.into()],
+        attr: attr.iter().map(|x| x.to_string()).collect(),
+        range: range.iter().map(|x| x.to_string()).collect(),
+        ..Default::default()
+    };
+    assert_eq!(catalog(&t, &anna, &with(&["meta.licence=CC-BY"], &[])).await.unwrap().total, 1);
+    assert_eq!(catalog(&t, &anna, &with(&["meta.language=en"], &[])).await.unwrap().total, 1);
+    assert_eq!(catalog(&t, &anna, &with(&[], &["meta.scale=10000.."])).await.unwrap().total, 1);
+    assert_eq!(
+        catalog(&t, &anna, &with(&["meta.theme=roads", "meta.licence=ODbL"], &[])).await.unwrap().total,
+        0
+    );
 }

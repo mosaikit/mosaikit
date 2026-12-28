@@ -79,7 +79,8 @@ function chosenOf(f: Filters, key: HomeCatalogFacet['key']): string[] {
 }
 
 function facetTitle(facet: HomeCatalogFacet): string {
-  if (facet.label) return facet.label
+  // the labels of the apps come translated by the server; the ones of the sheet of the kernel are the host's
+  if (facet.label) return facet.key.startsWith('attr:meta.') ? t(facet.label) : facet.label
   const key = facet.key as (typeof LISTS)[number]
   return { source: t('Source'), plugin: t('App'), kind: t('Kind'), owner: t('Owner'), visibility: t('Visibility of my items') }[key] ?? key
 }
@@ -167,7 +168,24 @@ const hasContent = (facet: HomeCatalogFacet, f: Filters): boolean =>
 
 /** One filter, or several of an app that share a `group`, in one collapsible panel. */
 function FacetGroup({ title, facets, f, set, onToggle }: { title: string; facets: HomeCatalogFacet[]; f: Filters; set: (f: Filters) => void; onToggle: (key: HomeCatalogFacet['key'], value: string) => void }) {
-  const [open, setOpen] = useState(true)
+  // open or closed is remembered for the next visit, by the name of the panel
+  const memo = `msk.facet-closed.${facets[0].group || facets[0].key}`
+  const [open, setOpenState] = useState(() => {
+    try {
+      return localStorage.getItem(memo) !== '1'
+    } catch {
+      return true
+    }
+  })
+  const setOpen = (v: boolean) => {
+    setOpenState(v)
+    try {
+      if (v) localStorage.removeItem(memo)
+      else localStorage.setItem(memo, '1')
+    } catch {
+      /* storage not available: the state lasts for the visit */
+    }
+  }
   const shown = facets.filter((x) => hasContent(x, f))
   if (shown.length === 0) return null
   return (
@@ -243,7 +261,7 @@ function Panel({ f, set, facets, open, width }: { f: Filters; set: (f: Filters) 
           return rows
         }, [])
         .map((row) => (
-          <FacetGroup key={row[0].key} title={row[0].group || facetTitle(row[0])} facets={row} f={f} set={set} onToggle={toggle} />
+          <FacetGroup key={row[0].key} title={row[0].group ? (row[0].group === 'Metadata' ? t('Metadata') : row[0].group) : facetTitle(row[0])} facets={row} f={f} set={set} onToggle={toggle} />
         ))}
       <div className="grid gap-1 border-t pt-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('Updated')}</span>

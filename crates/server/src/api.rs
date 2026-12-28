@@ -1144,6 +1144,7 @@ async fn catalog(
         deep: q.get("deep").is_some_and(|v| v == "1" || v == "true"),
         offset: num("offset").unwrap_or(0),
         limit: num("limit").unwrap_or(0),
+        lang: request_lang(&headers),
     };
     let body = serde_json::to_vec(&json!(mosaikit_kernel::catalog::catalog(&s.k, &c, &query).await?))
         .map_err(|e| mosaikit_kernel::Error::internal(e.to_string()))?;

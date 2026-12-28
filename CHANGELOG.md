@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## Unreleased
+
+### Home filters
+
+- The Home filters on the metadata sheet of the items: a panel «Metadata» (keywords, licence, language, created, updated) with the values and their count, with no app chosen. An app can offer the fields of its own sheet (`[[metadata]]`) as filters with `filter = true` and a `group` (choice, yes/no, number, date, tags), shown once the app is chosen; the names of the groups, of the fields and of their values can be translated in the manifest (`filter_groups`, `metadata`, `metadata_options`). The panels remember whether they were open.
+
 ## 1.10.0
 
 ### Pages
