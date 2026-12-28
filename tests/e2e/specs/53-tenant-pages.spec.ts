@@ -14,11 +14,14 @@ test.describe.serial('Pages of the tenant', () => {
     await expect(ed).toBeVisible()
 
     // a heading and a text, with the preview following
-    await ed.getByTestId('add-heading').click()
+    await ed.getByTestId('add-menu').click()
+    await m.getByTestId('add-heading').click()
     await ed.getByTestId('block-text').first().fill('Welcome to Alfa e2e')
-    await ed.getByTestId('add-text').click()
+    await ed.getByTestId('add-menu').click()
+    await m.getByTestId('add-text').click()
     await ed.getByTestId('block-text').nth(1).fill('Services of the city')
-    await ed.getByTestId('add-button').click()
+    await ed.getByTestId('add-menu').click()
+    await m.getByTestId('add-button').click()
     await ed.getByTestId('block-label').fill('Open data')
     await ed.getByTestId('block-href').fill('javascript:alert(1)')
     await expect(ed.getByTestId('page-preview')).toContainText('Welcome to Alfa e2e')
@@ -47,7 +50,8 @@ test.describe.serial('Pages of the tenant', () => {
     // the Home: composed apart, seen by a person who is signed in
     await ed.getByTestId('page-select').selectOption('home')
     await expect(ed.getByTestId('page-state')).toContainText('Nothing yet')
-    await ed.getByTestId('add-heading').click()
+    await ed.getByTestId('add-menu').click()
+    await m.getByTestId('add-heading').click()
     await ed.getByTestId('block-text').first().fill('News of the week e2e')
     await ed.getByTestId('page-publish').click()
     await expect(ed.getByTestId('page-state')).toContainText('Published')
