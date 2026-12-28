@@ -1,6 +1,6 @@
 // Sign-in with two doors, as in the mockup. On the left the brand panel (colours of the theme, mosaic of
 // tiles, welcome); on the right language, mode and support, the form and the legal notes.
-// Users: tenant from a menu (hidden if there is only one, preselected by #/login/<tenant>) and credentials
+// Users: tenant from a menu (hidden if there is only one or the address names it, #/login/<tenant>) and credentials
 // of the tenant. Administrators (#/admin): local password, then the TOTP second factor or, at the first
 // sign-in, the registration of the app and the recovery codes.
 // The page takes the theme, the identity (name, logo, welcome, legal notes) and the languages of the
@@ -469,6 +469,9 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }
 
   if (!tenants || !shown) return <Waiting unavailable={unavailable} />
   const only = tenants.length === 1 && !unlisted ? tenants[0] : null
+  // the address names the organization (#/login/<slug>): it is implied, like the only one
+  const named = picked && initial.trim().toLowerCase() === picked.slug ? picked : null
+  const implied = only ?? named
   return (
     <>
       {shown.length === 0 && !unlisted ? (
@@ -485,9 +488,9 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }
           <Title
             title={t('Sign in')}
             sub={
-              only ? (
+              implied ? (
                 <>
-                  {t('to the tenant')} <b className="text-foreground">{only.name}</b>
+                  {t('to the tenant')} <b className="text-foreground">{implied.name}</b>
                 </>
               ) : (
                 t('with the credentials of your tenant')
@@ -504,7 +507,7 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }
               </div>
             </Field>
           )}
-          {!only && shown.length > 0 && (
+          {!implied && shown.length > 0 && (
             <Field id="lt" label={t('Tenant')}>
               <Select value={tenant} onValueChange={setTenant}>
                 <SelectTrigger id="lt" className="w-full">
