@@ -745,6 +745,44 @@ async fn set_thumb(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
     }
 }
 
+/// The items made before the pictures of the Home were kept (or written around the kernel) have the picture in their
+/// `thumbnail` field but not in `core.resource_thumbs`: copies them, a batch at a time. Returns how many were written.
+pub async fn backfill_thumbs(k: &Kernel) -> Result<u64> {
+    if k.db.is_sqlite() {
+        return Ok(0);
+    }
+    let mut n = 0;
+    for p in k.plugins.list().into_iter().filter(|p| p.is_active()) {
+        for d in p.manifest.resources.iter().filter(|d| d.fields.iter().any(|f| f.key == "thumbnail")) {
+            let sql = format!(
+                "select t.resource_id, t.thumbnail from {}.{} t
+                 where t.thumbnail like 'data:image/%' and not exists (select 1 from core.resource_thumbs th where th.resource_id = t.resource_id)
+                 limit 50",
+                qi(&p.schema()),
+                qi(&d.name)
+            );
+            let rows = match mosaikit_db::query(&sql).fetch_all(&k.db).await {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::warn!("pictures of {}: {e}", p.id);
+                    continue;
+                }
+            };
+            for r in &rows {
+                let (id, data): (Uuid, Option<String>) = (r.get(0), r.get(1));
+                let data = data.unwrap_or_default();
+                if valid_thumb(&data) {
+                    store_thumb(k, id, Some(&data)).await;
+                    n += 1;
+                } else {
+                    // never valid: keep an empty marker out of the way by not retrying it every time is not needed, it is rare
+                }
+            }
+        }
+    }
+    Ok(n)
+}
+
 async fn set_due(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
     if d.due_field.is_none() {
         return;
