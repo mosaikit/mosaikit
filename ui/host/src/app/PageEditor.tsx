@@ -199,32 +199,32 @@ export default function PageEditor({ slug }: { slug: string }) {
               <PageFullPreview slug={slug} page={page} data={work} />
               {/* the blocks alone, for a test that reads them and for a screen reader */}
               <div className="sr-only">{work.blocks.length ? <PageBlocks page={work} testid="page-preview" /> : null}</div>
+              {issues.length > 0 && (
+                <ul className="grid gap-0.5 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive" role="alert" data-testid="page-issues">
+                  {issues.map((i, k) => (
+                    <li key={k}>
+                      {i.where}: {i.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy || issues.length > 0 || !(dirty || fromDefault)} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
+                  {t('Save the draft')}
+                </Button>
+                <Button variant="default" disabled={busy || issues.length > 0 || (!dirty && !fromDefault && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
+                  {t('Publish')}
+                </Button>
+                <Button variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
+                  {t('Discard the draft')}
+                </Button>
+                <Button variant="outline" disabled={busy || !d?.published} data-testid="page-unpublish" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}&published=1`), t('Taken down'))}>
+                  {t('Take it down')}
+                </Button>
+              </div>
             </div>
           </div>
         )}
-        {issues.length > 0 && (
-          <ul className="grid gap-0.5 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive" role="alert" data-testid="page-issues">
-            {issues.map((i, k) => (
-              <li key={k}>
-                {i.where}: {i.message}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy || issues.length > 0 || !(dirty || fromDefault)} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
-            {t('Save the draft')}
-          </Button>
-          <Button variant="default" disabled={busy || issues.length > 0 || (!dirty && !fromDefault && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
-            {t('Publish')}
-          </Button>
-          <Button variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
-            {t('Discard the draft')}
-          </Button>
-          <Button variant="outline" disabled={busy || !d?.published} data-testid="page-unpublish" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}&published=1`), t('Taken down'))}>
-            {t('Take it down')}
-          </Button>
-        </div>
       </CardContent>
     </Card>
   )
