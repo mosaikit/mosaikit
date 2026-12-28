@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { t } from './i18n.ts'
-import type { Block } from './PageBlocks.tsx'
+import type { Block, SidePanel } from './PageBlocks.tsx'
 import type { PageIssue } from './pagecheck.ts'
 
 const SELECT = 'h-9 rounded-md border bg-background px-2 text-sm'
@@ -239,4 +239,45 @@ export function Fields({ b, set, issues }: { b: Block; set: (b: Block) => void; 
     default:
       return null
   }
+}
+
+/** The side panel of the sign-in page: the colours, the texts and the lines that replace those of the product. */
+export function PanelFields({ panel, set, issues }: { panel: SidePanel | undefined; set: (p: SidePanel) => void; issues: PageIssue[] }) {
+  const p = panel ?? {}
+  const err = (field: string) => issues.find((x) => x.field === field)
+  const tone = p.tone ?? 'band'
+  return (
+    <div className="grid gap-3 md:grid-cols-2" data-testid="panel-fields">
+      <Field id="pf-tone" label={t('Colours')}>
+        <select id="pf-tone" className={SELECT} data-testid="panel-tone" value={tone} onChange={(e) => set({ ...p, tone: e.target.value as SidePanel['tone'] })}>
+          <option value="band">{t('Band of the theme')}</option>
+          <option value="accent">{t('Accent')}</option>
+          <option value="soft">{t('Soft')}</option>
+          <option value="plain">{t('Plain')}</option>
+        </select>
+      </Field>
+      {tone === 'band' && (
+        <Field id="pf-img" label={t('Image of the band')}>
+          <select id="pf-img" className={SELECT} value={p.image ?? 'show'} onChange={(e) => set({ ...p, image: e.target.value as 'show' | 'hide' })}>
+            <option value="show">{t('Show')}</option>
+            <option value="hide">{t('Hide')}</option>
+          </select>
+        </Field>
+      )}
+      <Field id="pf-title" label={t('Title')}>
+        <Input id="pf-title" value={p.title ?? ''} maxLength={120} placeholder={t('Your work, in one place')} aria-invalid={!!err('panel.title')} onChange={(e) => set({ ...p, title: e.target.value })} />
+        {err('panel.title') && <p className="text-xs text-destructive">{err('panel.title')!.message}</p>}
+      </Field>
+      <Field id="pf-text" label={t('Text')}>
+        <Textarea id="pf-text" rows={2} value={p.text ?? ''} maxLength={300} aria-invalid={!!err('panel.text')} onChange={(e) => set({ ...p, text: e.target.value })} />
+        {err('panel.text') && <p className="text-xs text-destructive">{err('panel.text')!.message}</p>}
+      </Field>
+      <div className="md:col-span-2">
+        <Field id="pf-lines" label={t('Lines with a tick (one per line, up to 4)')}>
+          <Textarea id="pf-lines" rows={4} value={(p.features ?? []).join('\n')} aria-invalid={!!err('panel.features')} onChange={(e) => set({ ...p, features: e.target.value.split('\n') })} />
+          {err('panel.features') && <p className="text-xs text-destructive">{err('panel.features')!.message}</p>}
+        </Field>
+      </div>
+    </div>
+  )
 }

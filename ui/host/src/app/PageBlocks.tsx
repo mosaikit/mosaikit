@@ -17,8 +17,17 @@ export type Block =
   /** the part the product draws itself (the catalog of the Home, the form of the sign-in page), where the page puts it */
   | { type: 'slot'; slot: 'catalog' | 'form' }
 
+/** The side panel of the sign-in page: texts, colours and whether the image of the band shows under them. */
+export interface SidePanel {
+  title?: string
+  text?: string
+  features?: string[]
+  tone?: 'band' | 'accent' | 'soft' | 'plain'
+  image?: 'show' | 'hide'
+}
+
 export interface PageData {
-  options: { background?: 'none' | 'soft' | 'accent'; intro?: 'show' | 'hide' }
+  options: { background?: 'none' | 'soft' | 'accent'; intro?: 'show' | 'hide'; panel?: SidePanel }
   blocks: Block[]
 }
 

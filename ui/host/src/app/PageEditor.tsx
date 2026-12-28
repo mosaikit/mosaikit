@@ -15,7 +15,7 @@ import { useConfirm } from './confirm.ts'
 import { useApi } from './core.ts'
 import { t, useLanguages } from './i18n.ts'
 import { Loading } from './kit.tsx'
-import { Fields } from './PageFields.tsx'
+import { Fields, PanelFields } from './PageFields.tsx'
 import { PageBlocks, type Block, type PageData } from './PageBlocks.tsx'
 import { checkPage } from './pagecheck.ts'
 import { dragging, endDrag, moveBlock, startDrag, type Drag } from './pagedrag.ts'
@@ -246,6 +246,15 @@ export default function PageEditor({ slug }: { slug: string }) {
             </span>
           )}
         </div>
+        {page === 'login' && !q.isLoading && (
+          <details className="rounded-lg border" data-testid="panel-settings">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('Side panel of the sign-in page')}</summary>
+            <div className="border-t p-3">
+              {work.options?.intro === 'hide' && <p className="mb-2 text-xs text-muted-foreground">{t('The panel is hidden: turn on «Panel of the product» to see these changes.')}</p>}
+              <PanelFields panel={work.options?.panel} set={(p) => edit((w) => ({ ...w, options: { ...w.options, panel: p } }))} issues={issues.filter((i) => i.block === -1)} />
+            </div>
+          </details>
+        )}
         {q.isLoading ? (
           <Loading />
         ) : (
@@ -257,15 +266,10 @@ export default function PageEditor({ slug }: { slug: string }) {
                 </Button>
                 {!collapsed && <b className="text-sm">{t('Components')}</b>}
                 {!collapsed && <span className="ml-auto text-xs text-muted-foreground">{work.blocks.length}</span>}
-                <DropdownMenu>
+                {collapsed && <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline" className={collapsed ? 'lg:size-8 lg:px-0' : ''} data-testid="add-menu" aria-label={t('Add a block')}>
+                    <Button size="sm" variant="outline" className="lg:size-8 lg:px-0" data-testid="add-menu" aria-label={t('Add a block')}>
                       <Plus />
-                      {!collapsed && (
-                        <>
-                          {t('Add')} <ChevronDown />
-                        </>
-                      )}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
@@ -275,7 +279,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu>}
               </div>
               {!collapsed && (
                 <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3" data-testid="page-blocks-list">
