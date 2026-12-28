@@ -92,12 +92,18 @@ export const BAND_PATTERNS: BandPattern[] = [
     id: 'glow',
     name: () => t('Glow'),
     draw: (c, w, h) => {
-      for (const [x, a] of [[w * 0.86, 0.22], [w * 0.55, 0.1], [w * 0.15, 0.07]] as const) {
-        const g = c.createRadialGradient(x, h / 2, 0, x, h / 2, w * 0.18)
+      // soft lights drawn as wide ellipses: a strong one on the right, two fainter ones towards the left
+      for (const [x, a, rx] of [[w * 0.84, 0.38, w * 0.2], [w * 0.5, 0.2, w * 0.16], [w * 0.14, 0.14, w * 0.14]] as const) {
+        c.save()
+        c.translate(x, h / 2)
+        c.scale(rx / h, 1)
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, h * 0.9)
         g.addColorStop(0, white(a))
+        g.addColorStop(0.5, white(a * 0.4))
         g.addColorStop(1, white(0))
         c.fillStyle = g
-        c.fillRect(0, 0, w, h)
+        c.fillRect(-h * 6, -h, h * 12, h * 2)
+        c.restore()
       }
     },
   },

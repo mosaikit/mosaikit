@@ -389,12 +389,18 @@ mod tests {
         assert_eq!(c["options"]["panel"]["features"], json!(["a", "b"]));
         assert_eq!(c["options"]["panel"]["image"], "show");
         assert!(clean("login", &json!({ "options": { "panel": { "tone": "neon" } } })).is_err());
-        assert!(clean("login", &json!({ "options": { "panel": { "features": ["1", "2", "3", "4", "5"] } } })).is_err());
-        let two = json!({ "blocks": [{ "type": "slot", "slot": "form" }, { "type": "slot", "slot": "form" }] });
+        assert!(clean(
+            "login",
+            &json!({ "options": { "panel": { "features": ["1", "2", "3", "4", "5"] } } })
+        )
+        .is_err());
+        let two =
+            json!({ "blocks": [{ "type": "slot", "slot": "form" }, { "type": "slot", "slot": "form" }] });
         assert!(clean("login", &two).is_err());
         let half = json!({ "blocks": [{ "type": "hero", "title": "x", "label": "Go" }] });
         assert!(clean("home", &half).is_err(), "a button needs its address");
-        let plain = json!({ "blocks": [{ "type": "links", "items": [{ "label": "l", "href": "http://x.y" }] }] });
+        let plain =
+            json!({ "blocks": [{ "type": "links", "items": [{ "label": "l", "href": "http://x.y" }] }] });
         assert!(clean("home", &plain).is_err(), "http is not allowed");
     }
 }
