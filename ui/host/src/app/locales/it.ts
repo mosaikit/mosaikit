@@ -2599,4 +2599,7 @@ export const IT: Record<string, string> = {
   'Card': 'Scheda',
   'Default of the product': 'Predefinita del prodotto',
   'This is the default of the product; saving a draft creates your own page.': 'Questa è la pagina predefinita del prodotto; salvando una bozza crei la tua pagina.',
+  'Narrow': 'Stretta',
+  'The whole page, read only': 'La pagina intera, in sola lettura',
+  'Size of the preview': 'Dimensione dell\'anteprima',
 }

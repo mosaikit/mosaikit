@@ -79,7 +79,8 @@ function askedPage(hash: string, s: Session): boolean {
   return s.user.is_system_admin || s.memberships.some((x) => x.slug === decodeURIComponent(m[1]))
 }
 
-export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tenant?: string }) {
+/** `preview`: drawn inside the page editor, read only: nothing of the page (language, mode, style, theme) is applied to the app around it. */
+export default function Login({ door, tenant, preview = false }: { door: 'tenant' | 'admin'; tenant?: string; preview?: boolean }) {
   const { brand, status } = useBrandState()
   const qc = useQueryClient()
   const lang = useLang() // the texts follow the chosen language
@@ -100,16 +101,20 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
   const langs = JSON.stringify(tn?.languages ?? brand.languages ?? null)
   const language = tn?.language ?? brand.language
   useEffect(() => {
+    if (preview) return
     setLanguageContext({ enabled: (JSON.parse(langs) as string[] | null) ?? undefined, language, locale: brand.locale })
-  }, [langs, language, brand.locale])
-  useEffect(() => setDefaultMode(brand.mode), [brand.mode])
+  }, [langs, language, brand.locale, preview])
+  useEffect(() => {
+    if (!preview) setDefaultMode(brand.mode)
+  }, [brand.mode, preview])
   // the style of the platform (corners, density, font, tabs, buttons) on the sign-in page too
   const styleKey = JSON.stringify(brand.style ?? {})
   useEffect(() => {
+    if (preview) return
     const raw = JSON.parse(styleKey) as Record<string, string | null>
     const config: Record<string, unknown> = Object.fromEntries(Object.entries(raw).map(([k, v]) => [`style.${k}`, v]))
     applyStyle(styleOf(config, TEAMS), TEAMS)
-  }, [styleKey])
+  }, [styleKey, preview])
   const privacy = tn?.privacy_url || brand.privacy_url
   const legal = tn?.legal_url || brand.legal_url
   const footer = tn?.footer || brandText(brand, 'footer', lang)
@@ -158,7 +163,7 @@ export default function Login({ door, tenant }: { door: 'tenant' | 'admin'; tena
                 <Waiting unavailable={status === 'unavailable'} />
               )
             ) : (
-              <TenantDoor initial={tenant ?? remembered()} platformTheme={brand.theme} onEnter={enter} onPick={setPicked} />
+              <TenantDoor initial={tenant ?? remembered()} platformTheme={brand.theme} onEnter={enter} onPick={setPicked} preview={preview} />
             )}
             {brandText(brand, 'login_message', lang) && <p className="mt-6 border-l-2 border-primary pl-3 text-sm">{brandText(brand, 'login_message', lang)}</p>}
           </div>
@@ -331,7 +336,7 @@ function Title({ icon, title, sub }: { icon?: ReactNode; title: string; sub: Rea
   )
 }
 
-function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: string; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void }) {
+function TenantDoor({ initial, platformTheme, onEnter, onPick, preview = false }: { initial: string; platformTheme?: string; onEnter: (s: Session) => void; onPick: (t: LoginTenant | null) => void; preview?: boolean }) {
   const qc = useQueryClient()
   const unlisted = (useBrand().tenant_directory ?? 'all') !== 'all'
   const [tenants, setTenants] = useState<LoginTenant[] | null>(null)
@@ -394,7 +399,9 @@ function TenantDoor({ initial, platformTheme, onEnter, onPick }: { initial: stri
   const shown = tenants ? [...tenants, ...typed.filter((x) => !tenants.some((y) => y.slug === x.slug))] : null
   const picked = shown?.find((x) => x.slug === tenant) ?? null
   const tenantTheme = picked?.theme
-  useEffect(() => setPreset(tenantTheme ?? platformTheme), [tenantTheme, platformTheme])
+  useEffect(() => {
+    if (!preview) setPreset(tenantTheme ?? platformTheme)
+  }, [tenantTheme, platformTheme, preview])
   useEffect(() => onPick(picked), [picked, onPick])
 
   /** the organization is asked by its name or slug, since the product does not list it */

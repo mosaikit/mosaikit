@@ -1,8 +1,10 @@
 // The pages a tenant composes with blocks (sign-in page, Home): a closed set of blocks and style tokens, drawn here for the page
 // itself and for the preview of the editor. Text is plain text (never HTML); an address is https, mailto or a place of the app.
+import { useContext } from 'react'
 import { cn } from '@/lib/utils'
 import { useApi } from './core.ts'
 import { useLang } from './i18n.ts'
+import { PagePreview } from './pagepreview.ts'
 
 export type Align = 'left' | 'center'
 export type Block =
@@ -109,10 +111,11 @@ export function PageBlocks({ page, testid }: { page: PageData; testid?: string }
 
 /** The published page of a tenant for the language of the person (nothing when the tenant did not compose it). */
 export function TenantPage({ slug, page }: { slug: string; page: 'login' | 'home' }) {
+  const preview = useContext(PagePreview)
   const lang = useLang()
   const path = page === 'login' ? `/api/auth/tenants/${encodeURIComponent(slug)}/page/login?lang=${lang}` : `/api/t/${encodeURIComponent(slug)}/page/home?lang=${lang}`
   const q = useApi<{ page: PageData | null }>(['tenant-page', slug, page, lang], path)
-  const p = q.data?.page
+  const p = preview !== undefined ? preview : q.data?.page
   if (!p || p.blocks.length === 0) return null
   return <PageBlocks page={p} testid={`tenant-page-${page}`} />
 }

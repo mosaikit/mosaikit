@@ -14,6 +14,7 @@ import { t, useLanguages } from './i18n.ts'
 import { Loading } from './kit.tsx'
 import { PageBlocks, type Block, type PageData } from './PageBlocks.tsx'
 import { checkPage, type PageIssue } from './pagecheck.ts'
+import PageFullPreview from './PageFullPreview.tsx'
 import { useQueryClient } from '@tanstack/react-query'
 
 const enc = encodeURIComponent
@@ -144,7 +145,7 @@ export default function PageEditor({ slug }: { slug: string }) {
         {q.isLoading ? (
           <Loading />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <div className="grid content-start gap-3" data-testid="page-blocks">
               {work.blocks.map((b, i) => (
                 <div key={i} className={`grid gap-2 rounded-lg border p-3 ${issueOf(i).length ? 'border-destructive' : ''}`} data-testid="page-block" data-invalid={issueOf(i).length ? 'true' : undefined}>
@@ -173,10 +174,9 @@ export default function PageEditor({ slug }: { slug: string }) {
               </div>
             </div>
             <div className="grid content-start gap-2" aria-label={t('Preview')}>
-              <b className="text-sm">{t('Preview')}</b>
-              <div className="min-h-24 rounded-lg border bg-background p-4">
-                {work.blocks.length ? <PageBlocks page={work} testid="page-preview" /> : <p className="text-sm text-muted-foreground">{t('Add blocks to see the page.')}</p>}
-              </div>
+              <PageFullPreview slug={slug} page={page} data={work} />
+              {/* the blocks alone, for a test that reads them and for a screen reader */}
+              <div className="sr-only">{work.blocks.length ? <PageBlocks page={work} testid="page-preview" /> : null}</div>
             </div>
           </div>
         )}
