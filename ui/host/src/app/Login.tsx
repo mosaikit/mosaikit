@@ -26,7 +26,8 @@ import { MaintenanceNotice } from './pages/operations.tsx'
 import { applyStyle, styleOf, TEAMS, useBandImage } from './layouts.ts'
 import { bandStyle } from './nav.tsx'
 import { copyText } from '../clipboard.ts'
-import { TenantPage } from './PageBlocks.tsx'
+import { PageRun } from './PageBlocks.tsx'
+import { useTenantPage } from './tenantpage.ts'
 
 const LAST = 'msk_last_login_tenant'
 
@@ -98,6 +99,7 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
   // the tenant chosen on the page: its identity and languages, otherwise the platform's
   const [picked, setPicked] = useState<LoginTenant | null>(null)
   const tn = admin ? null : picked
+  const pg = useTenantPage(admin ? '' : (tn?.slug ?? ''), 'login')
   const langs = JSON.stringify(tn?.languages ?? brand.languages ?? null)
   const language = tn?.language ?? brand.language
   useEffect(() => {
@@ -131,8 +133,8 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
     else go(to.tenant(s.memberships.find((m) => m.is_home)?.slug ?? s.user.home_tenant_slug, 'overview'))
   }
   return (
-    <div className="grid min-h-full bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <Hero admin={admin} name={tn?.name ?? brand.name} product={brand.name} tagline={tn ? '' : brandText(brand, 'tagline', lang)} welcome={tn?.welcome || brand.welcome} version={brand.version} logo={tn && (tn.logo_dark || tn.logo_light) ? `api/auth/tenants/${encodeURIComponent(tn.slug)}/logo/${tn.logo_dark ? 'logo_dark' : 'logo_light'}` : undefined} />
+    <div className={`grid min-h-full bg-background ${pg.intro ? 'lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]' : ''}`}>
+      {pg.intro && <Hero admin={admin} name={tn?.name ?? brand.name} product={brand.name} tagline={tn ? '' : brandText(brand, 'tagline', lang)} welcome={tn?.welcome || brand.welcome} version={brand.version} logo={tn && (tn.logo_dark || tn.logo_light) ? `api/auth/tenants/${encodeURIComponent(tn.slug)}/logo/${tn.logo_dark ? 'logo_dark' : 'logo_light'}` : undefined} />}
       <section className="flex min-h-full flex-col">
         <div className="flex items-center justify-end gap-1 p-4">
           <LanguageSelect />
@@ -151,11 +153,12 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
               <b className="text-lg">{brand.name}</b>
             </div>
             <MaintenanceNotice />
-            {!admin && tn && (
+            {!admin && tn && pg.before.blocks.length > 0 && (
               <div className="mb-6">
-                <TenantPage slug={tn.slug} page="login" />
+                <PageRun page={pg.before} at={0} testid="tenant-page-login" />
               </div>
             )}
+            <div data-block={pg.slotAt >= 0 ? pg.slotAt : undefined}>
             {admin ? (
               status === 'ok' ? (
                 <AdminDoor platformTheme={brand.theme} onEnter={enter} />
@@ -164,6 +167,12 @@ export default function Login({ door, tenant, preview = false }: { door: 'tenant
               )
             ) : (
               <TenantDoor initial={tenant ?? remembered()} platformTheme={brand.theme} onEnter={enter} onPick={setPicked} preview={preview} />
+            )}
+            </div>
+            {!admin && tn && pg.after.blocks.length > 0 && (
+              <div className="mt-6">
+                <PageRun page={pg.after} at={pg.offset} testid="tenant-page-login-after" />
+              </div>
             )}
             {brandText(brand, 'login_message', lang) && <p className="mt-6 border-l-2 border-primary pl-3 text-sm">{brandText(brand, 'login_message', lang)}</p>}
           </div>

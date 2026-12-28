@@ -5,7 +5,9 @@ import type { Block, PageData } from './PageBlocks.tsx'
 
 export const MAX_BLOCKS = 40
 export const MAX_CARDS = 6
-export const LIMITS = { heading: 200, text: 2000, label: 80, cardTitle: 120, cardText: 500, href: 500 }
+export const MAX_COLUMNS = 3
+export const MAX_LINKS = 10
+export const LIMITS = { heading: 200, text: 2000, label: 80, cardTitle: 120, cardText: 500, href: 500, heroText: 500, note: 500 }
 
 export interface PageIssue {
   /** index of the block, or -1 for the page */
@@ -48,6 +50,11 @@ const KIND: Record<Block['type'], () => string> = {
   cards: () => t('Cards'),
   divider: () => t('Divider'),
   spacer: () => t('Space'),
+  hero: () => t('Banner'),
+  columns: () => t('Columns'),
+  links: () => t('Links'),
+  note: () => t('Note'),
+  slot: () => t('Fixed part'),
 }
 
 /** Every wrong value of the page, in the order of the page. */
@@ -76,6 +83,34 @@ export function checkPage(page: PageData): PageIssue[] {
         add(`card.${j}.href`, `${card} › ${t('Address')}`, hrefIssue(c.href ?? '', false))
       })
     }
+    if (b.type === 'hero') {
+      add('title', t('Title'), textIssue(b.title, LIMITS.heading))
+      add('text', t('Text'), textIssue(b.text, LIMITS.heroText))
+      add('label', t('Label'), textIssue(b.label, LIMITS.label))
+      if (!!b.label.trim() !== !!b.href.trim()) add(b.label.trim() ? 'href' : 'label', t('Button'), t('The button needs a label and an address, or neither.'))
+      else add('href', t('Address'), hrefIssue(b.href, false))
+    }
+    if (b.type === 'columns') {
+      if (b.items.length > MAX_COLUMNS) add('columns', t('Columns'), t('At most {n} columns.', { n: MAX_COLUMNS }))
+      b.items.forEach((c, j) => {
+        const col = `${t('Column')} ${j + 1}`
+        add(`col.${j}.title`, `${col} › ${t('Title')}`, textIssue(c.title, LIMITS.cardTitle))
+        add(`col.${j}.text`, `${col} › ${t('Text')}`, textIssue(c.text, LIMITS.cardText))
+        add(`col.${j}.label`, `${col} › ${t('Label')}`, textIssue(c.label ?? '', LIMITS.label))
+        if (!!(c.label ?? '').trim() !== !!(c.href ?? '').trim()) add(`col.${j}.${(c.label ?? '').trim() ? 'href' : 'label'}`, col, t('The link needs a label and an address, or neither.'))
+        else add(`col.${j}.href`, `${col} › ${t('Address')}`, hrefIssue(c.href ?? '', false))
+      })
+    }
+    if (b.type === 'links') {
+      add('title', t('Title'), textIssue(b.title, LIMITS.cardTitle))
+      if (b.items.length > MAX_LINKS) add('links', t('Links'), t('At most {n} links.', { n: MAX_LINKS }))
+      b.items.forEach((l, j) => {
+        const link = `${t('Link')} ${j + 1}`
+        add(`link.${j}.label`, `${link} › ${t('Label')}`, l.label.trim() ? textIssue(l.label, LIMITS.label) : t('A label is needed.'))
+        add(`link.${j}.href`, `${link} › ${t('Address')}`, hrefIssue(l.href, true))
+      })
+    }
+    if (b.type === 'note') add('text', t('Text'), textIssue(b.text, LIMITS.note))
   })
   return out
 }

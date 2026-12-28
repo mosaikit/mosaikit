@@ -552,6 +552,16 @@ const bandItems = (): { key: keyof ShellBand; label: string; off: string }[] => 
 
 /** The top bar, decided by the Administrator for every tenant, with the preview. Bell, menu of the
  *  person and tenant switcher always stay. */
+/** Ready-made top bars: one click sets the items, the Administrator then saves (or adjusts a switch). */
+const BAND_TEMPLATES: { id: string; name: () => string; text: () => string; band: ShellBand }[] = [
+  { id: 'complete', name: () => t('Complete'), text: () => t('Logo, search, language, help and mode.'), band: { logo: true, search: true, lang: true, help: true, mode: true } },
+  { id: 'search', name: () => t('Search first'), text: () => t('Logo and the search bar, nothing else.'), band: { logo: true, search: true, lang: false, help: false, mode: false } },
+  { id: 'international', name: () => t('International'), text: () => t('Logo, search and the language choice.'), band: { logo: true, search: true, lang: true, help: false, mode: false } },
+  { id: 'quiet', name: () => t('Quiet'), text: () => t('Logo, language and mode, without the search bar.'), band: { logo: true, search: false, lang: true, help: false, mode: true } },
+  { id: 'minimal', name: () => t('Minimal'), text: () => t('Only the logo.'), band: { logo: true, search: false, lang: false, help: false, mode: false } },
+  { id: 'focus', name: () => t('Focus'), text: () => t('No optional item: the bar keeps only the bell, the menu of the person and the tenant switcher.'), band: { logo: false, search: false, lang: false, help: false, mode: false } },
+]
+
 function BandSettings({ session }: { session: Session }) {
   const qc = useQueryClient()
   const saved = bandOf(session)
@@ -568,6 +578,24 @@ function BandSettings({ session }: { session: Session }) {
         </CardHeader>
         <CardContent>
           <BandPreview band={b} />
+        </CardContent>
+      </Card>
+      <Card className="gap-3 py-4">
+        <CardHeader>
+          <CardTitle>{t('Templates')}</CardTitle>
+          <CardDescription>{t('Start from a ready-made top bar, then adjust the items below.')}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="band-templates">
+          {BAND_TEMPLATES.map((x) => {
+            const on = JSON.stringify(x.band) === JSON.stringify(b)
+            return (
+              <button key={x.id} type="button" data-testid={`band-template-${x.id}`} aria-pressed={on} onClick={() => setV(x.band)} className={`grid gap-2 rounded-lg border p-3 text-left hover:bg-muted/50 ${on ? 'border-primary ring-1 ring-primary' : ''}`}>
+                <BandPreview band={x.band} />
+                <b className="text-sm">{x.name()}</b>
+                <span className="text-xs text-muted-foreground">{x.text()}</span>
+              </button>
+            )
+          })}
         </CardContent>
       </Card>
       <Card className="gap-3 py-4">

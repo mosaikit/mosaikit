@@ -10,6 +10,8 @@ use crate::{events, Caller, Error, Kernel, Result};
 const MAX_BLOCKS: usize = 40;
 const MAX_TEXT: usize = 2000;
 const MAX_CARDS: usize = 6;
+const MAX_COLUMNS: usize = 3;
+const MAX_LINKS: usize = 10;
 const PAGES: [&str; 2] = ["login", "home"];
 
 fn check_page(page: &str) -> Result<()> {
@@ -62,7 +64,7 @@ fn href(v: &Value, key: &str) -> Result<String> {
     }
 }
 
-fn block(b: &Value) -> Result<Value> {
+fn block(page: &str, b: &Value) -> Result<Value> {
     let kind = b.get("type").and_then(Value::as_str).unwrap_or_default();
     let align = |b: &Value| token(b, "align", &["left", "center"], "left");
     Ok(match kind {
@@ -95,6 +97,57 @@ fn block(b: &Value) -> Result<Value> {
             }
             json!({ "type": "cards", "items": out })
         }
+        "hero" => {
+            let (label, to) = (text(b, "label", 80)?, href(b, "href")?);
+            if label.is_empty() != to.is_empty() {
+                return Err(Error::bad("hero: the button needs a label and an address, or neither"));
+            }
+            json!({
+                "type": "hero", "title": text(b, "title", 200)?, "text": text(b, "text", 500)?, "label": label, "href": to,
+                "tone": token(b, "tone", &["plain", "soft", "accent"], "soft")?, "align": align(b)?
+            })
+        }
+        "columns" => {
+            let items = b.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+            if items.len() > MAX_COLUMNS {
+                return Err(Error::bad(format!("columns: at most {MAX_COLUMNS}")));
+            }
+            let mut out = Vec::new();
+            for i in &items {
+                let (label, to) = (text(i, "label", 80)?, href(i, "href")?);
+                if label.is_empty() != to.is_empty() {
+                    return Err(Error::bad("columns: the link needs a label and an address, or neither"));
+                }
+                out.push(json!({ "title": text(i, "title", 120)?, "text": text(i, "text", 500)?, "label": label, "href": to }));
+            }
+            json!({ "type": "columns", "items": out })
+        }
+        "links" => {
+            let items = b.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+            if items.len() > MAX_LINKS {
+                return Err(Error::bad(format!("links: at most {MAX_LINKS}")));
+            }
+            let mut out = Vec::new();
+            for i in &items {
+                let (label, to) = (text(i, "label", 80)?, href(i, "href")?);
+                if label.is_empty() || to.is_empty() {
+                    return Err(Error::bad("links: every link needs a label and an address"));
+                }
+                out.push(json!({ "label": label, "href": to }));
+            }
+            json!({ "type": "links", "title": text(b, "title", 120)?, "items": out })
+        }
+        "note" => json!({
+            "type": "note", "text": text(b, "text", 500)?, "tone": token(b, "tone", &["info", "success", "warning"], "info")?
+        }),
+        "slot" => {
+            // the part of the page the product draws itself, placed where the Tenant Manager wants it
+            let slot = b.get("slot").and_then(Value::as_str).unwrap_or_default();
+            if slot != if page == "home" { "catalog" } else { "form" } {
+                return Err(Error::bad("slot: not a part of this page"));
+            }
+            json!({ "type": "slot", "slot": slot })
+        }
         "divider" => json!({ "type": "divider" }),
         "spacer" => json!({ "type": "spacer", "size": token(b, "size", &["s", "m", "l"], "m")? }),
         _ => return Err(Error::bad("unknown block type")),
@@ -108,11 +161,15 @@ pub fn clean(page: &str, v: &Value) -> Result<Value> {
     if blocks.len() > MAX_BLOCKS {
         return Err(Error::bad(format!("at most {MAX_BLOCKS} blocks")));
     }
-    let blocks: Vec<Value> = blocks.iter().map(block).collect::<Result<_>>()?;
+    let blocks: Vec<Value> = blocks.iter().map(|b| block(page, b)).collect::<Result<_>>()?;
+    if blocks.iter().filter(|b| b["type"] == "slot").count() > 1 {
+        return Err(Error::bad("a page has one place for the part of the product"));
+    }
     let opts = v.get("options").cloned().unwrap_or_else(|| json!({}));
     let mut options = Map::new();
     options
         .insert("background".into(), json!(token(&opts, "background", &["none", "soft", "accent"], "none")?));
+    options.insert("intro".into(), json!(token(&opts, "intro", &["show", "hide"], "show")?));
     Ok(json!({ "options": options, "blocks": blocks }))
 }
 
@@ -271,7 +328,7 @@ pub async fn discard(k: &Kernel, c: &Caller, page: &str, lang: &str, published: 
 
 #[cfg(test)]
 mod tests {
-    use super::pick_default;
+    use super::{clean, pick_default};
     use serde_json::json;
     use std::collections::BTreeMap;
 
@@ -285,5 +342,29 @@ mod tests {
         assert_eq!(pick_default(&all, "home", "fr"), Some(json!("all")));
         assert_eq!(pick_default(&all, "home", ""), Some(json!("all")));
         assert_eq!(pick_default(&all, "login", "it"), None);
+    }
+
+    #[test]
+    fn new_blocks_and_the_place_of_the_fixed_part_are_checked() {
+        let page = json!({
+            "options": { "intro": "hide" },
+            "blocks": [
+                { "type": "hero", "title": "Hi", "text": "x", "label": "Go", "href": "https://example.org", "tone": "accent" },
+                { "type": "slot", "slot": "catalog" },
+                { "type": "columns", "items": [{ "title": "a", "text": "b" }, { "title": "c", "text": "d", "label": "l", "href": "#/x" }] },
+                { "type": "links", "title": "t", "items": [{ "label": "l", "href": "mailto:a@b.c" }] },
+                { "type": "note", "text": "n", "tone": "warning" }
+            ]
+        });
+        let c = clean("home", &page).unwrap();
+        assert_eq!(c["options"]["intro"], "hide");
+        assert_eq!(c["blocks"].as_array().unwrap().len(), 5);
+        assert!(clean("login", &page).is_err(), "the catalog is not a part of the sign-in page");
+        let two = json!({ "blocks": [{ "type": "slot", "slot": "form" }, { "type": "slot", "slot": "form" }] });
+        assert!(clean("login", &two).is_err());
+        let half = json!({ "blocks": [{ "type": "hero", "title": "x", "label": "Go" }] });
+        assert!(clean("home", &half).is_err(), "a button needs its address");
+        let plain = json!({ "blocks": [{ "type": "links", "items": [{ "label": "l", "href": "http://x.y" }] }] });
+        assert!(clean("home", &plain).is_err(), "http is not allowed");
     }
 }
