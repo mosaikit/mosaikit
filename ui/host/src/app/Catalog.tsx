@@ -24,7 +24,8 @@ import ItemDetails from './ItemDetails.tsx'
 import { Hero } from './OverviewKit.tsx'
 import { usePublicRefresh } from './publicrefresh.ts'
 import { to } from './router.ts'
-import { TenantPage } from './PageBlocks.tsx'
+import { PageRun } from './PageBlocks.tsx'
+import { useTenantPage } from './tenantpage.ts'
 
 const enc = encodeURIComponent
 const OPEN_KEY = 'msk_catalog_filters'
@@ -448,11 +449,11 @@ function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { o
 }
 
 /** The top of the Home: what the page shows and what the person can do with it (the strip of the overviews, inset). */
-function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: string; slug: string }) {
+function CatalogHero({ anonymous, name, slug, pg }: { anonymous: boolean; name: string; slug: string; pg: ReturnType<typeof useTenantPage> }) {
   return (
     <div className="shrink-0 px-6 pt-6 pb-4 max-[620px]:px-4 max-[620px]:pt-4" data-testid="catalog-hero">
       <h1 className="sr-only">{t('Overview')}</h1>
-      <Hero
+      {pg.intro && <Hero
         id="catalog-hero-title"
         eyebrow={anonymous ? undefined : name}
         title={anonymous ? t('Welcome to {name}', { name }) : t('Your home starts here')}
@@ -471,9 +472,9 @@ function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: stri
             )}
           </>
         }
-      />
-      <div className="mt-4 empty:hidden">
-        <TenantPage slug={slug} page="home" />
+      />}
+      <div className={pg.intro ? 'mt-4 empty:hidden' : 'empty:hidden'}>
+        <PageRun page={pg.before} at={0} testid="tenant-page-home" />
       </div>
     </div>
   )
@@ -481,6 +482,7 @@ function CatalogHero({ anonymous, name, slug }: { anonymous: boolean; name: stri
 
 export default function CatalogHome({ session, slug, head }: { session: Session; slug: string; head?: ReactNode }) {
   const ctx = useTenantCtx(slug)
+  const pg = useTenantPage(slug, 'home')
   const qc = useQueryClient()
   const [f, setF] = useState<Filters>(NONE)
   const [dq, setDq] = useState(f)
@@ -560,8 +562,8 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
     <div data-testid="catalog-home">
       <FillPage>
         {head && <div className="shrink-0 px-6 pt-4 max-[620px]:px-4">{head}</div>}
-        <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} />
-        <div className="flex min-h-0 flex-1 px-6 pb-6 max-[620px]:px-4 max-[620px]:pb-4">
+        <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} pg={pg} />
+        <div className="flex min-h-0 flex-1 px-6 pb-6 max-[620px]:px-4 max-[620px]:pb-4" data-block={pg.slotAt >= 0 ? pg.slotAt : undefined}>
          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border bg-card max-[820px]:flex-col">
           <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} width={width} />
           {open && <Resizer width={width} onChange={setWidth} />}
@@ -601,6 +603,11 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
         </div>
         </div>
       </FillPage>
+      {pg.after.blocks.length > 0 && (
+        <div className="px-6 pb-6 max-[620px]:px-4">
+          <PageRun page={pg.after} at={pg.offset} testid="tenant-page-home-after" />
+        </div>
+      )}
       {cat.isError && (
         <p role="alert" className="px-6 pb-4 text-sm text-destructive">
           {errText(cat.error)}{' '}

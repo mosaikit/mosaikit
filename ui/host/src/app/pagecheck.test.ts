@@ -37,4 +37,16 @@ describe('the checks of a page, as the server makes them', () => {
     expect(fields(page(Array.from({ length: 41 }, () => ({ type: 'divider' as const }))))).toEqual(['-1:blocks'])
     expect(fields(page([{ type: 'cards', items: Array.from({ length: 7 }, () => ({ title: '', text: '' })) }]))).toEqual(['0:cards'])
   })
+
+  it('checks the banner, the columns, the links and the note', () => {
+    const p = page([
+      { type: 'hero', title: 'Hi', text: '', label: 'Go', href: '' },
+      { type: 'columns', items: [{ title: 'a', text: 'b', label: 'x', href: 'http://no' }, { title: 'c', text: 'd' }] },
+      { type: 'links', title: '', items: [{ label: '', href: 'https://ok.example' }, { label: 'l', href: '' }] },
+      { type: 'note', text: 'x'.repeat(501) },
+      { type: 'slot', slot: 'catalog' },
+    ])
+    expect(fields(p)).toEqual(['0:href', '1:col.0.href', '2:link.0.label', '2:link.1.href', '3:text'])
+    expect(fields(page([{ type: 'hero', title: 'Hi', text: '', label: '', href: '' }, { type: 'links', title: 'T', items: [{ label: 'a', href: '#/x' }] }]))).toEqual([])
+  })
 })
