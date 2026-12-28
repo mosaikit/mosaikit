@@ -65,20 +65,21 @@ function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) 
 }
 
 /** A link of the app of the item (`[[resources.links]]`): it opens the item in a page of the app, when its condition holds. */
-function AppLink({ slug, item, link }: { slug: string; item: HomeCatalogItem; link: ResourceLink }) {
+function AppLink({ slug, item, link, anonymous = false }: { slug: string; item: HomeCatalogItem; link: ResourceLink; anonymous?: boolean }) {
   const cond = useQuery({
     queryKey: ['resource-link', slug, item.plugin_id, link.condition, item.id],
-    enabled: !!link.condition,
+    enabled: !!link.condition && !anonymous,
     queryFn: () => api<{ result: unknown }>('POST', `/api/t/${enc(slug)}/p/${enc(item.plugin_id)}/call/${enc(link.condition!)}`, { args: { id: item.id } }),
   })
-  if (link.condition && cond.data?.result !== true) return null
+  // a visitor cannot ask the app: a link with a condition is not shown to them
+  if (link.condition && (anonymous || cond.data?.result !== true)) return null
   const href = to.plugin(slug, item.plugin_id, link.route.replace('{id}', item.id))
   return (
     <li>
       <a
         href={href}
         className={LINK}
-        data-testid={`details-link-${link.key}`}
+        data-testid={link.open ? 'details-open-item' : `details-link-${link.key}`}
         onClick={(e) => {
           if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
           e.preventDefault()
@@ -97,7 +98,9 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
   const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
   const [edit, setEdit] = useState(false)
   const ctx = useTenantCtx(slug)
-  const appLinks = anonymous ? [] : (ctx.data?.plugins.find((p) => p.id === item.plugin_id)?.resources?.find((r) => r.name === item.kind)?.links ?? [])
+  const allLinks = ctx.data?.plugins.find((p) => p.id === item.plugin_id)?.resources?.find((r) => r.name === item.kind)?.links ?? []
+  const openLinks = allLinks.filter((l) => l.open)
+  const appLinks = anonymous ? [] : allLinks
   const panel = useRef<HTMLElement>(null)
   // a click outside the panel closes it (not while the metadata dialog is open, nor on dialogs, menus and messages)
   useEffect(() => {
@@ -137,12 +140,12 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
       aria-label={t('Details')}
       data-testid="item-details"
     >
-      <div className="flex shrink-0 items-start gap-2 border-b p-3">
+      <div className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         {item.thumb && (
-          <img src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`} alt="" className="size-12 shrink-0 rounded-md border object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+          <img src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`} alt="" className="size-10 shrink-0 rounded-md border object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
         )}
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-base font-semibold" title={item.title}>
+          <h2 className="truncate text-base leading-tight font-semibold" title={item.title}>
             {item.title || t('(untitled)')}
           </h2>
           <p className="truncate text-xs text-muted-foreground">{[ctx.data?.plugins.find((p) => p.id === item.plugin_id)?.label ?? item.plugin, anonymous ? '' : item.owner].filter(Boolean).join(' · ')}</p>
@@ -152,6 +155,8 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
         </Button>
       </div>
       <ul className="shrink-0 border-b p-2 text-sm" aria-label={t('Actions')}>
+        {/* what the app declares as the way to open the item itself (the map, the dashboard…), first, for everybody who can read it */}
+        {openLinks.map((l) => <AppLink key={l.key} slug={slug} item={item} link={l} anonymous={anonymous} />)}
         <li>
           <a
             href={to.item(slug, item.id)}
@@ -173,7 +178,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             </button>
           </li>
         )}
-        {q.data?.can_edit && appLinks.map((l) => <AppLink key={l.key} slug={slug} item={item} link={l} />)}
+        {q.data?.can_edit && appLinks.filter((l) => !l.open).map((l) => <AppLink key={l.key} slug={slug} item={item} link={l} />)}
         {canPublish && (
           <li>
             <button type="button" className={LINK} data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>

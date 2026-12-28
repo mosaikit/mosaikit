@@ -194,6 +194,8 @@ export interface ResourceLink {
   route: string
   /** command of the app that answers `true` when the link is to be shown */
   condition?: string
+  /** this link opens the item itself: the details panel shows it first, as «Open» */
+  open?: boolean
 }
 
 /** A plugin available to a tenant, as its Tenant Manager sees it (or every plugin, for the Administrator). */

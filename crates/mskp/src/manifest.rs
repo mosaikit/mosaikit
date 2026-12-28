@@ -449,10 +449,6 @@ impl ConfigScope {
     }
 }
 
-fn is_false(b: &bool) -> bool {
-    !*b
-}
-
 /// A kind of thing an app lists for other apps (`[[resource_provider]]`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -883,6 +879,14 @@ pub struct ResourceLink {
     /// a command of the plugin that is called with `{ id }` and answers `true` when the link is to be shown (absent: always)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<String>,
+    /// the link that opens the item itself (the map, the dashboard…): the details panel of the Home shows it first, as «Open»,
+    /// to everybody who can read the item. At most one per resource.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub open: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// A place of the page of a plugin: letters, digits and `/ _ - . = & ? % :`, at most 200 characters.
@@ -2215,6 +2219,9 @@ impl Manifest {
                     return Err(format!("{at}: condition is the name of a command"));
                 }
             }
+            if r.links.iter().filter(|l| l.open).count() > 1 {
+                return Err(format!("resource '{}': at most one link opens the item (open = true)", r.name));
+            }
         }
         Ok(())
     }
@@ -2784,6 +2791,11 @@ label = \"Mine\"
         assert_eq!(m.localized("it").resources[0].links[0].label, "Complete the profile");
         // survives the JSON round trip
         assert_eq!(serde_json::from_str::<Manifest>(&serde_json::to_string(&m).unwrap()).unwrap(), m);
+        // one link opens the item itself, no more
+        let open = format!("{LINKS}\n        open = true\n");
+        assert!(Manifest::from_toml(&format!("{NOTES}{open}")).unwrap().resources[0].links[0].open);
+        let two = format!("{NOTES}{open}\n[[resources.links]]\nkey = \"other\"\nlabel = \"Other\"\nroute = \"x/{{id}}\"\nopen = true\n");
+        assert!(Manifest::from_toml(&two).is_err(), "two links cannot both open the item");
         for bad in [
             LINKS.replace("\"profile\"", "\"Profile\""),
             LINKS.replace("item/{id}/profile", "javascript:alert(1)"),
