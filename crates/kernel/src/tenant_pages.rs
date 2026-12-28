@@ -143,11 +143,25 @@ pub async fn published(k: &Kernel, tenant: uuid::Uuid, page: &str, lang: &str) -
             return Ok(Some(p));
         }
     }
-    let defaults = k.brand.page_defaults.get(page);
-    Ok(defaults.and_then(|m| m.get(&lang).or_else(|| m.get(""))).cloned())
+    Ok(product_default(k, page, &lang))
 }
 
-/// What the editor shows: the draft and the published version of one language, and the languages that have something.
+/// The default page of the product for `lang`, else the one for every language.
+fn product_default(k: &Kernel, page: &str, lang: &str) -> Option<Value> {
+    pick_default(&k.brand.page_defaults, page, lang)
+}
+
+fn pick_default(
+    all: &std::collections::BTreeMap<String, std::collections::BTreeMap<String, Value>>,
+    page: &str,
+    lang: &str,
+) -> Option<Value> {
+    let defaults = all.get(page)?;
+    defaults.get(lang).or_else(|| defaults.get("")).cloned()
+}
+
+/// What the editor shows: the draft and the published version of one language, the default of the product when the
+/// tenant has neither, and the languages that have something.
 pub async fn editor(k: &Kernel, c: &Caller, page: &str, lang: &str) -> Result<Value> {
     c.require_manager()?;
     check_page(page)?;
@@ -163,7 +177,11 @@ pub async fn editor(k: &Kernel, c: &Caller, page: &str, lang: &str) -> Result<Va
     .iter()
     .map(|r| r.get::<String, _>(0))
     .collect();
-    Ok(json!({ "page": page, "lang": lang, "draft": draft, "published": published, "langs": langs }))
+    // a page the tenant has not composed: the editor starts from the default of the product (nothing is stored until it is saved)
+    let default = if draft.is_none() && published.is_none() { product_default(k, page, &lang) } else { None };
+    Ok(
+        json!({ "page": page, "lang": lang, "draft": draft, "published": published, "default": default, "langs": langs }),
+    )
 }
 
 /// Saves the draft (validated). Nothing is public until it is published.
@@ -249,4 +267,23 @@ pub async fn discard(k: &Kernel, c: &Caller, page: &str, lang: &str, published: 
         .await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pick_default;
+    use serde_json::json;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn the_default_of_the_language_wins_over_the_one_for_every_language() {
+        let all = BTreeMap::from([(
+            "home".to_string(),
+            BTreeMap::from([("".to_string(), json!("all")), ("it".to_string(), json!("it"))]),
+        )]);
+        assert_eq!(pick_default(&all, "home", "it"), Some(json!("it")));
+        assert_eq!(pick_default(&all, "home", "fr"), Some(json!("all")));
+        assert_eq!(pick_default(&all, "home", ""), Some(json!("all")));
+        assert_eq!(pick_default(&all, "login", "it"), None);
+    }
 }

@@ -1,7 +1,7 @@
 // Editor of the pages of a tenant (Tenant settings › Identity and appearance › Pages): the sign-in page and the Home, composed with
 // blocks, per language, with a draft that is previewed and a publication. No free HTML or CSS: a closed set of blocks and tokens.
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { api, errText } from '../api.ts'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { useApi } from './core.ts'
 import { t, useLanguages } from './i18n.ts'
 import { Loading } from './kit.tsx'
 import { PageBlocks, type Block, type PageData } from './PageBlocks.tsx'
+import { checkPage, type PageIssue } from './pagecheck.ts'
 import { useQueryClient } from '@tanstack/react-query'
 
 const enc = encodeURIComponent
@@ -24,6 +25,8 @@ interface Editor {
   lang: string
   draft: PageData | null
   published: PageData | null
+  /** the page of the product, when the tenant has composed none: where the editor starts */
+  default?: PageData | null
   langs: string[]
 }
 
@@ -49,12 +52,16 @@ export default function PageEditor({ slug }: { slug: string }) {
   const [work, setWork] = useState<PageData>(EMPTY)
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [fromDefault, setFromDefault] = useState(false)
   useEffect(() => {
     if (q.data) {
-      setWork(q.data.draft ?? q.data.published ?? EMPTY)
+      setWork(q.data.draft ?? q.data.published ?? q.data.default ?? EMPTY)
+      setFromDefault(!q.data.draft && !q.data.published && !!q.data.default)
       setDirty(false)
     }
   }, [q.data])
+  const issues = useMemo(() => checkPage(work), [work])
+  const issueOf = (block: number) => issues.filter((i) => i.block === block)
   const edit = (f: (p: PageData) => PageData) => {
     setWork((w) => f(w))
     setDirty(true)
@@ -84,7 +91,7 @@ export default function PageEditor({ slug }: { slug: string }) {
   }
   const save = () => api('PUT', `${base}?lang=${enc(lang)}`, work)
   const publish = async () => {
-    if (dirty) await save()
+    if (dirty || fromDefault) await save()
     await api('POST', `${base}/publish?lang=${enc(lang)}`)
   }
   const d = q.data
@@ -125,17 +132,22 @@ export default function PageEditor({ slug }: { slug: string }) {
           </div>
           {d && (
             <span className="ml-auto text-xs text-muted-foreground" data-testid="page-state">
-              {dirty ? t('Unsaved changes') : d.draft ? t('Draft saved, not published') : d.published ? t('Published') : t('Nothing yet')}
+              {dirty ? t('Unsaved changes') : fromDefault ? t('Default of the product') : d.draft ? t('Draft saved, not published') : d.published ? t('Published') : t('Nothing yet')}
             </span>
           )}
         </div>
+        {fromDefault && (
+          <p className="rounded-md border border-dashed bg-muted/50 p-3 text-sm" data-testid="page-default-note">
+            {t('This is the default of the product; saving a draft creates your own page.')}
+          </p>
+        )}
         {q.isLoading ? (
           <Loading />
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid content-start gap-3" data-testid="page-blocks">
               {work.blocks.map((b, i) => (
-                <div key={i} className="grid gap-2 rounded-lg border p-3" data-testid="page-block">
+                <div key={i} className={`grid gap-2 rounded-lg border p-3 ${issueOf(i).length ? 'border-destructive' : ''}`} data-testid="page-block" data-invalid={issueOf(i).length ? 'true' : undefined}>
                   <div className="flex items-center gap-1">
                     <b className="text-sm">{label(b.type)}</b>
                     <span className="ml-auto" />
@@ -149,7 +161,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                       <Trash2 />
                     </Button>
                   </div>
-                  <Fields b={b} set={(nb) => setBlock(i, nb)} />
+                  <Fields b={b} set={(nb) => setBlock(i, nb)} issues={issueOf(i)} />
                 </div>
               ))}
               <div className="flex flex-wrap gap-2" role="group" aria-label={t('Add a block')}>
@@ -168,11 +180,20 @@ export default function PageEditor({ slug }: { slug: string }) {
             </div>
           </div>
         )}
+        {issues.length > 0 && (
+          <ul className="grid gap-0.5 rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive" role="alert" data-testid="page-issues">
+            {issues.map((i, k) => (
+              <li key={k}>
+                {i.where}: {i.message}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button disabled={busy || !dirty} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
+          <Button disabled={busy || issues.length > 0 || !(dirty || fromDefault)} data-testid="page-save" onClick={() => void run(save, t('Draft saved'))}>
             {t('Save the draft')}
           </Button>
-          <Button variant="default" disabled={busy || (!dirty && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
+          <Button variant="default" disabled={busy || issues.length > 0 || (!dirty && !fromDefault && !d?.draft)} data-testid="page-publish" onClick={() => void run(publish, t('Published'))}>
             {t('Publish')}
           </Button>
           <Button variant="outline" disabled={busy || !d?.draft} data-testid="page-discard" onClick={() => void run(() => api('DELETE', `${base}?lang=${enc(lang)}`), t('Draft discarded'))}>
@@ -196,9 +217,21 @@ function Field({ id, label: l, children }: { id: string; label: string; children
   )
 }
 
+/** The reason a field is wrong, under the field. */
+function Why({ id, issues, field }: { id: string; issues: PageIssue[]; field: string }) {
+  const i = issues.find((x) => x.field === field)
+  return i ? (
+    <p id={`${id}-err`} className="text-xs text-destructive" data-testid={`error-${field}`}>
+      {i.message}
+    </p>
+  ) : null
+}
+
 let seq = 0
-function Fields({ b, set }: { b: Block; set: (b: Block) => void }) {
+function Fields({ b, set, issues }: { b: Block; set: (b: Block) => void; issues: PageIssue[] }) {
   const [id] = useState(() => `bf-${++seq}`)
+  const bad = (field: string) => (issues.some((x) => x.field === field) ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-${field}-err` } : {})
+  const why = (field: string) => <Why id={`${id}-${field}`} issues={issues} field={field} />
   const align = (a: 'left' | 'center' | undefined, up: (a: 'left' | 'center') => void) => (
     <Field id={`${id}-al`} label={t('Alignment')}>
       <select id={`${id}-al`} className={SELECT} value={a ?? 'left'} onChange={(e) => up(e.target.value as 'left' | 'center')}>
@@ -212,7 +245,8 @@ function Fields({ b, set }: { b: Block; set: (b: Block) => void }) {
       return (
         <>
           <Field id={`${id}-t`} label={t('Text')}>
-            <Input id={`${id}-t`} value={b.text} maxLength={200} data-testid="block-text" onChange={(e) => set({ ...b, text: e.target.value })} />
+            <Input id={`${id}-t`} value={b.text} maxLength={200} data-testid="block-text" {...bad('text')} onChange={(e) => set({ ...b, text: e.target.value })} />
+            {why('text')}
           </Field>
           <div className="flex gap-3">
             <Field id={`${id}-l`} label={t('Size')}>
@@ -230,7 +264,8 @@ function Fields({ b, set }: { b: Block; set: (b: Block) => void }) {
       return (
         <>
           <Field id={`${id}-t`} label={t('Text')}>
-            <Textarea id={`${id}-t`} rows={3} value={b.text} maxLength={2000} data-testid="block-text" onChange={(e) => set({ ...b, text: e.target.value })} />
+            <Textarea id={`${id}-t`} rows={3} value={b.text} maxLength={2000} data-testid="block-text" {...bad('text')} onChange={(e) => set({ ...b, text: e.target.value })} />
+            {why('text')}
           </Field>
           <div className="flex gap-3">
             <Field id={`${id}-tone`} label={t('Tone')}>
@@ -248,10 +283,12 @@ function Fields({ b, set }: { b: Block; set: (b: Block) => void }) {
       return (
         <>
           <Field id={`${id}-lb`} label={t('Label')}>
-            <Input id={`${id}-lb`} value={b.label} maxLength={80} data-testid="block-label" onChange={(e) => set({ ...b, label: e.target.value })} />
+            <Input id={`${id}-lb`} value={b.label} maxLength={80} data-testid="block-label" {...bad('label')} onChange={(e) => set({ ...b, label: e.target.value })} />
+            {why('label')}
           </Field>
           <Field id={`${id}-hr`} label={t('Address (https://, mailto: or #/…)')}>
-            <Input id={`${id}-hr`} value={b.href} maxLength={500} data-testid="block-href" onChange={(e) => set({ ...b, href: e.target.value })} />
+            <Input id={`${id}-hr`} value={b.href} maxLength={500} data-testid="block-href" {...bad('href')} onChange={(e) => set({ ...b, href: e.target.value })} />
+            {why('href')}
           </Field>
           <div className="flex gap-3">
             <Field id={`${id}-st`} label={t('Style')}>
@@ -269,9 +306,12 @@ function Fields({ b, set }: { b: Block; set: (b: Block) => void }) {
         <div className="grid gap-2">
           {b.items.map((c, j) => (
             <div key={j} className="grid gap-1.5 rounded-md border p-2">
-              <Input aria-label={t('Title')} placeholder={t('Title')} value={c.title} maxLength={120} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, title: e.target.value } : x)) })} />
-              <Textarea aria-label={t('Text')} placeholder={t('Text')} rows={2} value={c.text} maxLength={500} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })} />
-              <Input aria-label={t('Address (https://, mailto: or #/…)')} placeholder="https://" value={c.href ?? ''} maxLength={500} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, href: e.target.value } : x)) })} />
+              <Input aria-label={t('Title')} placeholder={t('Title')} value={c.title} maxLength={120} {...bad(`card.${j}.title`)} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, title: e.target.value } : x)) })} />
+              {why(`card.${j}.title`)}
+              <Textarea aria-label={t('Text')} placeholder={t('Text')} rows={2} value={c.text} maxLength={500} {...bad(`card.${j}.text`)} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, text: e.target.value } : x)) })} />
+              {why(`card.${j}.text`)}
+              <Input aria-label={t('Address (https://, mailto: or #/…)')} placeholder="https://" value={c.href ?? ''} maxLength={500} data-testid="card-href" {...bad(`card.${j}.href`)} onChange={(e) => set({ ...b, items: b.items.map((x, k) => (k === j ? { ...x, href: e.target.value } : x)) })} />
+              {why(`card.${j}.href`)}
               <Button size="sm" variant="ghost" className="justify-self-end" onClick={() => set({ ...b, items: b.items.filter((_, k) => k !== j) })}>
                 <Trash2 /> {t('Remove')}
               </Button>

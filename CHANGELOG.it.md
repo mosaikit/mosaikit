@@ -9,6 +9,8 @@ versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 ### App
 
 - Un'app può aggiungere link al pannello dei dettagli dei suoi elementi (`[[resources.links]]` nel manifesto, con un'etichetta traducibile e una condizione facoltativa): aprono l'elemento in una pagina dell'app, per esempio la scheda di metadati che l'app tiene da sé.
+- L'editor delle pagine (Impostazioni del tenant › Identità e aspetto › Pagine) controlla ogni campo con le regole del server: un valore sbagliato è segnato sul campo con il motivo, il blocco è evidenziato, un elenco dice «Pulsante 1 › Indirizzo» e così via, e il salvataggio è disattivato finché ci sono errori.
+- Quando un prodotto porta una pagina predefinita (`[pages]`) e il tenant non ne ha una propria, l'editor e l'anteprima partono da quella pagina, con una nota; nulla è salvato finché la persona non salva.
 - Quando un'app rifiuta una pubblicazione (`can_publish`) può indicare dove completare l'elemento (`link: { label, route }`): il messaggio mostra un pulsante che apre quella pagina. La frase del rifiuto è ora tradotta.
 
 ## 1.8.0

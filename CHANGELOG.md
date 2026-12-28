@@ -10,6 +10,8 @@ in step).
 ### Apps
 
 - An app can add links to the details panel of its items (`[[resources.links]]` in the manifest, with a label that can be translated and an optional condition): they open the item in a page of the app, for example the sheet of metadata the app keeps itself.
+- The page editor (Tenant settings › Identity and appearance › Pages) checks every field with the rules of the server: a wrong value is marked on its field with the reason, the block is marked, a list names «Button 1 › Address» and so on, and saving is disabled while there are errors.
+- When a product brings a default page (`[pages]`) and the tenant has none of its own, the editor and the preview start from that page, with a note; nothing is stored until the manager saves.
 - When an app refuses a publication (`can_publish`) it can say where to complete the item (`link: { label, route }`): the message shows a button that opens that page. The sentence of the refusal is now translated.
 
 ## 1.8.0
