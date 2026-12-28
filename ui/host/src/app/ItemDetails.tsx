@@ -138,6 +138,9 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
       data-testid="item-details"
     >
       <div className="flex shrink-0 items-start gap-2 border-b p-3">
+        {item.thumb && (
+          <img src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`} alt="" className="size-12 shrink-0 rounded-md border object-cover" onError={(e) => (e.currentTarget.style.display = 'none')} />
+        )}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold" title={item.title}>
             {item.title || t('(untitled)')}
