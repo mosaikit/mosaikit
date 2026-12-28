@@ -1,10 +1,11 @@
 // Editor of the pages of a tenant (Tenant settings › Identity and appearance › Pages): the sign-in page and the Home, composed with
 // blocks, per language, with a draft that is previewed and a publication. No free HTML or CSS: a closed set of blocks and tokens.
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { api, errText } from '../api.ts'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -54,6 +55,7 @@ export default function PageEditor({ slug }: { slug: string }) {
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fromDefault, setFromDefault] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   useEffect(() => {
     if (q.data) {
       setWork(q.data.draft ?? q.data.published ?? q.data.default ?? EMPTY)
@@ -145,35 +147,60 @@ export default function PageEditor({ slug }: { slug: string }) {
         {q.isLoading ? (
           <Loading />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-            <div className="grid content-start gap-3" data-testid="page-blocks">
-              {work.blocks.map((b, i) => (
-                <div key={i} className={`grid gap-2 rounded-lg border p-3 ${issueOf(i).length ? 'border-destructive' : ''}`} data-testid="page-block" data-invalid={issueOf(i).length ? 'true' : undefined}>
-                  <div className="flex items-center gap-1">
-                    <b className="text-sm">{label(b.type)}</b>
-                    <span className="ml-auto" />
-                    <Button size="icon" variant="ghost" className="size-7" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
-                      <ArrowUp />
+          <div className={`grid gap-4 ${collapsed ? 'lg:grid-cols-[3rem_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]'}`}>
+            <div className="flex min-h-0 flex-col rounded-lg border lg:sticky lg:top-16 lg:max-h-[calc(100svh-6rem)] lg:self-start" data-testid="page-blocks">
+              <div className={`flex shrink-0 items-center gap-2 p-2 ${collapsed ? 'lg:flex-col' : 'border-b'}`}>
+                <Button size="icon" variant="ghost" className="size-8" data-testid="page-collapse" aria-expanded={!collapsed} aria-label={collapsed ? t('Show the components') : t('Hide the components')} title={collapsed ? t('Show the components') : t('Hide the components')} onClick={() => setCollapsed((c) => !c)}>
+                  {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                </Button>
+                {!collapsed && <b className="text-sm">{t('Components')}</b>}
+                {!collapsed && (
+                  <span className="ml-auto text-xs text-muted-foreground">{work.blocks.length}</span>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" variant="outline" className={collapsed ? 'lg:size-8 lg:px-0' : ''} data-testid="add-menu" aria-label={t('Add a block')}>
+                      <Plus />
+                      {!collapsed && (
+                        <>
+                          {t('Add')} <ChevronDown />
+                        </>
+                      )}
                     </Button>
-                    <Button size="icon" variant="ghost" className="size-7" aria-label={t('Move down')} disabled={i === work.blocks.length - 1} onClick={() => move(i, 1)}>
-                      <ArrowDown />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="size-7" aria-label={t('Remove')} onClick={() => edit((w) => ({ ...w, blocks: w.blocks.filter((_, j) => j !== i) }))}>
-                      <Trash2 />
-                    </Button>
-                  </div>
-                  <Fields b={b} set={(nb) => setBlock(i, nb)} issues={issueOf(i)} />
-                </div>
-              ))}
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('Add a block')}>
-                {(Object.keys(NEW) as Block['type'][]).map((type) => (
-                  <Button key={type} size="sm" variant="outline" data-testid={`add-${type}`} onClick={() => edit((w) => ({ ...w, blocks: [...w.blocks, NEW[type]()] }))}>
-                    <Plus /> {label(type)}
-                  </Button>
-                ))}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {(Object.keys(NEW) as Block['type'][]).map((type) => (
+                      <DropdownMenuItem key={type} data-testid={`add-${type}`} onSelect={() => edit((w) => ({ ...w, blocks: [...w.blocks, NEW[type]()] }))}>
+                        {label(type)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
+              {!collapsed && (
+                <div className="grid min-h-0 content-start gap-3 overflow-y-auto p-3" data-testid="page-blocks-list">
+                  {work.blocks.map((b, i) => (
+                    <div key={i} className={`grid gap-2 rounded-lg border p-3 ${issueOf(i).length ? 'border-destructive' : ''}`} data-testid="page-block" data-invalid={issueOf(i).length ? 'true' : undefined}>
+                      <div className="flex items-center gap-1">
+                        <b className="text-sm">{label(b.type)}</b>
+                        <span className="ml-auto" />
+                        <Button size="icon" variant="ghost" className="size-7" aria-label={t('Move up')} disabled={i === 0} onClick={() => move(i, -1)}>
+                          <ArrowUp />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="size-7" aria-label={t('Move down')} disabled={i === work.blocks.length - 1} onClick={() => move(i, 1)}>
+                          <ArrowDown />
+                        </Button>
+                        <Button size="icon" variant="ghost" className="size-7" aria-label={t('Remove')} onClick={() => edit((w) => ({ ...w, blocks: w.blocks.filter((_, j) => j !== i) }))}>
+                          <Trash2 />
+                        </Button>
+                      </div>
+                      <Fields b={b} set={(nb) => setBlock(i, nb)} issues={issueOf(i)} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="grid content-start gap-2" aria-label={t('Preview')}>
+            <div className="grid content-start gap-2 lg:sticky lg:top-16 lg:self-start" aria-label={t('Preview')}>
               <PageFullPreview slug={slug} page={page} data={work} />
               {/* the blocks alone, for a test that reads them and for a screen reader */}
               <div className="sr-only">{work.blocks.length ? <PageBlocks page={work} testid="page-preview" /> : null}</div>
