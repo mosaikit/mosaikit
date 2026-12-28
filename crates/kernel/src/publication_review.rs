@@ -358,29 +358,62 @@ fn unwrap_values(out: Value) -> Value {
     }
 }
 
-/// The issues the plugin finds that keep an item from being published (none: it may).
-async fn issues(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid) -> Result<Vec<String>> {
+/// The issues the plugin finds that keep an item from being published (none: it may), and where the item can be
+/// completed (`link` of the answer, see [`link_of`]).
+async fn issues(
+    k: &Kernel,
+    c: &Caller,
+    plugin_id: &str,
+    kind: &str,
+    rid: Uuid,
+) -> Result<(Vec<String>, Option<Value>)> {
     let out = ask(k, c, plugin_id, kind, rid, "can_publish").await?;
     if out.get("ok").and_then(Value::as_bool).unwrap_or(true) {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), None));
     }
     let list: Vec<String> = out
         .get("issues")
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
         .unwrap_or_default();
-    Ok(if list.is_empty() { vec!["the plugin does not allow publishing this item".into()] } else { list })
+    let list =
+        if list.is_empty() { vec!["the plugin does not allow publishing this item".into()] } else { list };
+    // the way to complete the item only for a person who may edit it
+    let link = if require_level(k, c, rid, Level::Write).await.is_ok() {
+        link_of(&out, plugin_id, rid)
+    } else {
+        None
+    };
+    Ok((list, link))
 }
 
-/// Refuses with the list of issues when the plugin says the item cannot be published (error code `cannot_publish`).
+/// The optional `link: { label, route }` of the answer of `can_publish`: where the person completes the item. `route`
+/// is a place of the page of the plugin (`{id}` is replaced by the id of the item); anything else is dropped.
+fn link_of(out: &Value, plugin_id: &str, rid: Uuid) -> Option<Value> {
+    let l = out.get("link")?;
+    let label = l.get("label")?.as_str()?.trim();
+    let route = l.get("route")?.as_str()?.replace("{id}", &rid.to_string());
+    if label.is_empty() || label.chars().count() > 80 || !mosaikit_mskp::is_place(&route) {
+        return None;
+    }
+    Some(json!({ "plugin": plugin_id, "label": label, "route": route }))
+}
+
+/// Refuses with the list of issues when the plugin says the item cannot be published (error code `cannot_publish`;
+/// `data.link` says where to complete the item, when the plugin knows and the person may edit it).
 pub async fn check_can_publish(k: &Kernel, c: &Caller, plugin_id: &str, kind: &str, rid: Uuid) -> Result<()> {
     // the fields of the metadata sheet the plugin marks `required`
     crate::metadata::check_complete(k, plugin_id, kind, rid).await?;
-    let list = issues(k, c, plugin_id, kind, rid).await?;
+    let (list, link) = issues(k, c, plugin_id, kind, rid).await?;
     if list.is_empty() {
         return Ok(());
     }
-    Err(Error::bad(format!("the item cannot be published: {}", list.join("; "))).with_code("cannot_publish"))
+    let e =
+        Error::bad(format!("the item cannot be published: {}", list.join("; "))).with_code("cannot_publish");
+    Err(match link {
+        Some(l) => e.with_data(json!({ "link": l })),
+        None => e,
+    })
 }
 
 /// What becomes public when the request is approved (the plugin tells; none: the title and the item itself).
@@ -757,5 +790,26 @@ mod tests {
             json!({"ok": false, "issues": ["x"]})
         );
         assert_eq!(unwrap_values(json!(null)), json!(null));
+    }
+
+    #[test]
+    fn the_link_of_a_refusal_is_checked() {
+        let id = uuid::Uuid::nil();
+        let ok = json!({"ok": false, "link": {"label": "Open the metadata", "route": "item/{id}/meta"}});
+        assert_eq!(
+            super::link_of(&ok, "com.x.p", id),
+            Some(
+                json!({"plugin": "com.x.p", "label": "Open the metadata", "route": format!("item/{id}/meta")})
+            )
+        );
+        for bad in [
+            json!({"link": {"label": "", "route": "a"}}),
+            json!({"link": {"label": "x", "route": "javascript:alert(1)"}}),
+            json!({"link": {"label": "x", "route": "../a b"}}),
+            json!({"link": "x"}),
+            json!({}),
+        ] {
+            assert_eq!(super::link_of(&bad, "p", id), None, "{bad}");
+        }
     }
 }

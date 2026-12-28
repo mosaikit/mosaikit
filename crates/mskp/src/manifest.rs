@@ -721,6 +721,9 @@ pub struct ResourceTranslation {
     /// labels of the values of the choice fields: key of the field -> value -> label
     #[serde(default)]
     pub options: BTreeMap<String, BTreeMap<String, String>>,
+    /// labels of the links, by key
+    #[serde(default)]
+    pub links: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -859,8 +862,34 @@ pub struct ResourceDecl {
     /// another item but are not a catalog entry of their own: they never appear on the Home and cannot be published.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub listable: bool,
+    /// Links of the plugin in the details panel of an item (`[[resources.links]]`), under «Edit metadata»: they open
+    /// the item in a page of the plugin, for example the sheet of metadata the plugin keeps itself.
+    /// Needs `[requires] mosaikit = ">=1.9"`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<ResourceLink>,
     #[serde(default)]
     pub fields: Vec<FieldDecl>,
+}
+
+/// `[[resources.links]]`: a link in the details panel of an item of the resource.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceLink {
+    /// lower case name, unique in the resource (the key of its translation)
+    pub key: String,
+    pub label: String,
+    /// the place of the page of the plugin (what `msk.open(plugin, place)` takes); `{id}` is replaced by the id of the item
+    pub route: String,
+    /// a command of the plugin that is called with `{ id }` and answers `true` when the link is to be shown (absent: always)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub condition: Option<String>,
+}
+
+/// A place of the page of a plugin: letters, digits and `/ _ - . = & ? % :`, at most 200 characters.
+pub fn is_place(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 200
+        && s.bytes().all(|b| b.is_ascii_alphanumeric() || b"/_-.=&?%:".contains(&b))
 }
 
 impl ResourceDecl {
@@ -1539,6 +1568,7 @@ impl Manifest {
         self.validate_contributions().map_err(Error::Manifest)?;
         self.validate_tables().map_err(Error::Manifest)?;
         self.validate_embeds().map_err(Error::Manifest)?;
+        self.validate_resource_links().map_err(Error::Manifest)?;
         self.validate_service_keys().map_err(Error::Manifest)?;
         self.validate_folder_profiles()?;
         for (lang, tr) in &self.i18n {
@@ -2166,6 +2196,29 @@ impl Manifest {
         Ok(())
     }
 
+    /// `[[resources.links]]`: keys unique in the resource, a label, a place of the plugin, a command name as the condition.
+    fn validate_resource_links(&self) -> std::result::Result<(), String> {
+        for r in &self.resources {
+            let mut keys = std::collections::HashSet::new();
+            for l in &r.links {
+                let at = format!("link '{}.{}'", r.name, l.key);
+                if !is_identifier(&l.key) || !keys.insert(l.key.as_str()) {
+                    return Err(format!("{at}: invalid or duplicate key"));
+                }
+                if l.label.trim().is_empty() || l.label.chars().count() > 80 {
+                    return Err(format!("{at}: a label of at most 80 characters is needed"));
+                }
+                if !is_place(&l.route.replace("{id}", "x")) {
+                    return Err(format!("{at}: route must be a place of the plugin (letters, digits and / _ - . = & ? % :, at most 200), with {{id}} for the item"));
+                }
+                if l.condition.as_deref().is_some_and(|c| !is_identifier(c)) {
+                    return Err(format!("{at}: condition is the name of a command"));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn validate_translation(&self, lang: &str, tr: &Translation) -> std::result::Result<(), String> {
         if !is_lang(lang) || lang == "en" {
             return Err("invalid language (two or three lower-case letters, not en)".into());
@@ -2177,6 +2230,12 @@ impl Manifest {
                 return Err(format!("resource '{name}' does not exist"));
             };
             all.extend(rt.label.iter());
+            for (key, label) in &rt.links {
+                if !r.links.iter().any(|l| &l.key == key) {
+                    return Err(format!("link '{name}.{key}' does not exist"));
+                }
+                all.push(label);
+            }
             for (key, label) in &rt.fields {
                 if !r.fields.iter().any(|f| &f.key == key) {
                     return Err(format!("field '{name}.{key}' does not exist"));
@@ -2302,6 +2361,11 @@ impl Manifest {
                 continue;
             };
             set(&mut r.label, &rt.label);
+            for l in &mut r.links {
+                if let Some(label) = rt.links.get(&l.key) {
+                    l.label = label.clone();
+                }
+            }
             for f in &mut r.fields {
                 if let Some(label) = rt.fields.get(&f.key) {
                     f.label = label.clone();
@@ -2691,6 +2755,47 @@ label = \"Mine\"
         // the translations survive the round trip through JSON (the manifest stored by the kernel)
         let json = serde_json::to_string(&m).unwrap();
         assert_eq!(serde_json::from_str::<Manifest>(&json).unwrap(), m);
+    }
+
+    const LINKS: &str = r#"
+        [[resources.links]]
+        key = "profile"
+        label = "Complete the profile"
+        route = "item/{id}/profile"
+        condition = "needs_profile"
+    "#;
+
+    #[test]
+    fn links_in_the_details_panel() {
+        let m = Manifest::from_toml(&format!("{NOTES}{LINKS}")).unwrap();
+        let l = &m.resources[0].links[0];
+        assert_eq!(
+            (l.key.as_str(), l.route.as_str(), l.condition.as_deref()),
+            ("profile", "item/{id}/profile", Some("needs_profile"))
+        );
+        // translated like the fields
+        let it = format!(
+            "{NOTES}{LINKS}\n[i18n.it.resources.notes]\nlinks = {{ profile = \"Completa il profilo\" }}\n"
+        );
+        assert_eq!(
+            Manifest::from_toml(&it).unwrap().localized("it").resources[0].links[0].label,
+            "Completa il profilo"
+        );
+        assert_eq!(m.localized("it").resources[0].links[0].label, "Complete the profile");
+        // survives the JSON round trip
+        assert_eq!(serde_json::from_str::<Manifest>(&serde_json::to_string(&m).unwrap()).unwrap(), m);
+        for bad in [
+            LINKS.replace("\"profile\"", "\"Profile\""),
+            LINKS.replace("item/{id}/profile", "javascript:alert(1)"),
+            LINKS.replace("item/{id}/profile", "../a b"),
+            LINKS.replace("Complete the profile", ""),
+            LINKS.replace("needs_profile", "Needs Profile"),
+            format!("{LINKS}{LINKS}"),
+        ] {
+            assert!(Manifest::from_toml(&format!("{NOTES}{bad}")).is_err(), "{bad}");
+        }
+        let unknown = format!("{NOTES}{LINKS}\n[i18n.it.resources.notes]\nlinks = {{ other = \"x\" }}\n");
+        assert!(Manifest::from_toml(&unknown).is_err());
     }
 
     #[test]

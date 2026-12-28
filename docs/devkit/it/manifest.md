@@ -107,6 +107,7 @@ condivisione, cestino e le chiamate `crud.*` della UI.
 | `due_field` | stringa | un campo `date`: il kernel lo copia e la Home di una persona elenca ciò che scade presto |
 | `public_read` | bool | predefinito `true`. `false`: gli elementi di questo tipo non sono mai leggibili da un visitatore e non si possono pubblicare nella Home (credenziali, connessioni). Richiede `[requires] mosaikit = ">=1.7"` |
 | `listable` | bool | predefinito `true`. `false`: gli elementi di questo tipo non compaiono mai nella Home e non si possono pubblicare (tipi letti tramite un altro elemento). Richiede mosaikit >=1.7 |
+| `links` | `[[resources.links]]` | link dell'app nel pannello dei dettagli di un elemento di questo tipo, sotto «Modifica i metadati» (per chi può modificare l'elemento): `key` (minuscola, unica), `label` (si traduce con `[i18n.<lingua>.resources.<nome>] links = { <key> = "..." }`), `route` (un percorso di una pagina del plugin: lettere, cifre e `/ _ - . = & ? % :`, `{id}` sta per l'id dell'elemento) e una `condition` facoltativa, il nome di un comando del plugin che viene chiamato con `{ id }` e deve rispondere `true` perché il link compaia. Richiede mosaikit >=1.9 |
 | `done_field` | stringa | un campo `bool`: un elemento fatto non scade più |
 | `fields` | array, obbligatorio | almeno uno; nessuno solo con `actions` (un tipo che il kernel tiene da sé, come i file dell'app Documenti: nessuna tabella è creata) |
 

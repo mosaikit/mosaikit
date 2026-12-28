@@ -2,12 +2,13 @@
 // metadata field, with the map when the item has an area, and in its header the actions on the item: open it, and, for the
 // owner, publish it on the Home or take it off.
 import { ArrowUpRight, Download, EyeOff, FileText, Folder, Globe, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { errText, fmtBytes } from '../api.ts'
-import type { HomeCatalogItem } from '../types.ts'
+import { api, errText, fmtBytes } from '../api.ts'
+import type { HomeCatalogItem, ResourceLink } from '../types.ts'
 import { Button } from '@/components/ui/button'
 import BboxMap, { type Box } from './BboxMap.tsx'
-import { useApi } from './core.ts'
+import { useApi, useTenantCtx } from './core.ts'
 import { t } from './i18n.ts'
 import { Empty, Loading } from './kit.tsx'
 import { setPublic } from './setpublic.ts'
@@ -63,11 +64,40 @@ function FolderContent({ slug, item }: { slug: string; item: HomeCatalogItem }) 
   )
 }
 
+/** A link of the app of the item (`[[resources.links]]`): it opens the item in a page of the app, when its condition holds. */
+function AppLink({ slug, item, link }: { slug: string; item: HomeCatalogItem; link: ResourceLink }) {
+  const cond = useQuery({
+    queryKey: ['resource-link', slug, item.plugin_id, link.condition, item.id],
+    enabled: !!link.condition,
+    queryFn: () => api<{ result: unknown }>('POST', `/api/t/${enc(slug)}/p/${enc(item.plugin_id)}/call/${enc(link.condition!)}`, { args: { id: item.id } }),
+  })
+  if (link.condition && cond.data?.result !== true) return null
+  const href = to.plugin(slug, item.plugin_id, link.route.replace('{id}', item.id))
+  return (
+    <li>
+      <a
+        href={href}
+        className={LINK}
+        data-testid={`details-link-${link.key}`}
+        onClick={(e) => {
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          go(href)
+        }}
+      >
+        <ArrowUpRight className="size-4" /> {link.label}
+      </a>
+    </li>
+  )
+}
+
 const LINK = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left font-medium text-primary-strong hover:bg-accent hover:underline'
 
 export default function ItemDetails({ item, slug, anonymous, publishing, width, refresh, onClose }: { item: HomeCatalogItem; slug: string; anonymous: boolean; publishing: boolean; width: number; refresh: () => void; onClose: () => void }) {
   const q = useApi<MetaSheet>(['metadata', slug, item.id], `/api/t/${enc(slug)}/resources/${enc(item.id)}/metadata`)
   const [edit, setEdit] = useState(false)
+  const ctx = useTenantCtx(slug)
+  const appLinks = anonymous ? [] : (ctx.data?.plugins.find((p) => p.id === item.plugin_id)?.resources?.find((r) => r.name === item.kind)?.links ?? [])
   const panel = useRef<HTMLElement>(null)
   // a click outside the panel closes it (not while the metadata dialog is open, nor on dialogs, menus and messages)
   useEffect(() => {
@@ -140,6 +170,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             </button>
           </li>
         )}
+        {q.data?.can_edit && appLinks.map((l) => <AppLink key={l.key} slug={slug} item={item} link={l} />)}
         {canPublish && (
           <li>
             <button type="button" className={LINK} data-testid="details-publish" onClick={() => void setPublic(slug, item.id, true, refresh)}>

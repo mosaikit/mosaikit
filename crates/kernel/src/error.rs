@@ -38,17 +38,24 @@ pub struct Error {
     /// code chosen by the logic of a plugin (`{"err": "...", "code": "..."}`), given to the UI of the plugin as
     /// it is; the interface of the host keeps using `code` (`plugin_error`)
     pub plugin_code: Option<String>,
+    /// what the interface may use to help the person (for example where to complete an item); sent as `data`
+    pub data: Option<Box<serde_json::Value>>,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
 
 impl Error {
     pub fn new(kind: Kind, m: impl Into<String>) -> Error {
-        Error { kind, message: m.into(), code: None, plugin_code: None }
+        Error { kind, message: m.into(), code: None, plugin_code: None, data: None }
     }
     /// The same error with a specific code, stable across versions.
     pub fn with_code(mut self, code: &'static str) -> Error {
         self.code = Some(code);
+        self
+    }
+    /// The error with data for the interface.
+    pub fn with_data(mut self, data: serde_json::Value) -> Error {
+        self.data = Some(Box::new(data));
         self
     }
     /// The error with the code the logic of a plugin gave it (ignored unless it is `[a-z][a-z0-9_]{0,47}`).

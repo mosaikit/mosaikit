@@ -106,6 +106,7 @@ CRUD, the search, sharing, trash and the `crud.*` calls of the UI.
 | `due_field` | string | a `date` field: the kernel copies it, and the Home of a person lists what is due soon |
 | `public_read` | bool | default `true`. `false`: items of this type are never readable by a visitor and cannot be published on the Home (credentials, connections). Needs `[requires] mosaikit = ">=1.7"` |
 | `listable` | bool | default `true`. `false`: items of this type never appear on the Home and cannot be published (types read through another item). Needs mosaikit >=1.7 |
+| `links` | `[[resources.links]]` | links of the app in the details panel of an item of this type, under «Edit metadata» (for people who can edit the item): `key` (lower case, unique), `label` (translate it with `[i18n.<lang>.resources.<name>] links = { <key> = "..." }`), `route` (a place of a page of the plugin: letters, digits and `/ _ - . = & ? % :`, `{id}` stands for the id of the item) and an optional `condition`, the name of a command of the plugin that is called with `{ id }` and must answer `true` for the link to show. Needs mosaikit >=1.9 |
 | `done_field` | string | a `bool` field: a done item is no longer due |
 | `actions` | array of names | actions a share of this resource type can carry besides read / write / manage (`download`, `run`...): lower case letters, digits and `_`, at most 32, not `see`/`read`/`write`/`manage`. Set per person or group on the share (`PUT /resources/{id}/grants` with `actions`); manage implies all of them. Ask with `ctx.can_on(id, "download")` or `resources().list_with_action(...)` |
 | `fields` | array, required | at least one; none is allowed only with `actions` (a kind the kernel keeps itself, like the files of the Documents app: no table is created) |
@@ -267,6 +268,8 @@ The plugin takes part in the review of publications on the Home (kernel 1.7). Ne
 | `on_change` | bool | the logic answers the hook `public_changed` when an item of the plugin is published, withdrawn or its public sheet changes: `values: { "op": "upsert" \| "delete", "reason": "publish" \| "unpublish" \| "withdraw" \| "sheet" \| "refused" }`, as the person who made the change. The answer is ignored and a failure is only logged; it is told after the change is made (use it to open or close a service, remove a record) |
 
 The hooks arrive as `{ kind: "hook", hook: "can_publish" \| "describe_publication", resource, id, ctx }`, as the person who asks (the reviewer for the approval, who reads the item while the request is open). A plugin that does not declare the section is treated as ok.
+
+`can_publish` may add `link: { "label": "Open the metadata", "route": "item/{id}/profile" }` (a place of a page of the plugin, as in `[[resources.links]]`): when the refusal reaches the Home, the message offers that button to people who can edit the item. The sentence around the issues is translated by the host; the issues stay as the plugin wrote them. The hook answer written with the Rust SDK (`Some(Values{..})`) is read as it is. Needs mosaikit >=1.9.
 
 ## `[[metadata]]`
 

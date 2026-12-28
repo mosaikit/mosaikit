@@ -14,12 +14,12 @@ mod version;
 
 pub use collect::collect_plugin_dir;
 pub use manifest::{
-    is_media_name, is_plugin_id, is_service_id, schema_name, AssistantAction, AssistantDecl,
+    is_media_name, is_place, is_plugin_id, is_service_id, schema_name, AssistantAction, AssistantDecl,
     AssistantToolDecl, ConfigDecl, ConfigKind, ConfigScope, Contribution, DisplayOverride, EmbedDecl,
     ExtActionDecl, ExtFieldDecl, ExtTabDecl, Extends, ExtensionDecl, ExtensionTranslation, FieldDecl,
     FieldKind, Incompatible, KeyScope, KpiDecl, KpiTranslation, Manifest, NavDecl, PermissionTranslation,
-    Permissions, PluginKind, PublicCommandDecl, Requires, ResourceDecl, ResourceTranslation, ScheduleDecl,
-    ServiceKeyDecl, Translation, UiDecl, UserPermission, ABI_VERSION, API_VERSION,
+    Permissions, PluginKind, PublicCommandDecl, Requires, ResourceDecl, ResourceLink, ResourceTranslation,
+    ScheduleDecl, ServiceKeyDecl, Translation, UiDecl, UserPermission, ABI_VERSION, API_VERSION,
     DEFAULT_SCHEDULES_PER_TENANT, MAX_PUBLIC_ARG_BYTES, MAX_RUN_COMMANDS, MAX_SCHEDULES,
     MAX_SCHEDULES_PER_TENANT, MAX_SCHEDULE_RUNTIME_MINUTES, MIN_SCHEDULE_INTERVAL_MINUTES,
     STANDARD_PERMISSIONS,
