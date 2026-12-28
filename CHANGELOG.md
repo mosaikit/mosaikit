@@ -5,6 +5,13 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.9.0
+
+### Apps
+
+- An app can add links to the details panel of its items (`[[resources.links]]` in the manifest, with a label that can be translated and an optional condition): they open the item in a page of the app, for example the sheet of metadata the app keeps itself.
+- When an app refuses a publication (`can_publish`) it can say where to complete the item (`link: { label, route }`): the message shows a button that opens that page. The sentence of the refusal is now translated.
+
 ## 1.8.0
 
 ### Product

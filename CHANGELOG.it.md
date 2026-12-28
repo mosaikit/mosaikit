@@ -4,6 +4,13 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.9.0
+
+### App
+
+- Un'app può aggiungere link al pannello dei dettagli dei suoi elementi (`[[resources.links]]` nel manifesto, con un'etichetta traducibile e una condizione facoltativa): aprono l'elemento in una pagina dell'app, per esempio la scheda di metadati che l'app tiene da sé.
+- Quando un'app rifiuta una pubblicazione (`can_publish`) può indicare dove completare l'elemento (`link: { label, route }`): il messaggio mostra un pulsante che apre quella pagina. La frase del rifiuto è ora tradotta.
+
 ## 1.8.0
 
 ### Prodotto

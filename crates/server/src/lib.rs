@@ -74,6 +74,9 @@ impl IntoResponse for ApiError {
         if let Some(c) = &self.0.plugin_code {
             body["plugin_code"] = serde_json::json!(c);
         }
+        if let Some(d) = &self.0.data {
+            body["data"] = (**d).clone();
+        }
         let mut res = (status, axum::Json(body)).into_response();
         if matches!(self.0.kind, Kind::TooMany) {
             res.headers_mut()

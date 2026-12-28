@@ -7,6 +7,7 @@
 - New: `[brand] landing` and `tenant_directory` in `branding/brand.toml`: a landing page of the product at `/`, a tenant picker (`/picker.js`) and who is listed on the sign-in page; organizations are found by typing their exact name (kernel 1.7).
 - New: `[[resource_provider]]` and the commands `resource.list`, `resource.describe`, `resource.open`; `msk.pickResource`, `msk.setRefs`, `msk.usedBy` and the index «where is it used» (kernel 1.7).
 - New: `[publication] on_change = true`: the logic answers the hook `public_changed` when an item is published, withdrawn or its public sheet changes (kernel 1.7).
+- New: `[[resources.links]]` (a link of the app in the details panel of an item) and `link: { label, route }` in the answer of `can_publish` (a button in the refusal that opens the page where the item is completed); the sentence of the refusal is translated (kernel 1.9).
 - New: `[publication]` with `can_publish` and `describe`: the plugin takes part in the review of publications on the Home (kernel 1.7).
 - New: `public_read = false` and `listable = false` on a `[[resources]]` type: it is never readable by a visitor, never listed on the Home and cannot be published (kernel 1.7).
 - New: `[map]` in `branding/brand.toml` (`tiles`, `attribution`, `max_zoom`): the source of the tiles of the map where an area is drawn; default OpenStreetMap (kernel 1.7).

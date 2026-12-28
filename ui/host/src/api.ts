@@ -39,6 +39,8 @@ export class ApiError extends Error {
     readonly code?: string,
     /** code the logic of a plugin gave to its own error (`Error::coded` of the SDK); only with `code` `plugin_error` */
     readonly pluginCode?: string,
+    /** what the server adds to a refusal to help the person (`cannot_publish`: `{ link }`) */
+    readonly data?: unknown,
   ) {
     super(message)
   }
@@ -100,7 +102,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   if (!r.ok) {
     // a gateway between browser and server (Vite, a reverse proxy) answers for a server that is not there
     if (r.status === 502 || r.status === 503 || r.status === 504) throw unavailable()
-    let j: { error?: unknown; code?: unknown; plugin_code?: unknown } | null = null
+    let j: { error?: unknown; code?: unknown; plugin_code?: unknown; data?: unknown } | null = null
     try {
       j = await r.json()
     } catch {
@@ -111,7 +113,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     const code = j && typeof j.code === 'string' ? j.code : j && typeof j.error === 'string' ? undefined : UNEXPECTED
     // maintenance: only the Administrators work, the others go back to the sign-in page with the notice
     if (code === MAINTENANCE && onUnauthorized && !path.startsWith('/api/auth/')) onUnauthorized()
-    throw new ApiError(msg, r.status, code, j && typeof j.plugin_code === 'string' ? j.plugin_code : undefined)
+    throw new ApiError(msg, r.status, code, j && typeof j.plugin_code === 'string' ? j.plugin_code : undefined, j?.data)
   }
   if (opts.blob) return (await r.blob()) as T
   const text = await r.text()

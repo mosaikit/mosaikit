@@ -183,7 +183,17 @@ export interface PluginView {
   /** the distribution hides the app from the sidebar (`[[plugin_labels]] hidden`); the app stays on (recent servers) */
   nav_hidden?: boolean
   /** the kinds of resource of the app, with the actions a share can carry (recent servers) */
-  resources?: { name: string; label?: string; actions?: string[] }[]
+  resources?: { name: string; label?: string; actions?: string[]; links?: ResourceLink[] }[]
+}
+
+/** A link of an app in the details panel of its items (`[[resources.links]]`, texts in the language of the person). */
+export interface ResourceLink {
+  key: string
+  label: string
+  /** place of the page of the app; `{id}` stands for the id of the item */
+  route: string
+  /** command of the app that answers `true` when the link is to be shown */
+  condition?: string
 }
 
 /** A plugin available to a tenant, as its Tenant Manager sees it (or every plugin, for the Administrator). */
