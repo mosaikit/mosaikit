@@ -2572,6 +2572,8 @@ export const IT: Record<string, string> = {
   'Show the components': 'Mostra i componenti',
   Components: 'Componenti',
   'Hide the components': 'Nascondi i componenti',
+  'Show the sections': 'Mostra le sezioni',
+  'Hide the sections': 'Nascondi le sezioni',
   'A banner with a button above the page.': 'Un banner con un pulsante sopra la pagina.',
   'A few words about the organization.': 'Poche parole sull\'organizzazione.',
   'A highlighted note above the page, for news or a maintenance window.': 'Una nota in evidenza sopra la pagina, per una notizia o una manutenzione.',

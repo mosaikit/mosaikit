@@ -250,7 +250,7 @@ export default function PageEditor({ slug }: { slug: string }) {
           <Loading />
         ) : (
           <div className={`grid gap-4 ${collapsed ? 'lg:grid-cols-[3rem_minmax(0,1fr)] 2xl:grid-cols-[3rem_minmax(0,1fr)_20rem]' : 'lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_21rem]'}`}>
-            <div className="flex min-h-0 flex-col rounded-lg border lg:sticky lg:top-16 lg:max-h-[calc(100svh-6rem)] lg:self-start" data-testid="page-blocks">
+            <div className="flex min-h-0 min-w-0 flex-col rounded-lg border lg:sticky lg:top-16 lg:max-h-[calc(100svh-6rem)] lg:self-start" data-testid="page-blocks">
               <div className={`flex shrink-0 items-center gap-2 p-2 ${collapsed ? 'lg:flex-col' : 'border-b'}`}>
                 <Button size="icon" variant="ghost" className="size-8" data-testid="page-collapse" aria-expanded={!collapsed} aria-label={collapsed ? t('Show the components') : t('Hide the components')} title={collapsed ? t('Show the components') : t('Hide the components')} onClick={() => setCollapsed((c) => !c)}>
                   {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -278,7 +278,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                 </DropdownMenu>
               </div>
               {!collapsed && (
-                <div className="grid min-h-0 content-start gap-3 overflow-y-auto p-3" data-testid="page-blocks-list">
+                <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3" data-testid="page-blocks-list">
                   <div className="grid gap-1.5" data-testid="page-palette">
                     <span className="text-xs text-muted-foreground">{t('Drag a component onto the preview, or click it.')}</span>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -290,7 +290,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                       ))}
                     </div>
                   </div>
-                  <ol className="grid gap-1.5" aria-label={t('Blocks of the page')}>
+                  <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5" aria-label={t('Blocks of the page')}>
                     {work.blocks.map((b, i) => {
                       const isSel = selected === i
                       const bad = issueOf(i).length > 0
@@ -301,7 +301,7 @@ export default function PageEditor({ slug }: { slug: string }) {
                           data-invalid={bad ? 'true' : undefined}
                           data-selected={isSel ? 'true' : undefined}
                           draggable
-                          className={`grid gap-2 rounded-lg border bg-card p-2 ${bad ? 'border-destructive' : isSel ? 'border-primary ring-1 ring-primary' : ''} ${over === i ? 'border-t-4 border-t-primary' : ''}`}
+                          className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border bg-card p-2 ${bad ? 'border-destructive' : isSel ? 'border-primary ring-1 ring-primary' : ''} ${over === i ? 'border-t-4 border-t-primary' : ''}`}
                           onDragStart={(e) => startDrag(e, { kind: 'move', index: i })}
                           onDragEnd={() => {
                             endDrag()

@@ -4,7 +4,7 @@
 // with a form, empty and loading states.
 
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from 'react'
-import { ChevronRight, Loader2, Lock, MoreHorizontal } from 'lucide-react'
+import { ChevronRight, Loader2, Lock, MoreHorizontal, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -39,14 +39,40 @@ const useHeaderSection = () =>
     () => headerSection,
   )
 
+/** The list of sections of a page can be folded away to give the content the whole width (the choice is kept). */
+const FOLD_KEY = 'msk_sections_folded'
+let folded = (() => {
+  try {
+    return localStorage.getItem(FOLD_KEY) === '1'
+  } catch {
+    return false
+  }
+})()
+const foldListeners = new Set<() => void>()
+function setFolded(v: boolean) {
+  folded = v
+  try {
+    localStorage.setItem(FOLD_KEY, v ? '1' : '0')
+  } catch {
+    /* storage not available */
+  }
+  foldListeners.forEach((l) => l())
+}
+const useFolded = () =>
+  useSyncExternalStore(
+    (l) => (foldListeners.add(l), () => void foldListeners.delete(l)),
+    () => folded,
+  )
+
 /** Header of the page: breadcrumb, title with the status badge, a single primary action and,
  *  in the «⋯» menu, the other actions and the change of state (DropdownMenu items). */
 export function PageHeader({ title, section: own, sub, crumbs, badge, lead, bar, filter, actions, more }: { title: string; section?: string; sub?: ReactNode; crumbs?: Crumb[]; badge?: ReactNode; lead?: ReactNode; bar?: ReactNode; filter?: ReactNode; actions?: ReactNode; more?: ReactNode }) {
   const stored = useHeaderSection()
+  const fold = useFolded()
   // the subsection selected in the page (given, or announced by its `Sections`)
   const section = own ?? stored
   // a page with a list of sections (`Sections`): the header is split like the page, the name of the page over the list and the section over the content
-  const split = own === undefined && !!stored
+  const split = own === undefined && !!stored && !fold
   // the height of the header is the offset of what is pinned under it (--msk-head)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -71,6 +97,11 @@ export function PageHeader({ title, section: own, sub, crumbs, badge, lead, bar,
         </div>
       )}
       <div className={split ? 'flex min-w-0 flex-1 flex-wrap items-center gap-3 px-6 py-2 max-[760px]:pl-2 max-[620px]:px-4' : 'contents'}>
+      {own === undefined && !!stored && (
+        <Button variant="ghost" size="icon" className="-ml-2 size-8 shrink-0 max-[760px]:hidden" data-testid="sections-fold" aria-expanded={!fold} aria-label={fold ? t('Show the sections') : t('Hide the sections')} title={fold ? t('Show the sections') : t('Hide the sections')} onClick={() => setFolded(!fold)}>
+          {fold ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </Button>
+      )}
       {lead}
       <div className="min-w-0 flex-1">
         {crumbs && crumbs.length > 0 && (
@@ -237,6 +268,7 @@ export interface Section {
 /** A page with sections: the list on the left (a drop-down menu on the phone), one section at a time. */
 export function Sections({ sections, current, href, children }: { sections: Section[]; current: string; href: (id: string) => string; children: ReactNode }) {
   const label = sections.find((x) => x.id === current)?.label ?? null
+  const fold = useFolded()
   useEffect(() => {
     setHeaderSection(label)
     return () => setHeaderSection(null)
@@ -247,7 +279,7 @@ export function Sections({ sections, current, href, children }: { sections: Sect
         data-tour="sections"
         aria-label={t('Sections')}
         // the list of sections stays where it is while the page scrolls; if it does not fit it scrolls by itself
-        className="msk-hoverscroll sticky top-[calc(var(--msk-top)+var(--msk-head))] h-[calc(100svh-var(--msk-top)-var(--msk-head))] w-60 shrink-0 self-start overflow-y-auto border-r bg-pane p-3 max-[760px]:static max-[760px]:self-stretch max-[760px]:h-auto max-[760px]:w-auto max-[760px]:border-r-0 max-[760px]:border-b"
+        className={cn(fold && 'min-[761px]:hidden', 'msk-hoverscroll sticky top-[calc(var(--msk-top)+var(--msk-head))] h-[calc(100svh-var(--msk-top)-var(--msk-head))] w-60 shrink-0 self-start overflow-y-auto border-r bg-pane p-3 max-[760px]:static max-[760px]:self-stretch max-[760px]:h-auto max-[760px]:w-auto max-[760px]:border-r-0 max-[760px]:border-b')}
       >
         <div className="hidden max-[760px]:block">
           <Select value={current} onValueChange={(v) => go(href(v))}>
