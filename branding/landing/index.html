@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mosaikit · apps, data and sharing for every organization</title>
+<meta name="description" content="Mosaikit: a multi-tenant platform built from apps. Notes, files, maps, dashboards and more, with roles, sharing, public pages and a home that brings it all together.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#top"><img src="logo.svg" alt="">Mosaikit</a>
+  <nav>
+    <a class="h" href="#what" data-i="nav_what">What it does</a>
+    <a class="h" href="#how" data-i="nav_how">How it works</a>
+    <a class="h" href="#start" data-i="nav_start">Get started</a>
+    <button class="theme" id="theme" type="button"></button>
+    <button class="lang" id="lang" type="button" aria-label="Language">IT</button>
+  </nav>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="tiles" aria-hidden="true" id="tiles"></div>
+  <div class="intro">
+    <span class="kicker rv" data-d="0" data-i="kicker">Platform of apps</span>
+    <h1 class="rv" data-d="1"><span data-i="h1a">Every tool your organization needs,</span> <em data-i="h1b">one tile at a time.</em></h1>
+    <p class="lead rv" data-d="2" data-i="lead">Mosaikit is made of apps: notes, files, tasks, maps, dashboards and more. Each organization picks the ones it needs, shares them with the right people and opens what it wants to the public.</p>
+
+    <!-- Tenant picker of the kernel (served at /picker.js, one script of our own origin: the content policy of the page allows nothing else). The person types the name of the organization, or picks it when the directory lists it. -->
+    <div class="picker rv" data-d="3" id="picker">
+      <label data-i="pick_label">Your organization</label>
+      <mosaikit-tenant-picker app="app/"></mosaikit-tenant-picker>
+      <a class="admin" id="admin" href="/app/#/admin" data-i="pick_admin">Administrator sign-in →</a>
+    </div>
+  </div>
+</div>
+
+<section class="s" id="what">
+  <div class="head">
+    <div><span class="kicker rv" data-i="s1k">What you can do</span><h2 class="rv" data-i="s1h">A platform that grows with you.</h2></div>
+    <p class="rv" data-i="s1p">The core is small and the same for everybody: organizations, people, roles, sharing and a home. Everything else is an app you add when you need it.</p>
+  </div>
+  <div class="cards" id="cards"></div>
+</section>
+
+<div class="band" id="how">
+  <span class="kicker rv" data-i="s2k">How it works</span>
+  <div class="steps">
+    <div class="step rv"><b>01</b><h4 data-i="st1h">Create your organization</h4><p data-i="st1p">Each organization has its own address, people, look and apps, apart from every other.</p></div>
+    <div class="step rv"><b>02</b><h4 data-i="st2h">Add the apps you need</h4><p data-i="st2p">Install from the catalog, turn them on or off, and group them in the sidebar the way your people work.</p></div>
+    <div class="step rv"><b>03</b><h4 data-i="st3h">Share with the right people</h4><p data-i="st3p">Share an item with a person, a group or the whole organization, and decide whether they read, edit or manage it.</p></div>
+    <div class="step rv"><b>04</b><h4 data-i="st4h">Open it to the public</h4><p data-i="st4p">Publish items on the public home and add pages of your own, for visitors who have no account.</p></div>
+  </div>
+</div>
+
+<section class="cta" id="start">
+  <h2 class="rv" data-i="ctah">Ready to put the pieces together?</h2>
+  <a class="btn big rv" href="#top" data-i="ctab">Choose your organization</a>
+</section>
+</main>
+
+<footer>
+  <span>Mosaikit</span>
+  <span><a href="#" data-i="privacy">Privacy</a> · <a href="#" data-i="legal">Legal notes</a></span>
+</footer>
+
+<script src="/picker.js" defer></script>
+<script src="landing.js" defer></script>
+</body>
+</html>
