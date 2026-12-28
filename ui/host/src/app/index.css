@@ -58,42 +58,42 @@
 }
 .dark[data-preset='mosaikit'],
 .dark:not([data-preset]) {
-  --background: #1f1f1f;
+  --background: #1d1d22;
   --foreground: #f0f0f0;
-  --card: #292929;
+  --card: #2a2a31;
   --card-foreground: #f0f0f0;
-  --popover: #292929;
+  --popover: #2e2e36;
   --popover-foreground: #f0f0f0;
   --primary: #7f85f5;
   --primary-foreground: #141414;
   /* lighter than the accent: text of the selected item of a list on its 10 % tint (WCAG AA) */
   --primary-strong: #9196f7;
-  --secondary: #2b2b2b;
+  --secondary: #33333b;
   --secondary-foreground: #f0f0f0;
-  --muted: #2b2b2b;
-  --muted-foreground: #adadad;
-  --accent: #333333;
+  --muted: #33333b;
+  --muted-foreground: #b8b8c2;
+  --accent: #3b3b45;
   --accent-foreground: #f0f0f0;
   --destructive: #f1707b;
-  --border: #3d3d3d;
-  --input: #4d4d4d;
+  --border: #4a4a55;
+  --input: #5c5c68;
   --ring: #7f85f5;
   --ok: #54b054;
   --warn: #e3a634;
-  --pane: #242424;
-  --band: #2b2b40;
-  --search: #292929;
-  --search-foreground: #adadad;
-  --sidebar: #141414;
-  --sidebar-foreground: #d1d1d1;
+  --pane: #24242a;
+  --band: #34345a;
+  --search: #46466f;
+  --search-foreground: #e1e1ee;
+  --sidebar: #2a2a31;
+  --sidebar-foreground: #e2e2ea;
   --sidebar-primary: #7f85f5;
   --sidebar-primary-foreground: #141414;
-  --sidebar-accent: #2b2b2b;
+  --sidebar-accent: #3b3b48;
   --sidebar-accent-foreground: #8d92f9;
-  --sidebar-border: #2b2b2b;
+  --sidebar-border: #4a4a55;
   --sidebar-ring: #7f85f5;
-  --sidebar-hover: #2b2b2b;
-  --rail-foreground: #adadad;
+  --sidebar-hover: #3b3b48;
+  --rail-foreground: #c4c4ce;
 }
 
 /* ── Italia: colours and typeface of Designers Italia (public administration tenants) ── */
