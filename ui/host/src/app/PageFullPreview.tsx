@@ -20,7 +20,7 @@ export default function PageFullPreview({ slug, page, data }: { slug: string; pa
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const fit = () => setZoom(Math.min(1, Math.max(0.2, el.clientWidth / WINDOW)))
+    const fit = () => setZoom(Math.round(Math.min(1, Math.max(0.2, el.clientWidth / WINDOW)) * 100) / 100)
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
@@ -42,7 +42,7 @@ export default function PageFullPreview({ slug, page, data }: { slug: string; pa
         <b className="text-sm">{t('Preview')}</b>
         <span className="text-xs text-muted-foreground">{t('The whole page, read only')}</span>
       </div>
-      <div ref={box} className="overflow-auto rounded-lg border bg-background" style={{ height: height ? `min(${height}px, 75svh)` : undefined, maxHeight: '75svh' }}>
+      <div ref={box} className="overflow-x-hidden overflow-y-auto rounded-lg border bg-background" style={{ scrollbarGutter: 'stable', height: height ? `min(${height}px, 75svh)` : undefined, maxHeight: '75svh' }}>
         <div ref={page_} inert aria-hidden="true" className="relative isolate overflow-hidden" style={{ zoom }}>
           <PagePreview.Provider value={data}>{page === 'home' ? <CatalogHome session={session} slug={slug} /> : <Login door="tenant" tenant={slug} preview />}</PagePreview.Provider>
         </div>
