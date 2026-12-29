@@ -756,3 +756,10 @@ html {
 .msk-spot:hover {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 24px -6px rgba(0, 0, 0, 0.34), 0 34px 54px -14px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
 }
+/* dark theme: a black shadow does not show on a dark page, so the card gets a pale edge and a soft glow under it */
+.dark .msk-spot {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.6), 0 12px 24px -6px rgba(0, 0, 0, 0.75), 0 22px 40px -14px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.dark .msk-spot:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 65%, transparent), 0 4px 8px rgba(0, 0, 0, 0.65), 0 18px 32px -6px rgba(0, 0, 0, 0.8), 0 30px 56px -14px color-mix(in srgb, var(--primary) 55%, transparent);
+}
