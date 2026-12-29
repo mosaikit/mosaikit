@@ -451,6 +451,9 @@ pub(crate) fn spawn_worker(k: &Arc<Kernel>) {
                 if let Err(e) = crate::crud::backfill_thumbs(&k).await {
                     tracing::warn!("pictures of the items: {e}");
                 }
+                if let Err(e) = crate::crud::backfill_descriptions(&k).await {
+                    tracing::warn!("descriptions of the items: {e}");
+                }
                 if let Err(e) = digest(&k, false).await {
                     tracing::warn!("digest of the notifications: {e}");
                 }
