@@ -484,7 +484,7 @@ function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { o
         </h2>
         <span className="text-xs text-muted-foreground">{[count(items.length), sub].filter(Boolean).join(' · ')}</span>
       </div>
-      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
+      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,min(260px,100%))] justify-start gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
           <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} />
         ))}
