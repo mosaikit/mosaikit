@@ -425,8 +425,9 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
           )}
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-3.5 pt-3 pb-3.5">
-          <a href={to.item(slug, item.id)} onClick={pick} title={full} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
-            <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
+          <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex items-start gap-2 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
+            <AppIcon id={item.plugin_id} name={item.icon} className="mt-0.5 size-4 shrink-0 text-primary" />
+            <b className="line-clamp-2 min-w-0 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 flex-1 truncate">
