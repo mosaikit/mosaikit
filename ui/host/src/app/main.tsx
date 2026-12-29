@@ -1,4 +1,5 @@
 import { watchTableScroll } from './scrollwatch.ts'
+import { watchHashLinks } from './hashlinks.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -35,6 +36,7 @@ queryClient.getQueryCache().subscribe((ev) => {
 })
 
 watchTableScroll()
+watchHashLinks()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
