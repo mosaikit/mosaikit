@@ -666,7 +666,9 @@ pub(crate) async fn store_thumb(k: &Kernel, id: Uuid, data: Option<&str>) {
 /// The fields of a resource declared with `filter = true` are kept for the filters of the Home (`core.resource_attrs`):
 /// one row per field with a value, the text of the value (`true`/`false` for a yes/no).
 async fn set_attrs(k: &Kernel, d: &ResourceDecl, id: Uuid, v: &Values) {
-    let fields: Vec<&mosaikit_mskp::FieldDecl> = d.fields.iter().filter(|f| f.filter).collect();
+    // the description is kept too: the card of the Home shows it
+    let fields: Vec<&mosaikit_mskp::FieldDecl> =
+        d.fields.iter().filter(|f| f.filter || f.key == "description").collect();
     if fields.is_empty() {
         return;
     }
@@ -776,6 +778,52 @@ pub async fn backfill_thumbs(k: &Kernel) -> Result<u64> {
                     n += 1;
                 } else {
                     // never valid: keep an empty marker out of the way by not retrying it every time is not needed, it is rare
+                }
+            }
+        }
+    }
+    Ok(n)
+}
+
+/// The items made before the card of the Home showed the description have it in their `description` field but not
+/// among the values kept for the Home (`core.resource_attrs`): copies it, a batch at a time. Returns how many were written.
+pub async fn backfill_descriptions(k: &Kernel) -> Result<u64> {
+    if k.db.is_sqlite() {
+        return Ok(0);
+    }
+    let mut n = 0;
+    for p in k.plugins.list().into_iter().filter(|p| p.is_active()) {
+        for d in p.manifest.resources.iter().filter(|d| d.fields.iter().any(|f| f.key == "description")) {
+            let sql = format!(
+                "select t.resource_id, t.description from {}.{} t
+                 where coalesce(t.description, '') <> ''
+                   and not exists (select 1 from core.resource_attrs a where a.resource_id = t.resource_id and a.key = 'description')
+                 limit 200",
+                qi(&p.schema()),
+                qi(&d.name)
+            );
+            let rows = match mosaikit_db::query(&sql).fetch_all(&k.db).await {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::warn!("descriptions of {}: {e}", p.id);
+                    continue;
+                }
+            };
+            for r in &rows {
+                let (id, text): (Uuid, Option<String>) = (r.get(0), r.get(1));
+                let text = text.unwrap_or_default();
+                if let Err(e) = mosaikit_db::query(
+                    "insert into core.resource_attrs (resource_id, key, value) values ($1, 'description', $2)
+                     on conflict do nothing",
+                )
+                .bind(id)
+                .bind(text)
+                .execute(&k.db)
+                .await
+                {
+                    tracing::warn!("description of {}: {e}", id);
+                } else {
+                    n += 1;
                 }
             }
         }

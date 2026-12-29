@@ -79,7 +79,7 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
     let m = metadata::get(&t, &anna, id).await.unwrap();
     let keys: Vec<&str> =
         m["profile"]["fields"].as_array().unwrap().iter().map(|f| f["key"].as_str().unwrap()).collect();
-    assert_eq!(&keys[..3], ["description", "keywords", "licence"]);
+    assert_eq!(&keys[..3], ["keywords", "licence", "contact_name"]);
     assert_eq!(&keys[keys.len() - 2..], ["series", "scale"]);
     assert_eq!(m["can_edit"], true);
     // somebody who has no access sees nothing, and a person who can only read cannot change it
@@ -96,7 +96,7 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
     ] {
         assert_eq!(metadata::put(&t, &anna, id, &obj(bad)).await.unwrap_err().kind, Kind::BadRequest);
     }
-    let sheet = json!({ "description": "All the roads", "keywords": "roads, transport", "language": "it en",
+    let sheet = json!({ "licence": "All the roads", "keywords": "roads, transport", "language": "it en",
         "contact_email": "gis@example.org", "created": "2024-01-31", "bbox": [6, 36, 19, 47], "scale": 25000 });
     let m = metadata::put(&t, &anna, id, &obj(sheet)).await.unwrap();
     assert_eq!(m["data"]["keywords"], json!(["roads", "transport"]));
@@ -111,19 +111,16 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
 
     // the visitor reads the public version (and cannot change anything)
     let v = metadata::get(&t, &anon, id).await.unwrap();
-    assert_eq!(
-        (v["data"]["description"].as_str(), v["can_edit"].clone()),
-        (Some("All the roads"), json!(false))
-    );
+    assert_eq!((v["data"]["licence"].as_str(), v["can_edit"].clone()), (Some("All the roads"), json!(false)));
     assert_eq!(v["published"]["version"], 1);
     assert_eq!(metadata::put(&t, &anon, id, &full).await.unwrap_err().kind, Kind::Forbidden);
 
     // without review a change is public at once, as a new version
-    full.insert("description".into(), json!("Roads of Italy"));
+    full.insert("licence".into(), json!("Roads of Italy"));
     metadata::put(&t, &anna, id, &full).await.unwrap();
     let v = metadata::get(&t, &anon, id).await.unwrap();
     assert_eq!(
-        (v["data"]["description"].as_str(), v["published"]["version"].clone()),
+        (v["data"]["licence"].as_str(), v["published"]["version"].clone()),
         (Some("Roads of Italy"), json!(2))
     );
 
@@ -132,16 +129,17 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
     s.publication_review_required = true;
     set_settings(&t, &mgr, &s).await.unwrap();
     let (mgr, anna) = (t.caller(&mgr.user, "alfa").await, t.caller(&anna.user, "alfa").await);
-    full.insert("description".into(), json!("Roads, revised"));
+    full.insert("licence".into(), json!("Roads, revised"));
+    full.insert("keywords".into(), json!("roads, transport, revised"));
     metadata::put(&t, &anna, id, &full).await.unwrap();
     let v = metadata::get(&t, &anon, id).await.unwrap();
-    assert_eq!(v["data"]["description"], "Roads of Italy");
+    assert_eq!(v["data"]["licence"], "Roads of Italy");
     let todo = review::list(&t, &mgr, &ListFilter::default()).await.unwrap();
     assert_eq!((todo.total, todo.items[0].request_type.as_str()), (1, "change"));
     review::decide(&t, &mgr, todo.items[0].id, true, "").await.unwrap();
     let v = metadata::get(&t, &anon, id).await.unwrap();
     assert_eq!(
-        (v["data"]["description"].as_str(), v["published"]["version"].clone()),
+        (v["data"]["licence"].as_str(), v["published"]["version"].clone()),
         (Some("Roads, revised"), json!(3))
     );
 
@@ -154,7 +152,7 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
         }
     };
     assert_eq!((n(&anon, "roads").await, n(&anon, "transport").await, n(&anon, "revised").await), (1, 1, 1));
-    full.insert("description".into(), json!("secret draft words"));
+    full.insert("keywords".into(), json!("roads, transport, revised, secret"));
     metadata::put(&t, &anna, id, &full).await.unwrap();
     assert_eq!((n(&anon, "secret").await, n(&anna, "secret").await), (0, 1));
 
@@ -175,11 +173,9 @@ async fn a_plugin_changes_some_fields_and_keeps_the_others() {
     let row = crud::create(&t, &anna, ID, "sheets", &obj(json!({ "title": "roads" })), None).await.unwrap();
     let id: Uuid = row["id"].as_str().unwrap().parse().unwrap();
 
-    metadata::put(&t, &anna, id, &obj(json!({ "description": "All the roads", "scale": 25000 })))
-        .await
-        .unwrap();
+    metadata::put(&t, &anna, id, &obj(json!({ "licence": "All the roads", "scale": 25000 }))).await.unwrap();
     let m = metadata::merge(&t, &anna, id, &obj(json!({ "series": "B", "scale": null }))).await.unwrap();
-    assert_eq!(m["data"]["description"], "All the roads");
+    assert_eq!(m["data"]["licence"], "All the roads");
     assert_eq!(m["data"]["series"], "B");
     assert!(m["data"].get("scale").is_none());
     // the checks are the ones of a person's save

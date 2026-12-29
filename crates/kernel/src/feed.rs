@@ -414,7 +414,6 @@ pub async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>>
     dcat.insert("dct:issued".into(), json!(created));
     dcat.insert("dct:modified".into(), json!(updated));
     for (from, to) in [
-        ("description", "dct:description"),
         ("keywords", "dcat:keyword"),
         ("licence", "dct:license"),
         ("language", "dct:language"),
@@ -425,6 +424,10 @@ pub async fn item(k: &Kernel, anon: &Caller, rid: Uuid) -> Result<Option<Value>>
         if let Some(v) = text(from) {
             dcat.insert(to.into(), v);
         }
+    }
+    // the description is the property of the item itself, kept with its attributes
+    if let Some(v) = attrs.get("description").filter(|v| *v != "") {
+        dcat.insert("dct:description".into(), v.clone());
     }
     let contact: Map<String, Value> =
         [("name", "vcard:fn"), ("email", "vcard:hasEmail"), ("url", "vcard:hasURL")]

@@ -1,8 +1,8 @@
-//! The metadata sheet of an item: a base profile every kind of item has (description, keywords, licence, contact,
+//! The metadata sheet of an item: a base profile every kind of item has (keywords, licence, contact,
 //! dates, language, box on the map) that a plugin extends with fields of its own (`[[metadata]]`). The sheet is
 //! kept apart from the item; the version that is public is a copy taken when the item is published or a change of
 //! it is approved, so a visitor reads what was published and not a draft. The picture of the item is its card
-//! picture (`thumbnail`), not part of the sheet.
+//! picture (`thumbnail`) and its description (`description`) are properties of the item itself, not part of the sheet.
 
 use mosaikit_mskp::{FieldDecl, FieldKind};
 use serde_json::{json, Map, Value};
@@ -11,8 +11,6 @@ use uuid::Uuid;
 use crate::acl::{self, Level};
 use crate::{Caller, Error, Kernel, Result};
 
-/// Longest description, in characters.
-const MAX_DESCRIPTION: usize = 4000;
 /// Longest text of one of the other base fields.
 const MAX_LINE: usize = 300;
 
@@ -22,10 +20,7 @@ pub fn base_fields() -> Vec<FieldDecl> {
         serde_json::from_value(json!({ "key": key, "label": label, "kind": kind }))
             .expect("base metadata field")
     };
-    let mut description = f("description", "Description", "text");
-    description.multiline = true;
     vec![
-        description,
         f("keywords", "Keywords", "tags"),
         f("licence", "Licence", "text"),
         f("contact_name", "Contact name", "text"),
@@ -94,7 +89,7 @@ fn check(fields: &[FieldDecl], input: &Map<String, Value>) -> Result<Map<String,
     let bad = |m: &str| Error::bad(m.to_string());
     for (k, v) in &data {
         let Some(s) = v.as_str() else { continue };
-        let limit = if k == "description" { MAX_DESCRIPTION } else { MAX_LINE };
+        let limit = MAX_LINE;
         if fields.iter().any(|f| &f.key == k && f.kind == FieldKind::Text) && s.chars().count() > limit {
             return Err(Error::bad(format!("the text of '{k}' has at most {limit} characters")));
         }

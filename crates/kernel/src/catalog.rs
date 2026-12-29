@@ -94,7 +94,9 @@ pub struct CatalogItem {
     /// the values of the fields declared with `filter = true` (field -> value)
     #[serde(skip)]
     pub attrs: std::collections::BTreeMap<String, String>,
-    /// description and keywords of the metadata sheet, for the search (a visitor: the public version only)
+    /// the description of the item: its own `description` property, kept with the values of the filters
+    pub description: String,
+    /// keywords of the metadata sheet, for the search (a visitor: the public version only)
     #[serde(skip)]
     pub sheet: String,
 }
@@ -186,7 +188,8 @@ fn size_class(b: i64) -> &'static str {
 fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> bool {
     let has = |list: &[String], v: &str| list.is_empty() || list.iter().any(|x| x == v);
     if !q.q.trim().is_empty() {
-        let hay = format!("{} {} {} {}", i.title, i.owner, i.plugin, i.sheet).to_lowercase();
+        let hay =
+            format!("{} {} {} {} {}", i.title, i.owner, i.plugin, i.description, i.sheet).to_lowercase();
         if !q.q.to_lowercase().split_whitespace().all(|w| hay.contains(w)) {
             return false;
         }
@@ -212,11 +215,7 @@ fn passes(i: &CatalogItem, q: &CatalogQuery, skip: &str, now: DateTime<Utc>) -> 
                 .any(|x| {
                     x.split_once('=').is_some_and(|(_, v)| {
                         i.attrs.get(k).is_some_and(|have| {
-                            if k == "meta.description" {
-                                have.to_lowercase().contains(&v.to_lowercase())
-                            } else {
-                                holds(have, v)
-                            }
+                            holds(have, v)
                         })
                     })
                 })
@@ -409,6 +408,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
                 thumb: r.get(15),
                 attrs: Default::default(),
                 sheet: String::new(),
+                description: String::new(),
             }
         })
         .collect();
@@ -424,8 +424,9 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         })
     });
     // the values of the fields the apps offer as filters, for the items that are here
-    if k.plugins.list().iter().any(|p| p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter)))
-    {
+    if k.plugins.list().iter().any(|p| {
+        p.manifest.resources.iter().any(|r| r.fields.iter().any(|f| f.filter || f.key == "description"))
+    }) {
         let rows = mosaikit_db::query(
             "select a.resource_id, a.key, a.value from core.resource_attrs a
              join core.resources r on r.id = a.resource_id where r.tenant_id = $1",
@@ -448,6 +449,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         for i in &mut items {
             if let Some(list) = by.remove(&i.id) {
                 i.attrs = list.into_iter().collect();
+                i.description = i.attrs.get("description").cloned().unwrap_or_default();
             }
         }
     }
@@ -468,7 +470,7 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         }
         for i in &mut items {
             let Some(data) = by.remove(&i.id) else { continue };
-            let mut text = data.get("description").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+            let mut text = String::new();
             if let Some(w) = data.get("keywords").and_then(|v| v.as_array()) {
                 for x in w.iter().filter_map(|x| x.as_str()) {
                     text.push(' ');

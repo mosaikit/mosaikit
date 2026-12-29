@@ -110,20 +110,12 @@ async fn the_feed_follows_what_is_public_and_the_webhook_is_signed_and_retried()
     // changes after a cursor: nothing, then the sheet changes (at once, no review), then a rename (found by the reconciler)
     let none = feed::changes(&t, tenant, cursor, 50).await.unwrap();
     assert_eq!(none["changes"], json!([]));
-    metadata::put(
-        &t,
-        &anna,
-        open,
-        json!({ "description": "the open one", "keywords": ["a", "b"] }).as_object().unwrap(),
-    )
-    .await
-    .unwrap();
+    metadata::put(&t, &anna, open, json!({ "keywords": ["a", "b"] }).as_object().unwrap()).await.unwrap();
     let ch = feed::changes(&t, tenant, cursor, 50).await.unwrap();
     assert_eq!(
         (ch["changes"][0]["op"].clone(), ch["changes"][0]["reason"].clone()),
         (json!("upsert"), json!("sheet"))
     );
-    assert_eq!(ch["changes"][0]["item"]["dcat"]["dct:description"], "the open one");
     assert_eq!(ch["changes"][0]["item"]["dcat"]["dcat:keyword"], json!(["a", "b"]));
     let cursor = ch["cursor"].as_i64().unwrap();
     crud::update(&t, &anna, NOTES, "notes", open, json!({ "title": "open (renamed)" }).as_object().unwrap())
