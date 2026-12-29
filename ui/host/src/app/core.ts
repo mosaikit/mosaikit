@@ -82,8 +82,8 @@ export function passwordMin(c: Config): number {
   return Number.isFinite(n) && n >= 10 ? n : 10
 }
 
-export function useApi<T>(key: QueryKey, path: string | null) {
-  return useQuery({ queryKey: key, queryFn: () => api<T>('GET', path!), enabled: !!path })
+export function useApi<T>(key: QueryKey, path: string | null, o: { refetchInterval?: number } = {}) {
+  return useQuery({ queryKey: key, queryFn: () => api<T>('GET', path!), enabled: !!path, refetchInterval: o.refetchInterval })
 }
 
 /** A page of a long list from the server: the rows, how many match in all, the cursor of the next one. */

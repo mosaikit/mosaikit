@@ -2,7 +2,8 @@
 // the `[[nav]]` of their manifests, the breadcrumb and the image under the band. Every layout draws the
 // same model (slots.tsx, Shell.tsx, frames.tsx).
 
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Activity, Building2, CalendarClock, ClipboardCheck, Gauge, History, House, LayoutDashboard, LayoutGrid, Puzzle, Settings, Share2, ShieldCheck, Users } from 'lucide-react'
 import type { HomeCatalog, Overview, PluginView, Session } from '../types.ts'
 import { appUrl } from '../api.ts'
@@ -97,12 +98,16 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
   // publications waiting for review: an entry only for a reviewer, when review is on
   const review = usePublicationSummary(slug, route.area === 'tenant' && !session.anonymous).data
   // the items of the person in every app (the badge of the app); the overview is shared with the pages that show it
-  const mine = useApi<Overview>(['overview', slug], route.area === 'tenant' && !session.anonymous ? `/api/t/${encodeURIComponent(slug)}/overview` : null).data
+  const mine = useApi<Overview>(['overview', slug], route.area === 'tenant' && !session.anonymous ? `/api/t/${encodeURIComponent(slug)}/overview` : null, { refetchInterval: 15_000 }).data
+  // the items are made and deleted inside the apps (frames): the badges follow, also when the page does not change
+  const qc = useQueryClient()
+  const where = route.area === 'tenant' ? `${route.page}/${route.id ?? ''}` : ''
+  useEffect(() => void qc.invalidateQueries({ queryKey: ['overview', slug] }), [qc, slug, where])
   const owned = new Map<string, number>()
   for (const r of mine?.me.resources ?? []) owned.set(r.plugin_id, (owned.get(r.plugin_id) ?? 0) + r.count - (r.trash_count ?? 0))
   // a visitor has no items of their own: the badge counts what is published for everybody, per app (the facet of the Home)
-  const pub = useApi<HomeCatalog>(['catalog-nav', slug], route.area === 'tenant' && session.anonymous ? `/api/t/${encodeURIComponent(slug)}/catalog` : null).data
-  for (const v of pub?.facets.find((f) => f.key === 'plugin')?.values ?? []) owned.set(v.value, v.count)
+  const pub = useApi<HomeCatalog>(['catalog-nav', slug], route.area === 'tenant' ? `/api/t/${encodeURIComponent(slug)}/catalog` : null, { refetchInterval: 15_000 }).data
+  if (session.anonymous) for (const v of pub?.facets.find((f) => f.key === 'plugin')?.values ?? []) owned.set(v.value, v.count)
   // the layout of the platform or of the tenant (Settings › Navigation), else the one of the distribution
   const own = ctx.data?.config?.['nav.layout']
   const defs = Array.isArray(own) ? (own as NonNullable<typeof brandDefs>) : brandDefs
@@ -160,7 +165,7 @@ export function useNav(session: Session, route: Route, grouped = false): Nav {
       icon: <LayoutDashboard />,
       items: [
         // the Home is open to everybody (a visitor sees the public items); the overview is the page of a signed-in person
-        { label: t('Home'), icon: <House />, iconId: 'home', href: to.tenant(slug), active: page === 'home' },
+        { label: t('Home'), icon: <House />, iconId: 'home', href: to.tenant(slug), active: page === 'home', resources: pub?.all },
         ...(session.anonymous
           ? []
           : [

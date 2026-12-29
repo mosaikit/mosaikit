@@ -351,7 +351,23 @@ function Resizer({ width, onChange }: { width: number; onChange: (w: number) => 
   )
 }
 
-function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void }) {
+/** A description on at most three lines; cut, the pointer over it shows the whole text as a tooltip. */
+function ClampedText({ text, className }: { text: string; className?: string }) {
+  return (
+    <p
+      className={`line-clamp-3 break-words whitespace-pre-line ${className ?? ''}`}
+      onPointerEnter={(e) => {
+        const el = e.currentTarget
+        if (el.scrollHeight > el.clientHeight + 1) el.title = text
+        else el.removeAttribute('title')
+      }}
+    >
+      {text}
+    </p>
+  )
+}
+
+function Tile({ item, slug, anonymous, view, onSelect, selected }: { item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void; selected: boolean }) {
   // a click shows the details of the item; a click with a modifier key still goes to the item
   // the light of the card follows the pointer
   const spotlight = (e: ReactPointerEvent<HTMLLIElement>) => {
@@ -382,9 +398,9 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
     let h = 0
     for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
     return (
-      <li className="msk-spot group relative aspect-[25/24] rounded-[20px] bg-foreground/15 p-px hover:-translate-y-[3px]" onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
-       <div className="relative flex h-full flex-col overflow-hidden rounded-[19px] bg-card">
-        <div className="relative m-2.5 mb-0 flex min-h-[90px] flex-1 items-center justify-center overflow-hidden rounded-xl text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
+      <li className="msk-spot group relative rounded-[10px] bg-foreground/15 p-px hover:-translate-y-[3px] data-[selected=true]:-translate-y-[3px]" data-selected={selected} onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
+       <div className="relative flex h-full flex-col overflow-hidden rounded-[9px] bg-card">
+        <div className="relative m-2.5 mb-0 flex h-[163px] flex-none items-center justify-center overflow-hidden rounded-md text-white" style={{ background: `hsl(${h} 65% 46%)` }}>
           <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
           <span aria-hidden="true" className="absolute -bottom-10 -left-8 size-28 rounded-full bg-black/10" />
           <svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-20">
@@ -401,7 +417,6 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
                 onError={() => setBroken(true)}
                 className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
               />
-              <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/35" />
             </>
           ) : (
             <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
@@ -424,12 +439,13 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
             </span>
           )}
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-3.5 pt-3 pb-3.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 px-3.5 pt-3 pb-3.5">
           <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex items-start gap-2 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
             <AppIcon id={item.plugin_id} name={item.icon} className="mt-0.5 size-4 shrink-0 text-primary" />
             <b className="line-clamp-2 min-w-0 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
-          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+          {item.description && <ClampedText text={item.description} className="text-sm leading-snug text-muted-foreground" />}
+          <div className="mt-auto flex items-center pt-1 gap-2 text-xs text-muted-foreground">
             <span className="min-w-0 flex-1 truncate">
               {kind}
               {item.size_bytes > 0 && <> · {fmtBytes(item.size_bytes)}</>} · {fmtDate(item.updated_at)}
@@ -449,7 +465,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
     )
   }
   return (
-    <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 max-[620px]:flex-wrap" data-testid="catalog-tile" data-title={item.title}>
+    <li className="relative flex items-center gap-3 px-3 py-2 pr-12 transition hover:bg-accent/50 data-[selected=true]:bg-accent max-[620px]:flex-wrap" data-selected={selected} data-testid="catalog-tile" data-title={item.title}>
       <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
         <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-primary/10 text-primary-strong">
           {item.thumb && !broken ? (
@@ -483,7 +499,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
   )
 }
 
-function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { onSelect: (id: string) => void; title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; view: 'cards' | 'table'; id: string }) {
+function Section({ title, sub, items, slug, anonymous, view, id, onSelect, selectedId }: { onSelect: (id: string) => void; selectedId: string | null; title: string; sub?: string; items: HomeCatalogItem[]; slug: string; anonymous: boolean; view: 'cards' | 'table'; id: string }) {
   if (items.length === 0) return null
   return (
     <section aria-labelledby={id} data-section={id} className="grid gap-2">
@@ -495,7 +511,7 @@ function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { o
       </div>
       <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,min(284px,100%))] justify-start gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
-          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} />
+          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} selected={i.id === selectedId} />
         ))}
       </ul>
     </section>
@@ -611,7 +627,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const mine = items.filter((i) => i.mine)
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
-  const sec = { slug, anonymous, view, onSelect: setSel }
+  const sec = { slug, anonymous, view, onSelect: setSel, selectedId: sel }
   const selected = items.find((i) => i.id === sel) ?? null
   const total = c?.total ?? items.length
   const what = anonymous ? t('Public items of this workspace') : t('Your items, the ones shared with you and the public ones')
