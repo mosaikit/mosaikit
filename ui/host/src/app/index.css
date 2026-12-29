@@ -733,3 +733,18 @@ html {
   scroll-padding-top: calc(var(--msk-top) + var(--msk-head) + 8px);
   scroll-padding-bottom: 72px;
 }
+
+/* the card of an item on the Home, as the cards of Sites and Maps: a thin edge that lights up under the pointer */
+.msk-spot { --mx: 50%; --my: 50%; }
+.msk-spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx) var(--my), var(--primary), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.msk-spot:hover::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .msk-spot { transition: none; } .msk-spot:hover { transform: none; } }

@@ -5,7 +5,7 @@
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Globe, Filter, PanelLeftClose, Search, Users } from 'lucide-react'
-import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { api, errText, fmtBytes, fmtDate } from '../api.ts'
 import type { HomeCatalog, HomeCatalogFacet, HomeCatalogItem, Session } from '../types.ts'
 import { Badge } from '@/components/ui/badge'
@@ -353,6 +353,12 @@ function Resizer({ width, onChange }: { width: number; onChange: (w: number) => 
 
 function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void }) {
   // a click shows the details of the item; a click with a modifier key still goes to the item
+  // the light of the card follows the pointer
+  const spotlight = (e: ReactPointerEvent<HTMLLIElement>) => {
+    const b = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - b.left}px`)
+    e.currentTarget.style.setProperty('--my', `${e.clientY - b.top}px`)
+  }
   const pick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
@@ -376,8 +382,9 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
     let h = 0
     for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
     return (
-      <li className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl" data-testid="catalog-tile" data-title={item.title}>
-        <div className="relative flex h-32 items-center justify-center overflow-hidden text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
+      <li className="msk-spot group relative aspect-[5/6] rounded-[20px] bg-foreground/15 p-px transition duration-200 hover:-translate-y-[3px]" onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
+       <div className="relative flex h-full flex-col overflow-hidden rounded-[19px] bg-card">
+        <div className="relative m-2.5 mb-0 flex min-h-[90px] flex-1 items-center justify-center overflow-hidden rounded-xl text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
           <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
           <span aria-hidden="true" className="absolute -bottom-10 -left-8 size-28 rounded-full bg-black/10" />
           <svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-20">
@@ -417,7 +424,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
             </span>
           )}
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 p-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-1 px-3.5 pt-3 pb-3.5">
           <a href={to.item(slug, item.id)} onClick={pick} title={full} className="after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
             <b className="line-clamp-2 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
@@ -436,6 +443,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
             )}
           </div>
         </div>
+       </div>
       </li>
     )
   }
@@ -484,7 +492,7 @@ function Section({ title, sub, items, slug, anonymous, view, id, onSelect }: { o
         </h2>
         <span className="text-xs text-muted-foreground">{[count(items.length), sub].filter(Boolean).join(' · ')}</span>
       </div>
-      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,min(260px,100%))] justify-start gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
+      <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,min(284px,100%))] justify-start gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
         {items.map((i) => (
           <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} />
         ))}
