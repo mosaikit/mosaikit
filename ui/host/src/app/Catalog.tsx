@@ -382,7 +382,7 @@ function Tile({ item, slug, anonymous, view, onSelect }: { item: HomeCatalogItem
     let h = 0
     for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
     return (
-      <li className="msk-spot group relative aspect-[5/6] rounded-[20px] bg-foreground/15 p-px transition duration-200 hover:-translate-y-[3px]" onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
+      <li className="msk-spot group relative aspect-[25/24] rounded-[20px] bg-foreground/15 p-px transition duration-200 hover:-translate-y-[3px]" onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
        <div className="relative flex h-full flex-col overflow-hidden rounded-[19px] bg-card">
         <div className="relative m-2.5 mb-0 flex min-h-[90px] flex-1 items-center justify-center overflow-hidden rounded-xl text-white" style={{ background: `linear-gradient(135deg, hsl(${h} 70% 56%), hsl(${(h + 45) % 360} 65% 38%))` }}>
           <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
