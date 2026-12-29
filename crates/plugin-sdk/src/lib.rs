@@ -316,6 +316,13 @@ impl Ctx {
         host::call("resource.set_attrs", json!({ "resource": resource, "id": id, "attrs": attrs }))?;
         Ok(())
     }
+    /// Writes fields of the metadata sheet of an item of this plugin: the base profile (`description`, `keywords`, `licence`,
+    /// `contact_name`, ...) and the `[[metadata]]` fields of its kind. The other fields of the sheet stay; a `null` removes
+    /// one. Written when the operation commits, for an item the caller may change, with the checks of a person's save.
+    pub fn set_metadata(&self, id: &str, data: Value) -> Result<()> {
+        host::call("resource.set_metadata", json!({ "id": id, "data": data }))?;
+        Ok(())
+    }
     /// Sets the picture of the card of an item of this plugin on the Home (a `data:` png, jpeg, webp or gif of at most 400000
     /// characters), or removes it with `None`. Written when the operation commits.
     pub fn set_thumbnail(&self, id: &str, data: Option<&str>) -> Result<()> {

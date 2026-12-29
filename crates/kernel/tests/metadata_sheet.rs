@@ -163,3 +163,26 @@ async fn a_sheet_is_checked_and_its_public_version_follows_the_publication() {
     assert_eq!(metadata::get(&t, &anon, id).await.unwrap_err().kind, Kind::NotFound);
     assert_eq!(metadata::get(&t, &anna, id).await.unwrap()["published"], Value::Null);
 }
+
+#[tokio::test]
+async fn a_plugin_changes_some_fields_and_keeps_the_others() {
+    let t = start().await;
+    t.install_package(&package()).await.unwrap();
+    let g = t.tenant("alfa").await;
+    let anna = t.member(&g, "anna").await;
+    let anna = t.home(&anna).await;
+    let anna = t.caller(&anna.user, "alfa").await;
+    let row = crud::create(&t, &anna, ID, "sheets", &obj(json!({ "title": "roads" })), None).await.unwrap();
+    let id: Uuid = row["id"].as_str().unwrap().parse().unwrap();
+
+    metadata::put(&t, &anna, id, &obj(json!({ "description": "All the roads", "scale": 25000 })))
+        .await
+        .unwrap();
+    let m = metadata::merge(&t, &anna, id, &obj(json!({ "series": "B", "scale": null }))).await.unwrap();
+    assert_eq!(m["data"]["description"], "All the roads");
+    assert_eq!(m["data"]["series"], "B");
+    assert!(m["data"].get("scale").is_none());
+    // the checks are the ones of a person's save
+    let e = metadata::merge(&t, &anna, id, &obj(json!({ "series": "C" }))).await.unwrap_err();
+    assert_eq!(e.kind, Kind::BadRequest);
+}

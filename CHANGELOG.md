@@ -5,6 +5,16 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.11.1
+
+### Plugins
+
+- A plugin can write the metadata sheet of its items (`ctx.set_metadata`): base profile and `[[metadata]]` fields, merged with what is there and checked as when a person saves the sheet. The Home filters on the sheet then work for items that a plugin keeps in tables of its own.
+
+### Fixes
+
+- Shell at `/app/` under a landing page: a link that is only a hash (the public items on the sign-in page, the Home button of the sidebar) stays in the shell instead of leading to the landing page.
+
 ## 1.11.0
 
 ### Landing page
