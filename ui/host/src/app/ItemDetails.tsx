@@ -9,10 +9,10 @@ import type { HomeCatalogItem, ResourceLink } from '../types.ts'
 import { Button } from '@/components/ui/button'
 import BboxMap, { type Box } from './BboxMap.tsx'
 import { useApi, useTenantCtx } from './core.ts'
-import { t } from './i18n.ts'
+import { lang, t } from './i18n.ts'
 import { Empty, Loading } from './kit.tsx'
 import { setPublic } from './setpublic.ts'
-import { displayValue, type MetaSheet } from './metadataform.ts'
+import { defaultsOf, displayValue, withDefaults, type MetaSheet } from './metadataform.ts'
 import MetadataSheet from './MetadataSheet.tsx'
 import { go, to } from './router.ts'
 
@@ -116,7 +116,8 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
   const owner = !anonymous && item.mine
   const canPublish = owner && item.level === 'manage' && publishing && !item.published
   const fields = q.data?.profile.fields ?? []
-  const data = q.data?.data ?? {}
+  const defaults = defaultsOf(item, lang())
+  const data = withDefaults(q.data?.data ?? {}, defaults)
   const rows = (from: 'base' | 'plugin') =>
     fields
       .filter((f) => (f.from === 'plugin') === (from === 'plugin') && f.kind !== 'bbox')
@@ -203,6 +204,12 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
           </p>
         ) : (
           <>
+            {item.description && (
+              <div className="grid gap-0.5 text-sm" data-testid="details-field-description">
+                <span className="text-xs text-muted-foreground">{t('Description')}</span>
+                <span className="break-words whitespace-pre-wrap">{item.description}</span>
+              </div>
+            )}
             {base.map(row)}
             {item.kind === 'folder' && <FolderContent slug={slug} item={item} />}
             {box && (
@@ -213,7 +220,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
             )}
             {plugin.length > 0 && <h3 className="mt-1 text-sm font-semibold">{t('Fields of the app')}</h3>}
             {plugin.map(row)}
-            {base.length + plugin.length === 0 && !box && item.kind !== 'folder' && (
+            {!item.description && base.length + plugin.length === 0 && !box && item.kind !== 'folder' && (
               <Empty
                 art="documents"
                 title={t('No details yet')}
@@ -231,7 +238,7 @@ export default function ItemDetails({ item, slug, anonymous, publishing, width, 
           </>
         )}
       </div>
-      {edit && <MetadataSheet slug={slug} id={item.id} title={item.title} open={edit} onOpenChange={setEdit} />}
+      {edit && <MetadataSheet slug={slug} id={item.id} title={item.title} defaults={defaults} open={edit} onOpenChange={setEdit} />}
     </aside>
   )
 }

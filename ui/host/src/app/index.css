@@ -746,20 +746,23 @@ html {
   transition: opacity 0.25s;
   pointer-events: none;
 }
-.msk-spot:hover::before { opacity: 1; }
+.msk-spot:hover::before,
+.msk-spot[data-selected='true']::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .msk-spot { transition: none; } .msk-spot:hover { transform: none; } }
 /* layered neutral shadows as the cards of Sites; on hover they grow and a thin ring in the accent of the theme appears */
 .msk-spot {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 16px -6px rgba(0, 0, 0, 0.28), 0 22px 38px -14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.1), 0 4px 8px -3px rgba(0, 0, 0, 0.14), 0 11px 19px -7px rgba(0, 0, 0, 0.18);
   transition: transform 0.25s, box-shadow 0.25s;
 }
-.msk-spot:hover {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22), 0 14px 24px -6px rgba(0, 0, 0, 0.34), 0 34px 54px -14px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
+.msk-spot:hover,
+.msk-spot[data-selected='true'] {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.11), 0 7px 12px -3px rgba(0, 0, 0, 0.17), 0 17px 27px -7px rgba(0, 0, 0, 0.23), 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent);
 }
 /* dark theme: a black shadow does not show on a dark page, so the card gets a pale edge and a soft glow under it */
 .dark .msk-spot {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.6), 0 12px 24px -6px rgba(0, 0, 0, 0.75), 0 22px 40px -14px color-mix(in srgb, var(--primary) 35%, transparent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 12px -3px rgba(0, 0, 0, 0.38), 0 11px 20px -7px color-mix(in srgb, var(--primary) 18%, transparent);
 }
-.dark .msk-spot:hover {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 65%, transparent), 0 4px 8px rgba(0, 0, 0, 0.65), 0 18px 32px -6px rgba(0, 0, 0, 0.8), 0 30px 56px -14px color-mix(in srgb, var(--primary) 55%, transparent);
+.dark .msk-spot:hover,
+.dark .msk-spot[data-selected='true'] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 65%, transparent), 0 2px 4px rgba(0, 0, 0, 0.33), 0 9px 16px -3px rgba(0, 0, 0, 0.4), 0 15px 28px -7px color-mix(in srgb, var(--primary) 28%, transparent);
 }

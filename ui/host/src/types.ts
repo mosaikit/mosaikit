@@ -1087,6 +1087,8 @@ export interface HomeCatalogItem {
   published: boolean
   /** it has a picture of its own for the card (`GET resources/<id>/thumb`) */
   thumb?: boolean
+  /** the `description` property of the item */
+  description?: string
 }
 
 export interface HomeCatalogFacet {

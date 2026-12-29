@@ -93,6 +93,7 @@ export type {
 export { embedSession, type EmbedSession } from './embed.ts'
 export { pageBody, pageHead, type PageHead } from './head.ts'
 export { avatar, chip, initials } from './items.ts'
+export { appCover, appHue, clampedText } from './cover.ts'
 export { addDays, avatarStack, confirmDialog, dateField, dialog, menu, personPicker, popover, progress, segmented, skeleton, tagInput, timeline, toast } from './kit.ts'
 export type { DialogOptions, MenuItem, PersonPickerOptions, SegmentedOption, TimelineItem } from './kit.ts'
 export { kanban, type Kanban, type KanbanColumn, type KanbanOptions } from './kanban.ts'

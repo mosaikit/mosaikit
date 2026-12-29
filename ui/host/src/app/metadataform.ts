@@ -70,3 +70,18 @@ export function displayValue(f: MetaField, v: unknown): string {
   if (f.kind === 'choice') return f.option_labels?.[String(v)] ?? String(v)
   return String(v)
 }
+
+/** What every item has before anybody fills the sheet: when it was made and changed, the language of the page, who owns it
+ *  (the contact). The panel of the Home shows them, the form starts from them. */
+export function defaultsOf(item: { created_at: string; updated_at: string; owner?: string }, language: string): Record<string, unknown> {
+  const out: Record<string, unknown> = { created: item.created_at.slice(0, 10), updated: item.updated_at.slice(0, 10), language }
+  if (item.owner) out.contact_name = item.owner
+  return out
+}
+
+/** The stored values over the defaults: a value the person left empty does not hide the default. */
+export function withDefaults(data: Record<string, unknown>, defaults: Record<string, unknown>): Record<string, unknown> {
+  const out = { ...defaults }
+  for (const [k, v] of Object.entries(data)) if (v != null && v !== '' && !(Array.isArray(v) && v.length === 0)) out[k] = v
+  return out
+}
