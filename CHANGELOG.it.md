@@ -4,11 +4,23 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
-## 1.11.1
+## 1.12.0
+
+### Home
+
+- Le card della Home hanno lo stile di quelle di Siti: larghe 284 px, immagine di altezza fissa (la copertina dell'app quando l'elemento non ne ha una: colore dell'app, onde leggere e la sua icona), l'icona dell'app prima del nome, la descrizione su al massimo tre righe (troncata, con tooltip del testo intero), il piè fisso in basso, ombre e angoli più morbidi e una luce che segue il puntatore. La card selezionata resta evidenziata finché il pannello di dettaglio è aperto.
+- La voce Home della barra laterale mostra quanti elementi vede la persona; i badge delle app seguono gli elementi creati o eliminati dentro le app (senza ricaricare).
+- Il pannello di dettaglio mostra sempre i valori di default di un elemento (descrizione, date, lingua, proprietario come contatto) anche se la scheda non è mai stata compilata.
+
+### Metadati
+
+- La descrizione è una proprietà dell'elemento stesso, non più un campo della scheda dei metadati: la card, il pannello di dettaglio, la ricerca e il feed (`dct:description`) la leggono dall'elemento. Le descrizioni degli elementi creati prima vengono copiate nella Home in background (PostgreSQL).
+- La finestra di modifica dei metadati è più facile da compilare: sezioni con icone e suggerimenti, parole chiave come chip, valori da scegliere per lingua e licenza, un pulsante Oggi per le date, valori di partenza e una barra con i campi compilati.
 
 ### Plugin
 
 - Un plugin può scrivere la scheda dei metadati dei suoi elementi (`ctx.set_metadata`): profilo di base e campi `[[metadata]]`, uniti a quanto c'è già e controllati come quando una persona salva la scheda. I filtri della Home sulla scheda funzionano così anche per gli elementi che un plugin tiene in tabelle proprie.
+- `@mosaikit/plugin-api` offre la copertina della Home per gli elementi senza immagine (`appCover`, `appHue`) e una descrizione su al massimo tre righe con tooltip (`clampedText`).
 
 ### Correzioni
 

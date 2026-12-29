@@ -5,11 +5,23 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
-## 1.11.1
+## 1.12.0
+
+### Home
+
+- The cards of the Home have the style of the cards of Sites: 284 px wide, a picture of a fixed height (the cover of the app when the item has none: colour of the app, soft waves and its icon), the icon of the app before the name, the description on at most three lines (cut, with a tooltip of the whole text), the footer fixed at the bottom, softer shadows and corners, and a light that follows the pointer. The selected card stays highlighted while the details panel is open.
+- The Home entry of the sidebar shows how many items the person sees; the badges of the apps follow the items made or deleted inside the apps (no need to reload).
+- The details panel always shows the defaults of an item (description, dates, language, owner as contact) even when the sheet was never filled.
+
+### Metadata
+
+- The description is a property of the item itself, no longer a field of the metadata sheet: the card, the details panel, the search and the feed (`dct:description`) read it from the item. Descriptions of items made before are copied to the Home in the background (PostgreSQL).
+- The dialog to edit the metadata is easier to fill in: sections with icons and hints, keywords as chips, ready-to-pick values for language and licence, a Today button for the dates, defaults to start from, and a bar with how many fields are filled.
 
 ### Plugins
 
 - A plugin can write the metadata sheet of its items (`ctx.set_metadata`): base profile and `[[metadata]]` fields, merged with what is there and checked as when a person saves the sheet. The Home filters on the sheet then work for items that a plugin keeps in tables of its own.
+- `@mosaikit/plugin-api` offers the cover of the Home for items without a picture (`appCover`, `appHue`) and a description on at most three lines with a tooltip (`clampedText`).
 
 ### Fixes
 
