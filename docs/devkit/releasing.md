@@ -12,6 +12,8 @@ Release of `mosaikit/mosaikit`: one archive per platform, `SHA256SUMS`, and sign
 | `<archive>.sig` | signature of that archive |
 | `SHA256SUMS`, `SHA256SUMS.sig` | the hashes of every archive, and the signature of that file |
 
+Release 1.12.0 has no macOS archive: GitHub had no macOS runner to give (the job stayed queued and was cancelled three times); the next release brings it back.
+
 The server is in the archive only where the desktop server exists today (Windows). Elsewhere the kit has the Docker folder
 `docker/` and the image `ghcr.io/mosaikit/mosaikit-dev:<version>` (the same image as the normal one; the compose file turns
 the developer profile on).
