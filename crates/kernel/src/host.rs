@@ -79,6 +79,8 @@ pub(crate) struct Deferred {
     pub(crate) attrs: Vec<(uuid::Uuid, AttrValues)>,
     /// pictures of items for the cards of the Home (`resource.set_thumbnail`): item, `data:` image (`None` removes it)
     pub(crate) thumbs: Vec<(uuid::Uuid, Option<String>)>,
+    /// changes of the metadata sheet of items (`resource.set_metadata`): item, fields (a `null` removes one)
+    pub(crate) sheets: Vec<(uuid::Uuid, serde_json::Map<String, Value>)>,
 }
 
 impl Deferred {
@@ -91,6 +93,7 @@ impl Deferred {
         self.tickets.extend(other.tickets);
         self.attrs.extend(other.attrs);
         self.thumbs.extend(other.thumbs);
+        self.sheets.extend(other.sheets);
     }
 
     /// Sends the notifications and writes the tickets. A ticket that cannot be written is logged: the
@@ -107,6 +110,7 @@ impl Deferred {
             .iter()
             .map(|a| a.0)
             .chain(self.thumbs.iter().map(|t| t.0))
+            .chain(self.sheets.iter().map(|t| t.0))
             .collect::<std::collections::BTreeSet<_>>()
         {
             let ok = crate::acl::meta(k, c, id)
@@ -121,6 +125,11 @@ impl Deferred {
             }
             for (_, data) in self.thumbs.iter().filter(|t| t.0 == id) {
                 crate::crud::store_thumb(k, id, data.as_deref()).await;
+            }
+            for (_, patch) in self.sheets.iter().filter(|a| a.0 == id) {
+                if let Err(e) = crate::metadata::merge(k, c, id, patch).await {
+                    tracing::warn!(target: "plugin", plugin, "metadata sheet of {id} not written: {}", e.message);
+                }
             }
         }
         crate::notify::flush(k, c, plugin, self.notes).await;
@@ -370,6 +379,22 @@ impl KernelHost {
             out.push((f.key.clone(), crate::crud::attr_text(done.get(key).unwrap_or(&Value::Null))));
         }
         self.deferred.attrs.push((id, out));
+        Ok(Value::Null)
+    }
+
+    /// `resource.set_metadata {id, data: {field: value}}`: fields of the metadata sheet of an item of this plugin (the base
+    /// profile and the `[[metadata]]` fields of its kind), merged into the sheet when the operation commits; a `null`
+    /// removes a field. For an item the caller may change; the values are checked as when a person saves the sheet.
+    fn set_metadata(&mut self, req: &Value) -> std::result::Result<Value, Coded> {
+        self.user().map_err(|m| Coded("permission_denied", m))?;
+        let bad = |m: &str| Coded("invalid_argument", m.to_string());
+        let id = req
+            .get("id")
+            .and_then(Value::as_str)
+            .and_then(|s| s.parse::<uuid::Uuid>().ok())
+            .ok_or_else(|| bad("id is required"))?;
+        let data = req.get("data").and_then(Value::as_object).ok_or_else(|| bad("data is required"))?;
+        self.deferred.sheets.push((id, data.clone()));
         Ok(Value::Null)
     }
 
@@ -754,6 +779,10 @@ impl Host for KernelHost {
             "plugin.call" => self.plugin_call(req),
             "key.get" => self.key(req),
             "resource.set_attrs" => self.set_attrs(req).map_err(|Coded(code, m)| {
+                self.last_code = Some(code.to_string());
+                m
+            }),
+            "resource.set_metadata" => self.set_metadata(req).map_err(|Coded(code, m)| {
                 self.last_code = Some(code.to_string());
                 m
             }),

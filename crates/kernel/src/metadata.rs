@@ -173,6 +173,19 @@ pub async fn get(k: &Kernel, c: &Caller, rid: Uuid) -> Result<Value> {
     }))
 }
 
+/// Changes some fields of the sheet of an item and keeps the others (a plugin writes what it holds): a `null` removes a
+/// field. The result is checked and published as when a person saves the sheet.
+pub async fn merge(k: &Kernel, c: &Caller, rid: Uuid, patch: &Map<String, Value>) -> Result<Value> {
+    let mut data = match working(k, rid).await? {
+        Some(Value::Object(m)) => m,
+        _ => Map::new(),
+    };
+    for (key, v) in patch {
+        data.insert(key.clone(), v.clone());
+    }
+    put(k, c, rid, &data).await
+}
+
 /// Replaces the sheet of an item (the person changes it). While the item is public the change is public at once, or asks
 /// for review when the tenant reviews the publications of that kind.
 pub async fn put(k: &Kernel, c: &Caller, rid: Uuid, input: &Map<String, Value>) -> Result<Value> {

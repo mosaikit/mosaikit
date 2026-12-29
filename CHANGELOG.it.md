@@ -4,6 +4,16 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.11.1
+
+### Plugin
+
+- Un plugin può scrivere la scheda dei metadati dei suoi elementi (`ctx.set_metadata`): profilo di base e campi `[[metadata]]`, uniti a quanto c'è già e controllati come quando una persona salva la scheda. I filtri della Home sulla scheda funzionano così anche per gli elementi che un plugin tiene in tabelle proprie.
+
+### Correzioni
+
+- Shell su `/app/` con una landing page: un link che è solo un hash (gli elementi pubblici nella pagina di accesso, il pulsante Home della barra laterale) resta nella shell invece di portare alla landing.
+
 ## 1.11.0
 
 ### Pagina iniziale
