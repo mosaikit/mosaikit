@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.12.1
+
+### Home
+
+- L'immagine di una card non fa più lampeggiare la copertina dell'app: mentre carica si vede uno scheletro morbido e poi l'immagine appare in dissolvenza. Le prime card si caricano subito e un'immagine con la versione nell'indirizzo resta in cache per un anno.
+
 ## 1.12.0
 
 ### Home

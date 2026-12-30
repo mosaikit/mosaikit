@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, Query, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, RawQuery, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
@@ -1092,6 +1092,7 @@ async fn resource_thumb(
     State(s): State<AppState>,
     MaybeTenant(c): MaybeTenant,
     Path((_t, rid)): Path<(String, String)>,
+    RawQuery(q): RawQuery,
 ) -> ApiResult<Response> {
     let (bytes, mime) = mosaikit_kernel::content::thumbnail(&s.k, &c, uuid(&rid)?).await?;
     let mut res = bytes.into_response();
@@ -1099,7 +1100,10 @@ async fn resource_thumb(
     if let Ok(v) = HeaderValue::from_str(&mime) {
         h.insert(header::CONTENT_TYPE, v);
     }
-    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=300"));
+    // the address carries the update time (`?v=`): a changed picture is a new address, so a versioned one never goes stale
+    let versioned = q.as_deref().is_some_and(|q| q.split('&').any(|p| p.starts_with("v=")));
+    let cc = if versioned { "private, max-age=31536000, immutable" } else { "private, max-age=300" };
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static(cc));
     h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     Ok(res)
 }
