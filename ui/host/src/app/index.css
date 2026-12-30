@@ -766,3 +766,20 @@ html {
 .dark .msk-spot[data-selected='true'] {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 65%, transparent), 0 2px 4px rgba(0, 0, 0, 0.33), 0 9px 16px -3px rgba(0, 0, 0, 0.4), 0 15px 28px -7px color-mix(in srgb, var(--primary) 28%, transparent);
 }
+
+/* the skeleton of a card picture while it loads */
+.msk-shimmer {
+  background: linear-gradient(100deg, var(--muted) 30%, color-mix(in srgb, var(--foreground) 8%, var(--muted)) 50%, var(--muted) 70%);
+  background-size: 200% 100%;
+  animation: msk-shimmer 1.4s linear infinite;
+}
+@keyframes msk-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msk-shimmer {
+    animation: none;
+  }
+}

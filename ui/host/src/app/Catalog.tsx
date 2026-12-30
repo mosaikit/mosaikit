@@ -367,7 +367,7 @@ function ClampedText({ text, className }: { text: string; className?: string }) 
   )
 }
 
-function Tile({ item, slug, anonymous, view, onSelect, selected }: { item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void; selected: boolean }) {
+function Tile({ item, slug, anonymous, view, onSelect, selected, eager }: { eager?: boolean; item: HomeCatalogItem; slug: string; anonymous: boolean; view: 'cards' | 'table'; onSelect: (id: string) => void; selected: boolean }) {
   // a click shows the details of the item; a click with a modifier key still goes to the item
   // the light of the card follows the pointer
   const spotlight = (e: ReactPointerEvent<HTMLLIElement>) => {
@@ -382,6 +382,8 @@ function Tile({ item, slug, anonymous, view, onSelect, selected }: { item: HomeC
   }
   // the picture of the item, unless it cannot be loaded: then the cover of the app
   const [broken, setBroken] = useState(false)
+  // the picture fades in when it has loaded; until then a neutral skeleton shows, not the cover of the app
+  const [loaded, setLoaded] = useState(false)
   // the name of the app in the language of the person (the catalog carries the one of the manifest)
   const appName = useTenantCtx(slug).data?.plugins.find((p) => p.id === item.plugin_id)?.label ?? item.plugin
   const kind = item.kind ? item.kind.charAt(0).toUpperCase() + item.kind.slice(1) : appName
@@ -395,31 +397,38 @@ function Tile({ item, slug, anonymous, view, onSelect, selected }: { item: HomeC
     .join('\n')
   if (view === 'cards') {
     // a cover in the colour of the app (the items have no picture of their own), the title, what it is and who owns it
+    const hasPic = item.thumb && !broken
     let h = 0
     for (const ch of item.plugin_id) h = (h * 31 + ch.charCodeAt(0)) % 360
     return (
       <li className="msk-spot group relative rounded-[10px] bg-foreground/15 p-px hover:-translate-y-[3px] data-[selected=true]:-translate-y-[3px]" data-selected={selected} onPointerMove={spotlight} data-testid="catalog-tile" data-title={item.title}>
        <div className="relative flex h-full flex-col overflow-hidden rounded-[9px] bg-card">
-        <div className="relative m-2.5 mb-0 flex h-[163px] flex-none items-center justify-center overflow-hidden rounded-md text-white" style={{ background: `hsl(${h} 65% 46%)` }}>
-          <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
-          <span aria-hidden="true" className="absolute -bottom-10 -left-8 size-28 rounded-full bg-black/10" />
-          <svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-20">
-            {[0, 1, 2, 3].map((i) => (
-              <path key={i} d={`M-5 ${15 + i * 12} C 50 ${i * 8}, 110 ${40 + i * 4}, 205 ${20 + i * 10}`} fill="none" stroke="#fff" strokeWidth="0.8" />
-            ))}
-          </svg>
-          {item.thumb && !broken ? (
+        <div className="relative m-2.5 mb-0 flex h-[163px] flex-none items-center justify-center overflow-hidden rounded-md text-white" style={{ background: hasPic ? undefined : `hsl(${h} 65% 46%)` }}>
+          {hasPic ? (
             <>
+              {!loaded && <span aria-hidden="true" className="msk-shimmer absolute inset-0" data-testid="thumb-skeleton" />}
               <img
                 src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`}
                 alt=""
-                loading="lazy"
+                decoding="async"
+                loading={eager ? 'eager' : 'lazy'}
+                fetchPriority={eager ? 'high' : undefined}
+                onLoad={() => setLoaded(true)}
                 onError={() => setBroken(true)}
-                className="absolute inset-0 size-full object-cover transition duration-300 group-hover:scale-105"
+                className={`absolute inset-0 size-full object-cover transition duration-200 group-hover:scale-105 ${loaded ? 'opacity-100' : 'opacity-0'}`}
               />
             </>
           ) : (
-            <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+            <>
+              <span aria-hidden="true" className="absolute -top-8 -right-6 size-32 rounded-full bg-white/15" />
+              <span aria-hidden="true" className="absolute -bottom-10 -left-8 size-28 rounded-full bg-black/10" />
+              <svg aria-hidden="true" viewBox="0 0 200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full opacity-20">
+                {[0, 1, 2, 3].map((i) => (
+                  <path key={i} d={`M-5 ${15 + i * 12} C 50 ${i * 8}, 110 ${40 + i * 4}, 205 ${20 + i * 10}`} fill="none" stroke="#fff" strokeWidth="0.8" />
+                ))}
+              </svg>
+              <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+            </>
           )}
           <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{appName}</span>
           {!anonymous && item.mine && (item.public || item.shared_by_me) && (
@@ -510,8 +519,8 @@ function Section({ title, sub, items, slug, anonymous, view, id, onSelect, selec
         <span className="text-xs text-muted-foreground">{[count(items.length), sub].filter(Boolean).join(' · ')}</span>
       </div>
       <ul className={view === 'cards' ? 'grid grid-cols-[repeat(auto-fill,min(284px,100%))] justify-start gap-5' : 'divide-y overflow-hidden rounded-lg border bg-card'}>
-        {items.map((i) => (
-          <Tile key={i.id} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} selected={i.id === selectedId} />
+        {items.map((i, n) => (
+          <Tile key={i.id} eager={n < 8} item={i} slug={slug} anonymous={anonymous} view={view} onSelect={onSelect} selected={i.id === selectedId} />
         ))}
       </ul>
     </section>

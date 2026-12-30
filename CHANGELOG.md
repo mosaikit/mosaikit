@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.12.1
+
+### Home
+
+- The picture of a card no longer flashes the cover of the app: a soft skeleton shows while it loads and the picture fades in. The first cards load at once, and a picture with a version in its address is cached for a year.
+
 ## 1.12.0
 
 ### Home
