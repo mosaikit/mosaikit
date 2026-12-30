@@ -4,6 +4,12 @@ Cosa cambia da una versione di Mosaikit alla successiva. La shell mostra la sezi
 Aiuto › Novità (un titolo `## <versione>` per versione, voci `- `, gruppi `### `). Questo file è la
 versione italiana di [CHANGELOG.md](CHANGELOG.md): tenerli allineati.
 
+## 1.12.2
+
+### Home
+
+- Le card della Home mostrano l'icona dell'app come la barra laterale (il nome Lucide del manifesto); le app con un'emoji come vecchia icona non mostrano più il puzzle.
+
 ## 1.12.1
 
 ### Home

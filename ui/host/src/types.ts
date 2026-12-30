@@ -1070,6 +1070,8 @@ export interface HomeCatalogItem {
   plugin_id: string
   plugin: string
   icon: string
+  /** name of the icon of the shell (Lucide) declared by the manifest; `icon` is the old emoji */
+  icon_name?: string | null
   kind: string
   title: string
   owner_id: string

@@ -72,6 +72,8 @@ pub struct CatalogItem {
     pub plugin_id: String,
     pub plugin: String,
     pub icon: String,
+    /// Name of the icon of the shell (Lucide) declared by the manifest; `icon` is the old emoji.
+    pub icon_name: Option<String>,
     pub kind: String,
     pub title: String,
     pub owner_id: Uuid,
@@ -382,15 +384,22 @@ pub async fn catalog(k: &Kernel, c: &Caller, q: &CatalogQuery) -> Result<Catalog
         .iter()
         .map(|r| {
             let pid: String = r.get(1);
-            let (label, icon) = k
+            let (label, icon, icon_name) = k
                 .plugins
                 .get(&pid)
-                .map(|p| (p.manifest.contribution.label.clone(), p.manifest.contribution.icon.clone()))
-                .unwrap_or_else(|| (pid.clone(), String::new()));
+                .map(|p| {
+                    (
+                        p.manifest.contribution.label.clone(),
+                        p.manifest.contribution.icon.clone(),
+                        p.manifest.icon.clone(),
+                    )
+                })
+                .unwrap_or_else(|| (pid.clone(), String::new(), None));
             CatalogItem {
                 id: r.get(0),
                 plugin: label,
                 icon,
+                icon_name,
                 plugin_id: pid,
                 kind: r.get(2),
                 title: r.get(3),
