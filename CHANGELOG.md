@@ -5,6 +5,12 @@ in Help › What is new (one `## <version>` heading per version, `- ` items, `##
 language of the person: this file in English, [CHANGELOG.it.md](CHANGELOG.it.md) in Italian (keep them
 in step).
 
+## 1.12.2
+
+### Home
+
+- The cards of the Home show the icon of the app as the sidebar does (the Lucide name of the manifest); apps whose old icon is an emoji no longer show a puzzle piece.
+
 ## 1.12.1
 
 ### Home

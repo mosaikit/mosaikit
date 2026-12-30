@@ -427,7 +427,7 @@ function Tile({ item, slug, anonymous, view, onSelect, selected, eager }: { eage
                   <path key={i} d={`M-5 ${15 + i * 12} C 50 ${i * 8}, 110 ${40 + i * 4}, 205 ${20 + i * 10}`} fill="none" stroke="#fff" strokeWidth="0.8" />
                 ))}
               </svg>
-              <AppIcon id={item.plugin_id} name={item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
+              <AppIcon id={item.plugin_id} name={item.icon_name ?? item.icon} className="relative size-14 drop-shadow transition duration-200 group-hover:scale-110" />
             </>
           )}
           <span className="absolute top-2.5 left-2.5 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-sm">{appName}</span>
@@ -450,7 +450,7 @@ function Tile({ item, slug, anonymous, view, onSelect, selected, eager }: { eage
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1 px-3.5 pt-3 pb-3.5">
           <a href={to.item(slug, item.id)} onClick={pick} title={full} className="flex items-start gap-2 after:absolute after:inset-0 after:content-['']" aria-label={item.title || t('(untitled)')}>
-            <AppIcon id={item.plugin_id} name={item.icon} className="mt-0.5 size-4 shrink-0 text-primary" />
+            <AppIcon id={item.plugin_id} name={item.icon_name ?? item.icon} className="mt-0.5 size-4 shrink-0 text-primary" />
             <b className="line-clamp-2 min-w-0 text-base leading-snug font-semibold">{item.title || t('(untitled)')}</b>
           </a>
           {item.description && <ClampedText text={item.description} className="text-sm leading-snug text-muted-foreground" />}
@@ -480,7 +480,7 @@ function Tile({ item, slug, anonymous, view, onSelect, selected, eager }: { eage
           {item.thumb && !broken ? (
             <img src={`api/t/${enc(slug)}/resources/${item.id}/thumb?v=${enc(item.updated_at)}`} alt="" loading="lazy" onError={() => setBroken(true)} className="size-full object-cover" />
           ) : (
-            <AppIcon id={item.plugin_id} name={item.icon} className="size-5" />
+            <AppIcon id={item.plugin_id} name={item.icon_name ?? item.icon} className="size-5" />
           )}
         </span>
         <b className="truncate text-sm">{item.title || t('(untitled)')}</b>
@@ -636,6 +636,9 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
   const mine = items.filter((i) => i.mine)
   const shared = items.filter((i) => !i.mine && i.shared_with_me)
   const pub = items.filter((i) => !i.mine && !i.shared_with_me && i.public)
+  // the apps of the filter by the name the person sees on the cards (the tenant's translated label), not the manifest's
+  const plugins = ctx.data?.plugins
+  const appFacets = (c?.facets ?? []).map((x) => (x.key === 'plugin' ? { ...x, values: x.values.map((v) => ({ ...v, label: plugins?.find((p) => p.id === v.value)?.label ?? v.label })) } : x))
   const sec = { slug, anonymous, view, onSelect: setSel, selectedId: sel }
   const selected = items.find((i) => i.id === sel) ?? null
   const total = c?.total ?? items.length
@@ -647,7 +650,7 @@ export default function CatalogHome({ session, slug, head }: { session: Session;
         <CatalogHero anonymous={anonymous} name={ctx.data?.tenant.name ?? slug} slug={slug} pg={pg} />
         <div className="flex min-h-0 flex-1 px-6 pb-6 max-[620px]:px-4 max-[620px]:pb-4" data-block={pg.slotAt >= 0 ? pg.slotAt : undefined}>
          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-xl border bg-card max-[820px]:flex-col">
-          <Panel f={f} set={setF} facets={c?.facets ?? []} open={open} width={width} />
+          <Panel f={f} set={setF} facets={appFacets} open={open} width={width} />
           {open && <Resizer width={width} onChange={setWidth} />}
           {selected && <ItemDetails key={selected.id} item={selected} slug={slug} anonymous={anonymous} publishing={publishing} width={width} refresh={refreshHome} onClose={() => setSel(null)} />}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
