@@ -1880,7 +1880,7 @@ dependencies = [
  "mosaikit-server",
  "serde",
  "tokio",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "tracing",
  "tracing-subscriber",
  "tray-icon",
@@ -1924,7 +1924,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-rustls",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "tracing",
  "url",
  "uuid",
@@ -1945,7 +1945,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "zip",
 ]
 
@@ -1964,7 +1964,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "winresource",
 ]
 
@@ -1989,7 +1989,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "winresource",
  "zip",
 ]
@@ -2046,7 +2046,7 @@ version = "1.12.1"
 dependencies = [
  "anyhow",
  "serde",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
 ]
 
 [[package]]
@@ -4659,7 +4659,7 @@ dependencies = [
  "sha2 0.10.9",
  "sysinfo",
  "tempfile",
- "toml 0.8.2",
+ "toml 1.1.8+spec-1.1.0",
  "zip",
 ]
 
